@@ -1,8 +1,13 @@
 package com.aa.binarb.domain;
 
+import lombok.Builder;
+import lombok.Data;
+
 import java.util.Date;
 
-public class Record {
+@Data
+@Builder
+public class BinarbRecord {
     private Date time;
     private double pancakePrice;
     private double binanceBid;
