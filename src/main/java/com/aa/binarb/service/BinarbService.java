@@ -26,15 +26,11 @@ public class BinarbService {
     private final PancakeService pancakeService;
     private final DatabankService databankService;
     private final MongoTemplate mongoTemplate;
-    private List<Instrument> instruments;
 
-    @PostConstruct
-    private void init() {
-        this.instruments = instrumentRepository.findAll();
-    }
 
     @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     void process() {
+        List<Instrument> instruments = instrumentRepository.findAll();
         for (Instrument instrument : instruments) {
             PancakeTokenResponse pancakeTokenResponse = pancakeService.token(instrument.getPancakeTokenId());
             DatabankCurrentResponse databankCurrentResponse = databankService.current(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
