@@ -4,7 +4,7 @@ import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.BinarbRecord;
 import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.databank.dto.DatabankCurrentResponse;
+import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.service.pancake.dto.PancakeTokenResponse;
 import lombok.RequiredArgsConstructor;
@@ -37,13 +37,13 @@ public class BinarbService {
         List<Instrument> instruments = instrumentRepository.findAll();
         for (Instrument instrument : instruments) {
             PancakeTokenResponse pancakeTokenResponse = pancakeService.token(instrument.getPancakeTokenId());
-            DatabankCurrentResponse databankCurrentResponse = databankService.current(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
+            DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
 
             double pancakePrice = instrument.getDatabankInstrument().endsWith("BNB") ? pancakeTokenResponse.getData().getPrice_BNB() : pancakeTokenResponse.getData().getPrice();
 
             BinarbRecord binarbRecord = BinarbRecord.builder()
-                    .binanceAsk(databankCurrentResponse.getQuote().getAsk())
-                    .binanceBid(databankCurrentResponse.getQuote().getBid())
+                    .binanceAsk(databankQuote.getAsk())
+                    .binanceBid(databankQuote.getBid())
                     .pancakePrice(pancakePrice)
                     .time(new Date())
                     .build();

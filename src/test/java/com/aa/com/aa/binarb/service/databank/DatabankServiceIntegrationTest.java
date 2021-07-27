@@ -3,7 +3,7 @@ package com.aa.com.aa.binarb.service.databank;
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.DatabankServiceImpl;
-import com.aa.binarb.service.databank.dto.DatabankCurrentResponse;
+import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.com.aa.binarb.jinut.OffSpringBootTest;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestTemplate;
+
+import javax.xml.crypto.Data;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -21,9 +23,9 @@ public class DatabankServiceIntegrationTest extends OffSpringBootTest {
 
     @Test
     public void testCurrent() {
-        DatabankCurrentResponse databankCurrentResponse = databankService.current("BTCUSDT");
-        System.out.println(databankCurrentResponse);
-        assertTrue(databankCurrentResponse.getQuote().getAsk() > 0.0);
+        DatabankQuote databankQuote = databankService.latest("BINANCE:BTCUSDT");
+        System.out.println(databankQuote);
+        assertTrue(databankQuote.getAsk() > 0.0);
     }
 
 

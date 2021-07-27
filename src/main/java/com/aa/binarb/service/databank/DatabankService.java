@@ -1,8 +1,8 @@
 package com.aa.binarb.service.databank;
 
-import com.aa.binarb.service.databank.dto.DatabankCurrentResponse;
+import com.aa.binarb.service.databank.dto.DatabankQuote;
 
 public interface DatabankService {
-    DatabankCurrentResponse current(String instrument);
+    DatabankQuote latest(String instrument);
 }
 

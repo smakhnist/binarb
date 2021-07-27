@@ -2,11 +2,12 @@ package com.aa.binarb.service.databank;
 
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.service.databank.dto.DatabankCurrentResponse;
+import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.util.NetUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -30,13 +31,13 @@ public class DatabankServiceImpl implements DatabankService {
 
     private final RestCallerService restCallerService;
 
-    public DatabankCurrentResponse current(String instrument) {
-        String url = NetUtil.buildUrl(DATABANK_ENDPOINT, "current", instrument);
+    public DatabankQuote latest(String instrument) {
+        String url = NetUtil.buildUrl(DATABANK_ENDPOINT, "latest", instrument);
 
-        String stringResponse = restCallerService.callForObject(url, HttpMethod.GET, new HttpHeaders(), mapOf("apikey", API_KEY), String.class);
-        List<DatabankCurrentResponse> databankCurrentResponse;
+        String stringResponse = restCallerService.callForObject(url, HttpMethod.GET, new HttpHeaders(), mapOf("apikey", API_KEY, "limit", 1), String.class);
+        List<DatabankQuote> databankCurrentResponse;
         try {
-            databankCurrentResponse = OBJECT_MAPPER.readValue(stringResponse, new TypeReference<List<DatabankCurrentResponse>>() {});
+            databankCurrentResponse = OBJECT_MAPPER.readValue(stringResponse, new TypeReference<List<DatabankQuote>>() {});
         }catch (JsonProcessingException e) {
             throw new IllegalStateException("Error processing json", e);
         }
