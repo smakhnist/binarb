@@ -15,7 +15,9 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -29,14 +31,17 @@ public class BinarbService {
     private final DatabankService databankService;
     private final MongoTemplate mongoTemplate;
 
+    private Map<String, PancakeTokenResponse> pancakeCacheMap;
 
     @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     void process() {
         log.info("Getting prices started");
+        
+        pancakeCacheMap = new HashMap<>();
 
         List<Instrument> instruments = instrumentRepository.findAll();
         for (Instrument instrument : instruments) {
-            PancakeTokenResponse pancakeTokenResponse = pancakeService.token(instrument.getPancakeTokenId());
+            PancakeTokenResponse pancakeTokenResponse = getPancakeData(instrument);
             DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
 
             double pancakePrice = instrument.getDatabankInstrument().endsWith("BNB") ? pancakeTokenResponse.getData().getPrice_BNB() : pancakeTokenResponse.getData().getPrice();
@@ -53,5 +58,14 @@ public class BinarbService {
             mongoTemplate.save(binarbRecord, collectionName);
         }
         log.info("Getting prices ended");
+    }
+
+    private PancakeTokenResponse getPancakeData(Instrument instrument) {
+        String databankInstrument = instrument.getDatabankInstrument();
+        String pancakeTokenId = instrument.getPancakeTokenId();
+        if (!pancakeCacheMap.containsKey(databankInstrument)) {
+            pancakeCacheMap.put(databankInstrument, pancakeService.token(pancakeTokenId));
+        }
+        return pancakeCacheMap.get(databankInstrument);
     }
 }
