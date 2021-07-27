@@ -35,10 +35,12 @@ public class BinarbService {
             PancakeTokenResponse pancakeTokenResponse = pancakeService.token(instrument.getPancakeTokenId());
             DatabankCurrentResponse databankCurrentResponse = databankService.current(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
 
+            double pancakePrice = instrument.getDatabankInstrument().endsWith("BNB") ? pancakeTokenResponse.getData().getPrice_BNB() : pancakeTokenResponse.getData().getPrice();
+
             BinarbRecord binarbRecord = BinarbRecord.builder()
                     .binanceAsk(databankCurrentResponse.getQuote().getAsk())
                     .binanceBid(databankCurrentResponse.getQuote().getBid())
-                    .pancakePrice(pancakeTokenResponse.getData().getPrice())
+                    .pancakePrice(pancakePrice)
                     .time(new Date())
                     .build();
 
