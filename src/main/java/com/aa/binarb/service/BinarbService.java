@@ -36,7 +36,7 @@ public class BinarbService {
     @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     void process() {
         log.info("Getting prices started");
-        
+
         pancakeCacheMap = new HashMap<>();
 
         List<Instrument> instruments = instrumentRepository.findAll();
