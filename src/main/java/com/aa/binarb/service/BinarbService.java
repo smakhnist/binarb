@@ -41,23 +41,32 @@ public class BinarbService {
 
         List<Instrument> instruments = instrumentRepository.findAll();
         for (Instrument instrument : instruments) {
-            PancakeTokenResponse pancakeTokenResponse = getPancakeData(instrument);
-            DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
+            try {
+                processInstrument(instrument);
+            }catch (Exception e) {
+                log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
+            }
 
-            double pancakePrice = instrument.getDatabankInstrument().endsWith("BNB") ? pancakeTokenResponse.getData().getPrice_BNB() : pancakeTokenResponse.getData().getPrice();
-
-            BinarbRecord binarbRecord = BinarbRecord.builder()
-                    .binanceAsk(databankQuote.getAsk())
-                    .binanceBid(databankQuote.getBid())
-                    .pancakePrice(pancakePrice)
-                    .time(new Date())
-                    .build();
-
-            String collectionName = COLLECTION_NAME_PREFIX + instrument.getDatabankInstrument();
-
-            mongoTemplate.save(binarbRecord, collectionName);
         }
         log.info("Getting prices ended");
+    }
+
+    private void processInstrument(Instrument instrument) {
+        PancakeTokenResponse pancakeTokenResponse = getPancakeData(instrument);
+        DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
+
+        double pancakePrice = instrument.getDatabankInstrument().endsWith("BNB") ? pancakeTokenResponse.getData().getPrice_BNB() : pancakeTokenResponse.getData().getPrice();
+
+        BinarbRecord binarbRecord = BinarbRecord.builder()
+                .binanceAsk(databankQuote.getAsk())
+                .binanceBid(databankQuote.getBid())
+                .pancakePrice(pancakePrice)
+                .time(new Date())
+                .build();
+
+        String collectionName = COLLECTION_NAME_PREFIX + instrument.getDatabankInstrument();
+
+        mongoTemplate.save(binarbRecord, collectionName);
     }
 
     private PancakeTokenResponse getPancakeData(Instrument instrument) {
