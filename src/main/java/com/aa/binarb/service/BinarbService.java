@@ -9,6 +9,7 @@ import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.service.pancake.dto.PancakeResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -32,6 +33,9 @@ public class BinarbService {
 
     private Map<String, PancakeResponse> pancakeCacheMap;
 
+    @Value("${binarb.delay.between.requests}")
+    private int DELAY_BETWEEN_REQUESTS;
+
     @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     void process() {
         log.info("Getting prices started");
@@ -42,6 +46,7 @@ public class BinarbService {
         for (Instrument instrument : instruments) {
             try {
                 processInstrument(instrument);
+                Thread.sleep(DELAY_BETWEEN_REQUESTS);
             }catch (Exception e) {
                 log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
             }
