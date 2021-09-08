@@ -1,7 +1,7 @@
 package com.aa.binarb.service.pancake;
 
-import com.aa.binarb.service.pancake.dto.PancakeTokenResponse;
+import com.aa.binarb.service.pancake.dto.PancakeResponse;
 
 public interface PancakeService {
-    PancakeTokenResponse token(String tokenId);
+    PancakeResponse price(String tokenId, String currency);
 }

@@ -6,14 +6,13 @@ import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.pancake.PancakeService;
-import com.aa.binarb.service.pancake.dto.PancakeTokenResponse;
+import com.aa.binarb.service.pancake.dto.PancakeResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -31,7 +30,7 @@ public class BinarbService {
     private final DatabankService databankService;
     private final MongoTemplate mongoTemplate;
 
-    private Map<String, PancakeTokenResponse> pancakeCacheMap;
+    private Map<String, PancakeResponse> pancakeCacheMap;
 
     @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     void process() {
@@ -52,15 +51,13 @@ public class BinarbService {
     }
 
     private void processInstrument(Instrument instrument) {
-        PancakeTokenResponse pancakeTokenResponse = getPancakeData(instrument);
+        PancakeResponse pancakeResponse = getPancakeData(instrument);
         DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
-
-        double pancakePrice = instrument.getDatabankInstrument().endsWith("BNB") ? pancakeTokenResponse.getData().getPrice_BNB() : pancakeTokenResponse.getData().getPrice();
 
         BinarbRecord binarbRecord = BinarbRecord.builder()
                 .binanceAsk(databankQuote.getAsk())
                 .binanceBid(databankQuote.getBid())
-                .pancakePrice(pancakePrice)
+                .pancakePrice(pancakeResponse.getPrice())
                 .time(new Date())
                 .build();
 
@@ -69,11 +66,12 @@ public class BinarbService {
         mongoTemplate.save(binarbRecord, collectionName);
     }
 
-    private PancakeTokenResponse getPancakeData(Instrument instrument) {
+    private PancakeResponse getPancakeData(Instrument instrument) {
         String databankInstrument = instrument.getDatabankInstrument();
         String pancakeTokenId = instrument.getPancakeTokenId();
         if (!pancakeCacheMap.containsKey(databankInstrument)) {
-            pancakeCacheMap.put(databankInstrument, pancakeService.token(pancakeTokenId));
+            String priceCurrency = instrument.getDatabankInstrument().endsWith("BNB") ? "BNB" : "BUSD";
+            pancakeCacheMap.put(databankInstrument, pancakeService.price(pancakeTokenId, priceCurrency));
         }
         return pancakeCacheMap.get(databankInstrument);
     }
