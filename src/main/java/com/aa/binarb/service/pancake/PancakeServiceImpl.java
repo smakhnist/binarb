@@ -1,7 +1,7 @@
 package com.aa.binarb.service.pancake;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.service.pancake.dto.PancakeTokenResponse;
+import com.aa.binarb.service.pancake.dto.PancakeResponse;
 import com.aa.binarb.util.NetUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,8 +9,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
-import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 
 @Service
@@ -18,20 +18,19 @@ import java.util.Collections;
 public class PancakeServiceImpl implements PancakeService {
 
     private final RestCallerService restCallerService;
-    private HttpHeaders httpHeaders;
 
-    @Value("${pancake.api.endpoint}")
-    private String API_ENDPOINT;
+    @Value("${pancake.service.endpoint}")
+    private String SERVICE_ENDPOINT;
 
-    @PostConstruct
-    private void postConstruct(){
-        httpHeaders = new HttpHeaders();
-        httpHeaders.add(HttpHeaders.USER_AGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4389.90 Safari/537.36 Edg/89.0.774.63");
-    }
 
-    public PancakeTokenResponse token(String tokenId) {
-        String url = NetUtil.buildUrl(API_ENDPOINT, "tokens", tokenId);
-        return restCallerService.callForObject(url, HttpMethod.GET, httpHeaders, Collections.emptyMap(), PancakeTokenResponse.class);
+    public PancakeResponse price(String tokenId, String currency) {
+        String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "price");
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("token_id", tokenId);
+        params.put("currency", currency);
+
+        return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, PancakeResponse.class);
     }
 
 }

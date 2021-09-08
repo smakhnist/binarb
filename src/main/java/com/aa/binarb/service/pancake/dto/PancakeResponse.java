@@ -4,12 +4,14 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.util.Date;
+
 @Data
 @NoArgsConstructor
 @ToString
-public class PancakeToken {
-    String name;
-    String symbol;
-    double price;
-    double price_BNB;
+public class PancakeResponse {
+    Double price;
+    String error;
+    String reason;
+    String version;
 }
