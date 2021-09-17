@@ -10,7 +10,8 @@ import java.util.Date;
 @NoArgsConstructor
 @ToString
 public class PancakeResponse {
-    Double price;
+    Double bid_price;
+    Double ask_price;
     String error;
     String reason;
     String version;

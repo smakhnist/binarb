@@ -62,7 +62,8 @@ public class BinarbService {
         BinarbRecord binarbRecord = BinarbRecord.builder()
                 .binanceAsk(databankQuote.getAsk())
                 .binanceBid(databankQuote.getBid())
-                .pancakePrice(pancakeResponse.getPrice())
+                .pancakeBid(pancakeResponse.getBid_price())
+                .pancakeAsk(pancakeResponse.getAsk_price())
                 .time(new Date())
                 .build();
 
