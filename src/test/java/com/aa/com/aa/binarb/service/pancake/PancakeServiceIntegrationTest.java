@@ -23,7 +23,7 @@ public class PancakeServiceIntegrationTest extends OffSpringBootTest {
     @Test
     @Disabled
     public void testToken() {
-        PancakeResponse pancakeResult = pancakeService.price("0x8f0528ce5ef7b51152a59745befdd91d97091d2f", "BNB");
+        PancakeResponse pancakeResult = pancakeService.price("0x5f0Da599BB2ccCfcf6Fdfd7D81743B6020864350", "BUSD");
         System.out.println(pancakeResult);
     }
 
