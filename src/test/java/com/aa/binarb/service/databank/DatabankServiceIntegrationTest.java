@@ -1,10 +1,8 @@
-package com.aa.com.aa.binarb.service.databank;
+package com.aa.binarb.service.databank;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.databank.DatabankServiceImpl;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
-import com.aa.com.aa.binarb.jinut.OffSpringBootTest;
+import com.aa.binarb.jinut.OffSpringBootTest;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

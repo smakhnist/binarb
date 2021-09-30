@@ -1,4 +1,4 @@
-package com.aa.com.aa.binarb.jinut;
+package com.aa.binarb.jinut;
 
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.context.TestPropertySource;

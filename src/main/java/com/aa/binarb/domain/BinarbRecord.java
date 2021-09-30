@@ -9,7 +9,7 @@ import java.util.Date;
 @Builder
 public class BinarbRecord {
     private Date time;
-    private double pancakeBid;
+    private Double pancakeBid;
     private double pancakeAsk;
     private double binanceBid;
     private double binanceAsk;
