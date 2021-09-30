@@ -1,7 +1,7 @@
 package com.aa.binarb.service.bscscan;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.jinut.OffSpringBootTest;
+import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.bscscan.dto.BnbPricePriceResponse;
 import com.aa.binarb.service.bscscan.dto.GetStatusResponse;
 import com.aa.binarb.service.bscscan.dto.GetTransactionByHashResponse;
@@ -18,7 +18,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 
-import static com.aa.binarb.jinut.JunitUtil.assertBetween;
+import static com.aa.binarb.junit.JunitUtil.assertBetween;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class BscscanServiceTest extends OffSpringBootTest {

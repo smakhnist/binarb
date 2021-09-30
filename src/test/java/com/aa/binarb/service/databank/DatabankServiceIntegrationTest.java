@@ -2,7 +2,7 @@ package com.aa.binarb.service.databank;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
-import com.aa.binarb.jinut.OffSpringBootTest;
+import com.aa.binarb.junit.OffSpringBootTest;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

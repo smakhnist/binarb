@@ -5,6 +5,7 @@ import com.aa.binarb.domain.TransactionStatus;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
+import com.aa.binarb.spring.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.properties.ResourceLoadUtil;
@@ -38,16 +39,16 @@ public class PancakeExchangeSwapService{
     @Value("${binarb.exchange.thread.pool.size}")
     private int THREAD_POOL_SIZE;
 
-    @Value("${binarb.transactions.gas.limit}")
-    private Integer GAS_LIMIT;
-
     @Value("${binarb.telegram.receiver.channel}")
     private String TELEGRAM_CHANNEL;
 
-    @Value("${binarb.transactions.deadline.seconds}")
+    @ReloadableValue("${binarb.transactions.gas.limit}")
+    private Integer GAS_LIMIT;
+
+    @ReloadableValue("${binarb.transactions.deadline.seconds}")
     private Integer DEADLINE_SECONDS;
 
-    @Value("${binarb.transactions.slippage.percent}")
+    @ReloadableValue("${binarb.transactions.slippage.percent}")
     private Double SLIPPAGE_PERCENT;
 
     @PostConstruct

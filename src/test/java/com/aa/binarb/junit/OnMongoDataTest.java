@@ -1,4 +1,4 @@
-package com.aa.binarb.jinut;
+package com.aa.binarb.junit;
 
 
 import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;

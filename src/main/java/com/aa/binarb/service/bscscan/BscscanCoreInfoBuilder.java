@@ -50,7 +50,7 @@ public class BscscanCoreInfoBuilder {
                         .collect(Collectors.toList());
 
         if (transferTopics.size() < 2) {
-            throw new IllegalStateException(String.format("Transfer topics must be greather or equal 2. Tx hash: %s", transactionByHashResult.getHash()));
+            throw new IllegalStateException(String.format("Transfer topics must be greater or equal 2. Tx hash: %s", transactionByHashResult.getHash()));
         }
 
         GetTransactionReceiptLog logFrom = transferTopics.get(0);

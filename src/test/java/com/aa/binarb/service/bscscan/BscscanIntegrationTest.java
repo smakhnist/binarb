@@ -1,6 +1,6 @@
 package com.aa.binarb.service.bscscan;
 
-import com.aa.binarb.jinut.OnSpringBootTest;
+import com.aa.binarb.junit.OnSpringBootTest;
 import com.aa.binarb.service.bscscan.dto.GetStatusResponse;
 import com.aa.binarb.service.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.bscscan.dto.GetTransactionReceiptResponse;

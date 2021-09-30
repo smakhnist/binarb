@@ -1,5 +1,8 @@
 package com.aa.binarb.service.pancake;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.pancake.dto.PancakePriceResponse;
 import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
@@ -11,8 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
-import java.util.Map;
+import static com.aa.binarb.util.CollectionUtil.mapOf;
 
 
 @Service
@@ -43,25 +45,19 @@ public class PancakeServiceImpl implements PancakeService {
 
     private PancakePriceResponse getPrice(String tokenId, String currency, String path) {
         String url = NetUtil.buildUrl(SERVICE_ENDPOINT, path);
-
-        Map<String, Object> params = new HashMap<>();
-        params.put("token_id", tokenId);
-        params.put("currency", currency);
-
+        Map<String, Object> params = mapOf("token_id", tokenId,
+                                            "currency", currency);
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, PancakePriceResponse.class);
     }
 
     public PancakeSwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut,int deadlineSeconds, double slippagePercent) {
         String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "swap");
-
-        Map<String, Object> params = new HashMap<>();
-        params.put("token_from", tokenFrom);
-        params.put("token_to", tokenTo);
-        params.put("amount", String.valueOf(amountIn));
-        params.put("deadline_seconds", String.valueOf(deadlineSeconds));
-        params.put("slippage_percent", String.valueOf(slippagePercent));
-        params.put("min_amount_out", String.valueOf(minAmountOut));
-
+        Map<String, Object> params = mapOf("token_from", tokenFrom,
+                                            "token_to", tokenTo,
+                                            "amount", String.valueOf(amountIn),
+                                            "deadline_seconds", String.valueOf(deadlineSeconds),
+                                            "slippage_percent", String.valueOf(slippagePercent),
+                                            "min_amount_out", String.valueOf(minAmountOut));
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, PancakeSwapResponse.class);
     }
 

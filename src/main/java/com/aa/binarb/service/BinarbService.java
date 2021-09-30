@@ -8,6 +8,7 @@ import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.service.pancake.dto.PancakePriceResponse;
+import com.aa.binarb.spring.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,16 +36,16 @@ public class BinarbService {
 
     private Map<String, Long> lastSignalTimeMap;
 
-    @Value("${binarb.delay.between.price.requests}")
+    @ReloadableValue("${binarb.delay.between.price.requests}")
     private int DELAY_BETWEEN_REQUESTS;
 
     @Value("${binarb.price.get.asks.only}")
     private boolean ASKS_ONLY;
 
-    @Value("${binarb.entry.diff.ask.percent}")
+    @ReloadableValue("${binarb.entry.diff.ask.percent}")
     private double DIFF_ASKS_PERCENT;
 
-    @Value("${binarb.price.read.bid.minutes}")
+    @ReloadableValue("${binarb.price.read.bid.minutes}")
     private int READ_BID_MINUTES;
 
     @PostConstruct
@@ -123,7 +124,7 @@ public class BinarbService {
         }
 
         if (!pancakePriceResponse.getError().equals("0")) {
-            throw new RetrievePriceException(String.format("Unabale to get price %s for %s. Error:%s, code:%s",
+            throw new RetrievePriceException(String.format("Unable to get price %s for %s. Error:%s, code:%s",
                     isAskPrice ? "ask" : "bid", instrument.getPancakeTokenId(),  pancakePriceResponse.getReason(), pancakePriceResponse.getError()));
         }
 

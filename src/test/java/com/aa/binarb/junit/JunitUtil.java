@@ -1,4 +1,4 @@
-package com.aa.binarb.jinut;
+package com.aa.binarb.junit;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

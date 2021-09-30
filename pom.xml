@@ -17,7 +17,7 @@
 
         <lombok.version>1.18.16</lombok.version>
         <jackson-dataformat-xml.version>2.11.4</jackson-dataformat-xml.version>
-        <graalvm.version>21.1.0</graalvm.version>
+        <web3j.version>5.0.0</web3j.version>
 
         <!-- maven plugins -->
         <maven-compiler-plugin.version>3.7.0</maven-compiler-plugin.version>
@@ -63,7 +63,7 @@
         <dependency>
             <groupId>org.web3j</groupId>
             <artifactId>utils</artifactId>
-            <version>5.0.0</version>
+            <version>${web3j.version}</version>
         </dependency>
 
         <!-- test frameworks dependencies -->

@@ -4,7 +4,7 @@ package com.aa.binarb.service.pancake;
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.pancake.dto.PancakePriceResponse;
 import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
-import com.aa.binarb.jinut.OffSpringBootTest;
+import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.pancake.dto.TokenInfoResponse;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;

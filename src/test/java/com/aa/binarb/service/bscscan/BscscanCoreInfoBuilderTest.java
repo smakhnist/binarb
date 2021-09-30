@@ -1,11 +1,10 @@
 package com.aa.binarb.service.bscscan;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.jinut.OffSpringBootTest;
+import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.bscscan.dto.GetTransactionReceiptResponse;
 import com.aa.binarb.service.bscscan.dto.TransactionCoreInfo;
-import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.service.pancake.PancakeServiceImpl;
 import com.aa.binarb.service.pancake.dto.TokenInfo;
 import com.aa.binarb.service.pancake.dto.TokenInfoResponse;
@@ -22,7 +21,6 @@ import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
 import java.math.BigInteger;
-import java.util.Collections;
 
 public class BscscanCoreInfoBuilderTest extends OffSpringBootTest {
     @Autowired

@@ -1,13 +1,10 @@
 package com.aa.binarb.service.swap;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.domain.SwapTransaction;
-import com.aa.binarb.jinut.OffSpringBootTest;
+import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.jinut.OnMongoDataTest;
 import com.aa.binarb.service.pancake.PancakeServiceImpl;
 import com.aa.ira.notifier.TelegramSender;
-import org.apache.commons.lang3.ThreadUtils;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
