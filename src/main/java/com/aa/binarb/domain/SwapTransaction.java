@@ -1,5 +1,6 @@
 package com.aa.binarb.domain;
 
+import com.aa.binarb.service.bscscan.dto.TransactionCoreInfo;
 import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,7 +22,7 @@ public class SwapTransaction {
 
     private String positionId;
 
-    private double requestedAmount;
+    private double requestedAmountIn;
 
     private Double minAmountOut;
 
@@ -31,11 +32,19 @@ public class SwapTransaction {
 
     private boolean isEntry;
 
-    private double recievedCoins;
+    private Double executionPrice;
+
+    private Double bnbPrice;
 
     private Date createdDate;
     private Date submittedDate;
     private Date finishDate;
+
+    private TransactionStatusApiResponse transactionStatusApiResponse;
+
+    private TransactionDetailsApiResponse transactionDetailsApiResponse;
+    private TransactionReceiptApiResponse transactionReceiptApiResponse;
+    private TransactionCoreInfo transactionCoreInfo;
 
     private PancakeSwapResponse initiateSwapResponse;
 
@@ -43,9 +52,9 @@ public class SwapTransaction {
 
     private TransactionStatus status;
 
-    public SwapTransaction(String swapPositionId, double requestedAmount, Double minAmountOut, boolean isEntry, String instrumentName) {
+    public SwapTransaction(String swapPositionId, double requestedAmountIn, Double minAmountOut, boolean isEntry, String instrumentName) {
         this.positionId = swapPositionId;
-        this.requestedAmount = requestedAmount;
+        this.requestedAmountIn = requestedAmountIn;
         this.minAmountOut = minAmountOut;
         this.isEntry = isEntry;
         this.createdDate = new Date();

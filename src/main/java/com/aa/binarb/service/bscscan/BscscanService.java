@@ -34,7 +34,7 @@ public class BscscanService {
         ensureRateLimit();
         Map<String, Object> parameters = mapOf(
                 "module", "transaction",
-                "action", "gettxreceiptstatus",
+                "action", "getstatus",
                 "txhash", txHash,
                 "apikey", APIKEY);
         return restCallerService.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, GetStatusResponse.class);

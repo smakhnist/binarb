@@ -8,5 +8,6 @@ import lombok.ToString;
 @NoArgsConstructor
 @ToString
 public class GetStatusResult {
-    private String status;
+    private String isError;
+    private String errDescription;
 }

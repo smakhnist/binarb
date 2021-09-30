@@ -30,7 +30,7 @@ public class BscscanServiceTest extends OffSpringBootTest {
     @Test
     public void testGetTransactionStatus() {
         GetStatusResponse response = bscscanService.getTransactionStatus(TEST_TX_HASH);
-        assertJsonEquals("/bscscan/gettxreceiptstatus.json", response);
+        assertJsonEquals("/bscscan/getstatus.json", response);
     }
 
     @Test

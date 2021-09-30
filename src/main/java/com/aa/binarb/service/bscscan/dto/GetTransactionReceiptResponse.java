@@ -1,11 +1,12 @@
 package com.aa.binarb.service.bscscan.dto;
 
+import com.aa.binarb.domain.TransactionReceiptApiResponse;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
-public class GetTransactionReceiptResponse {
+public class GetTransactionReceiptResponse implements TransactionReceiptApiResponse {
     private String jsonrpc;
     private Integer id;
     private GetTransactionReceiptResult result;

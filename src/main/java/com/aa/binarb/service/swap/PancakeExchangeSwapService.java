@@ -5,7 +5,6 @@ import com.aa.binarb.domain.TransactionStatus;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
-import com.aa.binarb.spring.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.properties.ResourceLoadUtil;
@@ -15,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
@@ -80,7 +78,7 @@ public class PancakeExchangeSwapService{
                 String tokenFrom = swapTransaction.isEntry() ? entryTokenId : exitTokenId;
                 String tokenTo = swapTransaction.isEntry() ? exitTokenId : entryTokenId;
 
-                PancakeSwapResponse pancakeSwapResponse = pancakeService.swap(tokenFrom, tokenTo, swapTransaction.getRequestedAmount(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, SLIPPAGE_PERCENT);
+                PancakeSwapResponse pancakeSwapResponse = pancakeService.swap(tokenFrom, tokenTo, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, SLIPPAGE_PERCENT);
 
                 swapTransaction.setInitiateSwapResponse(pancakeSwapResponse);
 
@@ -111,7 +109,7 @@ public class PancakeExchangeSwapService{
                     mapOf(
                             "entry_or_exit", transaction.isEntry() ? "Entry" : "Exit",
                             "instrument_name", transaction.getInstrumentName(),
-                            "size", transaction.getRequestedAmount(),
+                            "size", transaction.getRequestedAmountIn(),
                             "tx_hash", transaction.getTransactionHash()
                     )
             ));

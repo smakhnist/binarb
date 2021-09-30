@@ -1,6 +1,7 @@
 package com.aa.binarb.service.bscscan.dto;
 
 
+import com.aa.binarb.domain.TransactionStatusApiResponse;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
@@ -8,7 +9,7 @@ import lombok.ToString;
 @Data
 @NoArgsConstructor
 @ToString
-public class GetStatusResponse {
+public class GetStatusResponse implements TransactionStatusApiResponse {
     private String status;
     private String message;
 

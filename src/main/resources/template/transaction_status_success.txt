@@ -1,0 +1,1 @@
+${entry_or_exit} transaction for ${instrument_name} with hash ${tx_hash} has been successfully executed
