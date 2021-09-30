@@ -8,7 +8,7 @@ import java.text.DecimalFormatSymbols;
 public class DecimalUtil {
     private static final int MAX_PRECISION = 12; // never change it. 12 is accurate value
 
-    public static final int DEFAULT_PRECISE = 9; // 9 is very good value 1 gas = 0.000000001 ETH
+    public static final int DEFAULT_PRECISE = 9; // 9 is very good value 1 gas = 0.000000005 BNB
 
     public static double precise(double price, int mantissaDigits) {
         double pw = Math.pow(10, mantissaDigits);
