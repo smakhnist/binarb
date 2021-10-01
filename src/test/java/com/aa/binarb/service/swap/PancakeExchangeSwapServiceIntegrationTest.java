@@ -27,8 +27,8 @@ public class PancakeExchangeSwapServiceIntegrationTest extends OffSpringBootTest
     @Test
     @Disabled
     public void testSwap() throws Exception{
-        pancakeExchangeSwapService.swap("12", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
-                "0xe9e7cea3dedca5984780bafc599bd69add087d56", "BNBBUSD", 0.01, 3.1, null,true);
+        pancakeExchangeSwapService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+                "0xe9e7cea3dedca5984780bafc599bd69add087d56", "BNBBUSD", 0.01, 3.1, null,true, null);
         Thread.sleep(10000);
     }
 

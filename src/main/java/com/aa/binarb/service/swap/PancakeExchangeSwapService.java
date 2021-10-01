@@ -59,12 +59,13 @@ public class PancakeExchangeSwapService{
         executorService = (ThreadPoolExecutor) Executors.newFixedThreadPool(THREAD_POOL_SIZE);
     }
 
-    public SwapTransaction swap(String swapPositionId, String entryTokenId, String exitTokenId, String instrumentName, double amountIn, Double minAmountOut, Double requestedPrice, boolean isEntry) {
+    public SwapTransaction swap(String entryTokenId, String exitTokenId, String instrumentName, double amountIn, Double minAmountOut, Double requestedPrice, boolean isEntry, String entryTransactionId) {
         // we must to precise size value, otherwise we could have insufficient of funds to swap
         double amountInAdjusted = DecimalUtil.precise(amountIn, DecimalUtil.DEFAULT_PRECISE);
 
-        SwapTransaction swapTransaction = new SwapTransaction(swapPositionId, amountInAdjusted, minAmountOut, isEntry, instrumentName);
+        SwapTransaction swapTransaction = new SwapTransaction(amountInAdjusted, minAmountOut, isEntry, instrumentName);
         swapTransaction.setEntry(isEntry);
+        swapTransaction.setEntryTransactionId(entryTransactionId);
         swapTransaction.setRequestedPrice(requestedPrice);
         swapTransactionRepository.save(swapTransaction);
 

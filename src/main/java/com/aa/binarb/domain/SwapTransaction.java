@@ -20,8 +20,6 @@ public class SwapTransaction {
 
     private String transactionHash;
 
-    private String positionId;
-
     private String instrumentName;
 
     private double requestedAmountIn;
@@ -33,6 +31,8 @@ public class SwapTransaction {
     private Double requestedPrice;
 
     private Double executionPrice;
+
+    private String entryTransactionId;
 
     private Double bnbPrice;
 
@@ -54,8 +54,7 @@ public class SwapTransaction {
 
     private TransactionStatus status;
 
-    public SwapTransaction(String swapPositionId, double requestedAmountIn, Double minAmountOut, boolean isEntry, String instrumentName) {
-        this.positionId = swapPositionId;
+    public SwapTransaction(double requestedAmountIn, Double minAmountOut, boolean isEntry, String instrumentName) {
         this.requestedAmountIn = requestedAmountIn;
         this.minAmountOut = minAmountOut;
         this.isEntry = isEntry;
