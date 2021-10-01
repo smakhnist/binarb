@@ -50,14 +50,16 @@ public class PancakeServiceImpl implements PancakeService {
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, PancakePriceResponse.class);
     }
 
-    public PancakeSwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut,int deadlineSeconds, double slippagePercent) {
+    public PancakeSwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut,int deadlineSeconds, double slippagePercent, Integer gasLimit, Double gasPrice) {
         String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "swap");
         Map<String, Object> params = mapOf("token_from", tokenFrom,
                                             "token_to", tokenTo,
                                             "amount", String.valueOf(amountIn),
                                             "deadline_seconds", String.valueOf(deadlineSeconds),
                                             "slippage_percent", String.valueOf(slippagePercent),
-                                            "min_amount_out", String.valueOf(minAmountOut));
+                                            "min_amount_out", String.valueOf(minAmountOut),
+                                            "gas_limit",String.valueOf(gasLimit),
+                                            "gas_price",String.valueOf(gasPrice));
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, PancakeSwapResponse.class);
     }
 

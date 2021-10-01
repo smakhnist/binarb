@@ -40,7 +40,8 @@ public class PancakeServiceIntegrationTest extends OffSpringBootTest {
     @Disabled
     public void testSwap() {
         // bnb to busd
-        PancakeSwapResponse pancakeSwapResult = pancakeService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30, 1);
+        PancakeSwapResponse pancakeSwapResult = pancakeService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
+                1, 600000, 0.000000006);
         System.out.println(pancakeSwapResult);
     }
 

@@ -22,19 +22,21 @@ public class SwapTransaction {
 
     private String positionId;
 
+    private String instrumentName;
+
     private double requestedAmountIn;
 
     private Double minAmountOut;
 
-    private String instrumentName;
-
     private Double actualAmountOut;
 
-    private boolean isEntry;
+    private Double requestedPrice;
 
     private Double executionPrice;
 
     private Double bnbPrice;
+
+    private boolean isEntry;
 
     private Date createdDate;
     private Date submittedDate;

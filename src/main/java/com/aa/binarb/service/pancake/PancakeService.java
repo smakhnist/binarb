@@ -8,5 +8,5 @@ public interface PancakeService {
     PancakePriceResponse askPrice(String tokenId, String currency);
     PancakePriceResponse bidPrice(String tokenId, String currency);
     TokenInfoResponse tokenInfo(String tokenId);
-    PancakeSwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut,int deadlineSeconds, double slippagePercent);
+    PancakeSwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut,int deadlineSeconds, double slippagePercent, Integer gasLimit, Double gasPrice);
 }
