@@ -28,7 +28,6 @@ import java.util.Map;
 @Slf4j
 public class BinarbService {
     private static final String DATABANK_INSTRUMENT_PREFIX = "BINANCE:";
-    private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
 
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
@@ -105,8 +104,6 @@ public class BinarbService {
                 .pancakeBid(pancakeBidPrice)
                 .time(new Date())
                 .build();
-
-        String collectionName = COLLECTION_NAME_PREFIX + instrument.getDatabankInstrument();
 
         priceRecordsManager.save(instrument.getDatabankInstrument(), priceRecord);
     }

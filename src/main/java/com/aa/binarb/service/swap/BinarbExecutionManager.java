@@ -38,10 +38,10 @@ public class BinarbExecutionManager {
 
     private static final Map<String, String> ENTRY_TOKENS;
     static {
-        Map<String, String> entryCoins = new HashMap<>();
-        entryCoins.put("BNB", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c");
-        entryCoins.put("BUSD", "0xe9e7cea3dedca5984780bafc599bd69add087d56");
-        ENTRY_TOKENS = Collections.unmodifiableMap(entryCoins);
+        Map<String, String> entryTokens = new HashMap<>();
+        entryTokens.put("BNB", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c");
+        entryTokens.put("BUSD", "0xe9e7cea3dedca5984780bafc599bd69add087d56");
+        ENTRY_TOKENS = Collections.unmodifiableMap(entryTokens);
     }
     private final SwapPositionRepository swapPositionRepository;
     private final SwapPositonsManager swapPositonsManager;
@@ -85,7 +85,6 @@ public class BinarbExecutionManager {
         for (SwapPosition position : activePositions) {
             long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
             if (positionMinutes >= MAX_HOLDING_MINUTES) {
-
                 SwapTransaction entryTransaction = position.getEntryTransaction();
                 PriceRecord priceRecord = priceRecordsManager.loadLatest(position.getInstrument());
 
@@ -93,9 +92,12 @@ public class BinarbExecutionManager {
                 double exitAmountIn = entryTransaction.getActualAmountOut();
                 double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPrice, false);
 
-                pancakeExchangeSwapService.swap(position.getId(), position.getTokenTo(), position.getTokenFrom(),
+                SwapTransaction exitTransaction = pancakeExchangeSwapService.swap(position.getId(),
+                        position.getTokenTo(), position.getTokenFrom(),
                         position.getInstrument(), exitAmountIn, exitMinAmountOut, bidPrice, false);
 
+                position.setExitTransactionId(exitTransaction.getId());
+                swapPositionRepository.save(position);
                 openPositions.remove(position.getInstrument());
             }
         }
