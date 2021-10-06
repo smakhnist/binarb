@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
-public class SwapPositonsManager {
+public class SwapPositionsManager {
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
 

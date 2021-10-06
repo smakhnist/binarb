@@ -6,7 +6,7 @@ import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.PriceRecordsManager;
-import com.aa.binarb.service.SwapPositonsManager;
+import com.aa.binarb.service.SwapPositionsManager;
 import com.aa.binarb.spring.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +42,7 @@ public class BinarbExecutionManager {
         ENTRY_TOKENS = Collections.unmodifiableMap(entryTokens);
     }
     private final SwapPositionRepository swapPositionRepository;
-    private final SwapPositonsManager swapPositonsManager;
+    private final SwapPositionsManager swapPositionsManager;
     private final PancakeExchangeSwapService pancakeExchangeSwapService;
     private final PriceRecordsManager priceRecordsManager;
 
@@ -78,7 +78,7 @@ public class BinarbExecutionManager {
 
     @Scheduled(fixedDelayString = "${binarb.trading.check.close.delay}")
     public void checkClosePositions() {
-        List<SwapPosition> activePositions = swapPositonsManager.getActivePositions();
+        List<SwapPosition> activePositions = swapPositionsManager.getActivePositions();
 
         for (SwapPosition position : activePositions) {
             long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
