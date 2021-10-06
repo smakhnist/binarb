@@ -11,6 +11,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SwapTransactionRepository extends MongoRepository<SwapTransaction, String> {
-
+    List<SwapTransaction> findByPositionIdIn(List<String> positionIds);
     List<SwapTransaction> findByStatus(TransactionStatus transactionStatus);
 }

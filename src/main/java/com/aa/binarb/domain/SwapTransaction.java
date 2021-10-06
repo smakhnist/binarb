@@ -17,7 +17,7 @@ import java.util.Date;
 public class SwapTransaction {
     @Id
     private String id;
-
+    private String positionId;
     private String transactionHash;
 
     private String instrumentName;
@@ -31,8 +31,6 @@ public class SwapTransaction {
     private Double requestedPrice;
 
     private Double executionPrice;
-
-    private String entryTransactionId;
 
     private Double bnbPrice;
 

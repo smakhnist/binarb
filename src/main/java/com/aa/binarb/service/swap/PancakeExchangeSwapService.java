@@ -46,26 +46,23 @@ public class PancakeExchangeSwapService{
     private Integer GAS_LIMIT;
 
     @ReloadableValue("${binarb.transactions.gas.price}")
-    private Double GAS_PRICE;
+    private Integer GAS_PRICE;
 
     @ReloadableValue("${binarb.transactions.deadline.seconds}")
     private Integer DEADLINE_SECONDS;
-
-    @ReloadableValue("${binarb.transactions.slippage.percent}")
-    private Double SLIPPAGE_PERCENT;
 
     @PostConstruct
     private void postConstruct() {
         executorService = (ThreadPoolExecutor) Executors.newFixedThreadPool(THREAD_POOL_SIZE);
     }
 
-    public SwapTransaction swap(String entryTokenId, String exitTokenId, String instrumentName, double amountIn, Double minAmountOut, Double requestedPrice, boolean isEntry, String entryTransactionId) {
+    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, double amountIn, Double minAmountOut, Double requestedPrice, boolean isEntry) {
         // we must to precise size value, otherwise we could have insufficient of funds to swap
         double amountInAdjusted = DecimalUtil.precise(amountIn, DecimalUtil.DEFAULT_PRECISE);
 
         SwapTransaction swapTransaction = new SwapTransaction(amountInAdjusted, minAmountOut, isEntry, instrumentName);
         swapTransaction.setEntry(isEntry);
-        swapTransaction.setEntryTransactionId(entryTransactionId);
+        swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(requestedPrice);
         swapTransactionRepository.save(swapTransaction);
 
@@ -84,7 +81,7 @@ public class PancakeExchangeSwapService{
                 String tokenFrom = swapTransaction.isEntry() ? entryTokenId : exitTokenId;
                 String tokenTo = swapTransaction.isEntry() ? exitTokenId : entryTokenId;
 
-                PancakeSwapResponse pancakeSwapResponse = pancakeService.swap(tokenFrom, tokenTo, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, SLIPPAGE_PERCENT, GAS_LIMIT, GAS_PRICE);
+                PancakeSwapResponse pancakeSwapResponse = pancakeService.swap(tokenFrom, tokenTo, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
 
                 swapTransaction.setInitiateSwapResponse(pancakeSwapResponse);
 

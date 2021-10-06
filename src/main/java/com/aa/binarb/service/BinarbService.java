@@ -1,18 +1,19 @@
 package com.aa.binarb.service;
 
+
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.BinarbRecord;
+import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.exception.RetrievePriceException;
 import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.service.pancake.dto.PancakePriceResponse;
+import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -26,13 +27,14 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Slf4j
 public class BinarbService {
-    private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
     private static final String DATABANK_INSTRUMENT_PREFIX = "BINANCE:";
+    private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
 
     private final InstrumentRepository instrumentRepository;
+    private final BinarbExecutionManager binarbExecutionManager;
+    private final PriceRecordsManager priceRecordsManager;
     private final PancakeService pancakeService;
     private final DatabankService databankService;
-    private final MongoTemplate mongoTemplate;
 
     private Map<String, Long> lastSignalTimeMap;
 
@@ -79,6 +81,7 @@ public class BinarbService {
         if (isSignal(databankQuote.getAsk(), pancakeAskPrice)) {
             log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
             // entry
+            binarbExecutionManager.execute(instrument, pancakeAskPrice);
 
             lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
         }
@@ -95,7 +98,7 @@ public class BinarbService {
         }
 
 
-        BinarbRecord binarbRecord = BinarbRecord.builder()
+        PriceRecord priceRecord = PriceRecord.builder()
                 .binanceAsk(databankQuote.getAsk())
                 .binanceBid(databankQuote.getBid())
                 .pancakeAsk(pancakeAskPrice)
@@ -105,7 +108,7 @@ public class BinarbService {
 
         String collectionName = COLLECTION_NAME_PREFIX + instrument.getDatabankInstrument();
 
-        mongoTemplate.save(binarbRecord, collectionName);
+        priceRecordsManager.save(instrument.getDatabankInstrument(), priceRecord);
     }
 
     private boolean isSignal(double databankAsk, double pancakeAsk) {

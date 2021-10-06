@@ -23,9 +23,7 @@ public class PancakeServiceIntegrationTest extends OffSpringBootTest {
     @Test
     @Disabled
     public void testTokenPrice() {
-        PancakePriceResponse pancakeResult = pancakeService.askPrice("0x13616F44Ba82D63c8C0DC3Ff843D36a8ec1c05a9", "WBNB");
-        System.out.println(pancakeResult);
-        pancakeResult = pancakeService.bidPrice("0x13616F44Ba82D63c8C0DC3Ff843D36a8ec1c05a9", "WBNB");
+        PancakePriceResponse pancakeResult = pancakeService.bidPrice("0x857B222Fc79e1cBBf8Ca5f78CB133d1b7CF34BBd", "BUSD");
         System.out.println(pancakeResult);
     }
 
@@ -41,7 +39,7 @@ public class PancakeServiceIntegrationTest extends OffSpringBootTest {
     public void testSwap() {
         // bnb to busd
         PancakeSwapResponse pancakeSwapResult = pancakeService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
-                1, 600000, 0.000000006);
+                600000, null);
         System.out.println(pancakeSwapResult);
     }
 
