@@ -1,0 +1,13 @@
+package com.aa.binarb.service.bscscan.dto;
+
+import com.aa.binarb.domain.TransactionDetailsApiResponse;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+public class GetTransactionByHashResponse implements TransactionDetailsApiResponse {
+    private String jsonrpc;
+    private Integer id;
+    private GetTransactionByHashResult result;
+}
