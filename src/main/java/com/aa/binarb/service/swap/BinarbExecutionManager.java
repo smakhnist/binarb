@@ -3,7 +3,6 @@ package com.aa.binarb.service.swap;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.domain.SwapPositionCustomRepository;
 import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.PriceRecordsManager;
@@ -11,7 +10,6 @@ import com.aa.binarb.service.SwapPositonsManager;
 import com.aa.binarb.spring.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -26,7 +24,7 @@ import java.util.Map;
 @Slf4j
 public class BinarbExecutionManager {
 
-    @Value("#{${binarb.trading.tradesize}}")
+    @ReloadableValue("#{${binarb.trading.tradesize}}")
     private Map<String, Double> TRADESIZE;
 
     @ReloadableValue("${binarb.trading.slippage.percent}")
@@ -116,7 +114,7 @@ public class BinarbExecutionManager {
     }
 
     private double getTradesize(String coinName) {
-        Double tradesize = TRADESIZE.get(coinName.toLowerCase());
+        Double tradesize = TRADESIZE.get(coinName);
         if (tradesize == null) {
             throw new RuntimeException(String.format("Unable to get tradesize for %s", coinName));
         }

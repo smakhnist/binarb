@@ -98,14 +98,21 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
             if (propertyOptional.isPresent()) {
                 Object repositoryValue = propertyOptional.get().getValue();
                 try {
-                    repositoryValue = castIfRequires(repositoryValue, reloadableValueInfo, bean.getClass());
+                    if (reloadableValueInfo.isNeedCast()) {
+                        repositoryValue = castValue(repositoryValue, reloadableValueInfo, bean.getClass());
+                    }
                     setFieldValue(bean, field, repositoryValue, true, reloadablePropertyKey);
                 } catch (ClassCastException e) {
                     log.error(e.getMessage());
                 }
             } else {
-                Object springValue = environment.getProperty(reloadablePropertyKey, field.getType());
-                springValue = castIfRequires(springValue, reloadableValueInfo, bean.getClass());
+                Object springValue;
+                if (!reloadableValueInfo.needCast){
+                    springValue = environment.getProperty(reloadablePropertyKey, field.getType());
+                } else {
+                    springValue = environment.getProperty(reloadablePropertyKey, String.class);
+                    springValue = castValue(springValue, reloadableValueInfo, bean.getClass());
+                }
                 if (springValue != null) {
                     setFieldValue(bean, field, springValue, false, reloadablePropertyKey);
                 }
@@ -131,18 +138,14 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
         }
     }
 
-    private Object castIfRequires(Object value, ReloadableValueInfo reloadableValueInfo, Class<?> beanClass) {
-        if (reloadableValueInfo.needCast) {
-            Class<?> declaringClass = reloadableValueInfo.field.getDeclaringClass();
-            try {
-                return objectMapper.readValue((String) value, declaringClass);
-            } catch (Exception e) {
-                throw new ClassCastException(
-                        String.format("Unable to cast property %s.%s to class %s from value %s", beanClass.getName(), reloadableValueInfo.field.getName(),
-                                declaringClass.getName(), value) + ". Error: " + e.getMessage());
-            }
-        } else {
-            return value;
+    private Object castValue(Object value, ReloadableValueInfo reloadableValueInfo, Class<?> beanClass) {
+        Class<?> declaringClass = reloadableValueInfo.field.getType();
+        try {
+            return objectMapper.readValue((String) value, declaringClass);
+        } catch (Exception e) {
+            throw new ClassCastException(
+                    String.format("Unable to cast property %s.%s to class %s from value %s", beanClass.getName(), reloadableValueInfo.field.getName(),
+                            declaringClass.getName(), value) + ". Error: " + e.getMessage());
         }
     }
 }
