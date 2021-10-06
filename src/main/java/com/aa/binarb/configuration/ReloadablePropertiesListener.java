@@ -11,6 +11,7 @@ import java.util.Optional;
 import com.aa.binarb.domain.properties.Property;
 import com.aa.binarb.repository.PropertyRepository;
 import com.aa.binarb.spring.ReloadableValue;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -34,11 +35,14 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
     public static class ReloadableValueInfo {
         private final Field field;
         private final String propertyKeyName;
+        private final boolean needCast;
     }
 
     private final PropertyRepository propertyRepository;
 
     private final Environment environment;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Getter
     private Map<Object, List<ReloadableValueInfo>> beanToReloadableValuesMap;
@@ -63,9 +67,15 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
             ReloadableValue[] annotationsByType = field.getAnnotationsByType(ReloadableValue.class);
             if (annotationsByType.length > 0) {
                 String reloadableExpression = annotationsByType[0].value().trim(); // a single annotation declaration is acceptable. so getting [0]
+                boolean needCast = false;
+                ;
+                if (reloadableExpression.startsWith("#{") && reloadableExpression.endsWith("}")) {
+                    reloadableExpression = reloadableExpression.substring(2, reloadableExpression.length() - 1); // cut value in #{ }
+                    needCast = true;
+                }
                 if (reloadableExpression.startsWith("${") && reloadableExpression.endsWith("}")) {
-                    String reloadablePropertyKey = reloadableExpression.substring(2, reloadableExpression.length() - 1);
-                    reloadableValueInfos.add(new ReloadableValueInfo(field, reloadablePropertyKey));
+                    String reloadablePropertyKey = reloadableExpression.substring(2, reloadableExpression.length() - 1); // cut value in ${ }
+                    reloadableValueInfos.add(new ReloadableValueInfo(field, reloadablePropertyKey, needCast));
                 } else {
                     throw new IllegalStateException(String.format("Illegal @ReloadableValue declaration for a field %s.%s. Value must starts with ${ and ends with }",
                             bean.getClass().getName(), field.getName()));
@@ -86,9 +96,16 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
             String reloadablePropertyKey = reloadableValueInfo.propertyKeyName;
             Optional<Property> propertyOptional = propertyRepository.findOneByKey(reloadablePropertyKey);
             if (propertyOptional.isPresent()) {
-                setFieldValue(bean, field, propertyOptional.get().getValue(), true, reloadablePropertyKey);
+                Object repositoryValue = propertyOptional.get().getValue();
+                try {
+                    repositoryValue = castIfRequires(repositoryValue, reloadableValueInfo, bean.getClass());
+                    setFieldValue(bean, field, repositoryValue, true, reloadablePropertyKey);
+                } catch (ClassCastException e) {
+                    log.error(e.getMessage());
+                }
             } else {
                 Object springValue = environment.getProperty(reloadablePropertyKey, field.getType());
+                springValue = castIfRequires(springValue, reloadableValueInfo, bean.getClass());
                 if (springValue != null) {
                     setFieldValue(bean, field, springValue, false, reloadablePropertyKey);
                 }
@@ -102,7 +119,8 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
             Object prevValue = field.get(bean);
             if (!Objects.equals(prevValue, value)) {
                 if (prevValue != null) {
-                    log.info("Property '{}' value has been changed from '{}' to '{}' {} value", reloadablePropertyKey, prevValue, value, isMongoValue ? "mongo" : "spring");
+                    log.info("Property '{}' value has been changed from '{}' to '{}' {} value", reloadablePropertyKey, prevValue, value,
+                            isMongoValue ? "mongo" : "spring");
                 } else {
                     log.info("Property '{}' has been initialized with '{}' {} value", reloadablePropertyKey, value, isMongoValue ? "mongo" : "spring");
                 }
@@ -110,6 +128,21 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
             }
         } catch (Exception e) {
             log.error("Unable to reload property {}.{}:", bean.getClass().getName(), field.getName(), e);
+        }
+    }
+
+    private Object castIfRequires(Object value, ReloadableValueInfo reloadableValueInfo, Class<?> beanClass) {
+        if (reloadableValueInfo.needCast) {
+            Class<?> declaringClass = reloadableValueInfo.field.getDeclaringClass();
+            try {
+                return objectMapper.readValue((String) value, declaringClass);
+            } catch (Exception e) {
+                throw new ClassCastException(
+                        String.format("Unable to cast property %s.%s to class %s from value %s", beanClass.getName(), reloadableValueInfo.field.getName(),
+                                declaringClass.getName(), value) + ". Error: " + e.getMessage());
+            }
+        } else {
+            return value;
         }
     }
 }
