@@ -78,10 +78,7 @@ public class PancakeExchangeSwapService{
                 swapTransaction.setStatus(TransactionStatus.PENDING);
                 swapTransactionRepository.save(swapTransaction);
 
-                String tokenFrom = swapTransaction.isEntry() ? entryTokenId : exitTokenId;
-                String tokenTo = swapTransaction.isEntry() ? exitTokenId : entryTokenId;
-
-                PancakeSwapResponse pancakeSwapResponse = pancakeService.swap(tokenFrom, tokenTo, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
+                PancakeSwapResponse pancakeSwapResponse = pancakeService.swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
 
                 swapTransaction.setInitiateSwapResponse(pancakeSwapResponse);
 
