@@ -12,7 +12,6 @@ import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
-import com.aa.binarb.service.PriceRecordsManager;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.spring.ReloadableValue;
 import lombok.RequiredArgsConstructor;
@@ -36,9 +35,14 @@ public class BinarbExecutionManager {
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
-    @ReloadableValue("${binarb.entry.diff.ask.percent}")
-    private double DIFF_ASKS_PERCENT;
+    @ReloadableValue("${binarb.entry.diff.percent}")
+    private double ENTRY_DIFF_PERCENT;
 
+    @ReloadableValue("${binarb.exit.diff.percent}")
+    private double EXIT_DIFF_PERCENT;
+
+    @ReloadableValue("${binarb.entry.consider.spread}")
+    private Boolean CONSIDER_SPREAD;
 
     private static final Map<String, String> ENTRY_TOKENS;
     static {
@@ -49,19 +53,27 @@ public class BinarbExecutionManager {
     }
     private final SwapPositionRepository swapPositionRepository;
     private final PancakeExchangeSwapService pancakeExchangeSwapService;
-    private final PriceRecordsManager priceRecordsManager;
     private final PancakeService pancakeService;
 
     public boolean checkEntryPosition(PriceRecord priceRecord) {
-        double diffPercent = 100.0 * (priceRecord.getBinanceAsk() - priceRecord.getPancakeAsk()) / priceRecord.getBinanceAsk();
-        boolean isSignal = diffPercent > DIFF_ASKS_PERCENT;
+        double diffPercent = calculateDiffPercent(priceRecord);
 
-        // check signal
-        if (isSignal) {
-            return true;
+        return diffPercent >= ENTRY_DIFF_PERCENT;
+    }
+
+    public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
+        if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {
+            long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
+            return calculateDiffPercent(priceRecord) < EXIT_DIFF_PERCENT || positionMinutes >= MAX_HOLDING_MINUTES;
         } else {
             return false;
         }
+    }
+
+    private double calculateDiffPercent(PriceRecord priceRecord) {
+        double diff = 100.0 * (priceRecord.getBinanceAsk() - priceRecord.getPancakeAsk()) ;
+        diff -= (priceRecord.getPancakeBid() != null && Boolean.TRUE.equals(CONSIDER_SPREAD)) ? priceRecord.getPancakeAsk() - priceRecord.getPancakeBid() : 0.0;
+        return  100.0 * diff / priceRecord.getBinanceAsk();
     }
 
     public SwapPosition execute(Instrument instrument, double askPrice) {
@@ -86,20 +98,6 @@ public class BinarbExecutionManager {
 
         swapPositionRepository.save(swapPosition);
         return swapPosition;
-    }
-
-    public boolean checkClosePosition(SwapPosition position) {
-        if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {
-            long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
-            if (positionMinutes >= MAX_HOLDING_MINUTES) {
-                return true;
-            } else {
-                // todo check exit condition
-                return false;
-            }
-        } else {
-            return false;
-        }
     }
 
     public void closePosition(SwapPosition position, @Nullable Double bidPrice) {

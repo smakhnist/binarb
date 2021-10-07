@@ -70,7 +70,7 @@ public class BinarbService {
 
         SwapPosition activeSwapPosition;
         if ((activeSwapPosition = activePositions.get(instrument.getDatabankInstrument())) != null) {
-            if (binarbExecutionManager.checkClosePosition(activeSwapPosition)) {
+            if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
                 log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord.getPancakeBid());
                 // todo delete position object from active (event)
