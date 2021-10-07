@@ -3,6 +3,7 @@ package com.aa.binarb.service;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.SwapPositionCustomRepository;
 import com.aa.binarb.domain.SwapTransaction;
+import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,7 @@ public class SwapPositionsManager {
         List<SwapTransaction> swapTransactions = swapTransactionRepository.findByPositionIdIn(new ArrayList<>(posMap.keySet()));
         for (SwapTransaction swapTransaction : swapTransactions){
             SwapPosition swapPosition = posMap.get(swapTransaction.getPositionId());
-            if (swapTransaction.isEntry()){
+            if (swapTransaction.getTransactionType() == TransactionType.ENTRY){
                 swapPosition.setEntryTransaction(swapTransaction);
             } else {
                 swapPosition.setExitTransaction(swapTransaction);

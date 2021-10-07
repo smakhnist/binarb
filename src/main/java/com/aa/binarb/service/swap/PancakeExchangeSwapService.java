@@ -1,7 +1,9 @@
 package com.aa.binarb.service.swap;
 
 import com.aa.binarb.domain.SwapTransaction;
+import com.aa.binarb.domain.TransactionFinishedHandler;
 import com.aa.binarb.domain.TransactionStatus;
+import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
@@ -56,12 +58,12 @@ public class PancakeExchangeSwapService{
         executorService = (ThreadPoolExecutor) Executors.newFixedThreadPool(THREAD_POOL_SIZE);
     }
 
-    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, double amountIn, Double minAmountOut, Double requestedPrice, boolean isEntry) {
+    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, double amountIn, Double minAmountOut, Double requestedPrice, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
         // we must to precise size value, otherwise we could have insufficient of funds to swap
         double amountInAdjusted = DecimalUtil.precise(amountIn, DecimalUtil.DEFAULT_PRECISE);
 
-        SwapTransaction swapTransaction = new SwapTransaction(amountInAdjusted, minAmountOut, isEntry, instrumentName);
-        swapTransaction.setEntry(isEntry);
+        SwapTransaction swapTransaction = new SwapTransaction(amountInAdjusted, minAmountOut, transactionType, instrumentName);
+        swapTransaction.setTransactionType(transactionType);
         swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(requestedPrice);
         swapTransactionRepository.save(swapTransaction);
@@ -107,7 +109,7 @@ public class PancakeExchangeSwapService{
         try (InputStream templateIS = ResourceLoadUtil.load("/template/position_transaction_initiated.txt")) {
             sendTG(TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
                     mapOf(
-                            "entry_or_exit", transaction.isEntry() ? "Entry" : "Exit",
+                            "transaction_type", transaction.getTransactionType().name(),
                             "instrument_name", transaction.getInstrumentName(),
                             "size", transaction.getRequestedAmountIn(),
                             "tx_hash", transaction.getTransactionHash()

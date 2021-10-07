@@ -34,7 +34,7 @@ public class SwapTransaction {
 
     private Double bnbPrice;
 
-    private boolean isEntry;
+    private TransactionType transactionType;
 
     private Date createdDate;
     private Date submittedDate;
@@ -52,10 +52,12 @@ public class SwapTransaction {
 
     private TransactionStatus status;
 
-    public SwapTransaction(double requestedAmountIn, Double minAmountOut, boolean isEntry, String instrumentName) {
+    private TransactionFinishedHandler transactionFinishedHandler;
+
+    public SwapTransaction(double requestedAmountIn, Double minAmountOut, TransactionType transactionType, String instrumentName) {
         this.requestedAmountIn = requestedAmountIn;
         this.minAmountOut = minAmountOut;
-        this.isEntry = isEntry;
+        this.transactionType = transactionType;
         this.createdDate = new Date();
         this.instrumentName = instrumentName;
         this.status = TransactionStatus.CREATED;

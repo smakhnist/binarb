@@ -5,8 +5,11 @@ import java.util.Date;
 import java.util.List;
 
 import com.aa.binarb.domain.SwapTransaction;
+import com.aa.binarb.domain.TransactionFinishedHandler;
 import com.aa.binarb.domain.TransactionStatus;
+import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.exception.ExternalApiException;
+import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.bscscan.BscscanCoreInfoBuilder;
 import com.aa.binarb.service.bscscan.BscscanService;
@@ -33,6 +36,7 @@ import static com.aa.binarb.util.CollectionUtil.mapOf;
 @Slf4j
 public class TransactionStatusManager {
     private final SwapTransactionRepository swapTransactionRepository;
+    private final SwapPositionRepository swapPositionRepository;
     private final BscscanService bscscanService;
     private final BscscanCoreInfoBuilder bscscanCoreInfoBuilder;
     private final TelegramSender telegramSender;
@@ -80,6 +84,12 @@ public class TransactionStatusManager {
         swapTransaction.setTransactionStatusApiResponse(getStatusResponse);
         swapTransaction.setStatus(status);
         swapTransaction.setFinishDate(new Date());
+        TransactionFinishedHandler transactionFinishedHandler = swapTransaction.getTransactionFinishedHandler();
+        try {
+            transactionFinishedHandler.onFinish(swapPositionRepository, swapTransaction);
+        } catch (Exception e){
+            log.error(e.getMessage());
+        }
         swapTransactionRepository.save(swapTransaction);
     }
 
@@ -89,12 +99,26 @@ public class TransactionStatusManager {
 
         double amountIn = transactionCoreInfo.getFromValue();
         double amountOut = transactionCoreInfo.getToValue();
-
-        double executionPrice = swapTransaction.isEntry() ? amountIn / amountOut : amountOut / amountIn;
+        Double executionPrice = getExecutionPrice(swapTransaction, amountIn, amountOut);
 
         swapTransaction.setActualAmountOut(amountOut);
         swapTransaction.setExecutionPrice(executionPrice);
         swapTransaction.setBnbPrice(bnbUsdPrice);
+    }
+
+    private Double getExecutionPrice(SwapTransaction swapTransaction, double amountIn, double amountOut) {
+        TransactionType transactionType = swapTransaction.getTransactionType();
+        switch (transactionType) {
+            case ENTRY:
+                return amountIn / amountOut;
+            case EXIT:
+            case BINANCE_DEPOSIT:
+                return amountOut / amountIn;
+            default:
+                log.error("Unsupported transactionType {}", transactionType);
+                return null;
+
+        }
     }
 
     private TransactionCoreInfo populateTransactionCoreInfo(SwapTransaction swapTransaction, GetTransactionReceiptResponse transactionReceiptResponse, double ethUsdPrice) {
@@ -127,7 +151,7 @@ public class TransactionStatusManager {
             telegramSender.sendMessageAsync(TELEGRAM_CHANNEL,
                     TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
                             mapOf(
-                                    "entry_or_exit", transaction.isEntry() ? "Entry" : "Exit",
+                                    "transaction_type", transaction.getTransactionType().name(),
                                     "instrument_name", transaction.getInstrumentName(),
                                     "tx_hash", transaction.getTransactionHash()
                                     // todo: actual size, execution_price and fees
@@ -143,7 +167,7 @@ public class TransactionStatusManager {
             telegramSender.sendMessageAsync(TELEGRAM_CHANNEL,
                     TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
                             mapOf(
-                                    "entry_or_exit", transaction.isEntry() ? "Entry" : "Exit",
+                                    "transaction_type", transaction.getTransactionType().name(),
                                     "instrument_name", transaction.getInstrumentName(),
                                     "tx_hash", transaction.getTransactionHash()
                             )

@@ -22,6 +22,8 @@ public class SwapPosition {
     @CreatedDate
     private Date createdDate;
 
+    private PositionStatus positionStatus;
+
     private String entryTransactionId;
     private String exitTransactionId;
 

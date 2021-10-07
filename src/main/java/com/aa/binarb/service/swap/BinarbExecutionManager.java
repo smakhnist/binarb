@@ -1,29 +1,30 @@
 package com.aa.binarb.service.swap;
 
-import com.aa.binarb.domain.PriceRecord;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.PositionStatus;
+import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.SwapTransaction;
+import com.aa.binarb.domain.TransactionType;
+import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.PriceRecordsManager;
-import com.aa.binarb.service.SwapPositionsManager;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.spring.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
-
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
+@ConditionalOnProperty(value = "jobs.enabled")
 public class BinarbExecutionManager {
 
     @ReloadableValue("#{${binarb.trading.tradesize}}")
@@ -35,6 +36,9 @@ public class BinarbExecutionManager {
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
+    @ReloadableValue("${binarb.entry.diff.ask.percent}")
+    private double DIFF_ASKS_PERCENT;
+
 
     private static final Map<String, String> ENTRY_TOKENS;
     static {
@@ -44,74 +48,79 @@ public class BinarbExecutionManager {
         ENTRY_TOKENS = Collections.unmodifiableMap(entryTokens);
     }
     private final SwapPositionRepository swapPositionRepository;
-    private final SwapPositionsManager swapPositionsManager;
     private final PancakeExchangeSwapService pancakeExchangeSwapService;
     private final PriceRecordsManager priceRecordsManager;
     private final PancakeService pancakeService;
 
-    private final Set<String> openPositions = new HashSet<>();
+    public boolean checkEntryPosition(PriceRecord priceRecord) {
+        double diffPercent = 100.0 * (priceRecord.getBinanceAsk() - priceRecord.getPancakeAsk()) / priceRecord.getBinanceAsk();
+        boolean isSignal = diffPercent > DIFF_ASKS_PERCENT;
 
-
-    public void execute(Instrument instrument, double askPrice) {
-        if (!openPositions.contains(instrument.getDatabankInstrument())) {
-            String coinFrom = getCoinFrom(instrument.getDatabankInstrument());
-            double tradesize = getTradesize(coinFrom);
-            String entryTokenId = ENTRY_TOKENS.get(coinFrom);
-
-            SwapPosition swapPosition = new SwapPosition();
-            swapPosition.setEntryPrice(askPrice);
-            swapPosition.setTokenFrom(entryTokenId);
-            swapPosition.setTokenTo(instrument.getPancakeTokenId());
-            swapPosition.setInstrument(instrument.getDatabankInstrument());
-
-            swapPositionRepository.save(swapPosition);
-            openPositions.add(instrument.getDatabankInstrument());
-
-            double minAmountOut = calculateMinAmountOut(tradesize, askPrice, true);
-
-            SwapTransaction entryTransaction = pancakeExchangeSwapService.swap(swapPosition.getId(),
-                    entryTokenId, instrument.getPancakeTokenId(),
-                    instrument.getDatabankInstrument(), tradesize, minAmountOut, askPrice, true);
-
-            swapPosition.setEntryTransactionId(entryTransaction.getId());
-            swapPositionRepository.save(swapPosition);
-
+        // check signal
+        if (isSignal) {
+            return true;
+        } else {
+            return false;
         }
     }
 
-    @Scheduled(fixedDelayString = "${binarb.trading.check.close.delay}")
-    public void checkClosePositions() {
-        List<SwapPosition> activePositions = swapPositionsManager.getActivePositions();
+    public SwapPosition execute(Instrument instrument, double askPrice) {
+        String coinFrom = getCoinFrom(instrument.getDatabankInstrument());
+        double tradesize = getTradesize(coinFrom);
+        String entryTokenId = ENTRY_TOKENS.get(coinFrom);
 
-        for (SwapPosition position : activePositions) {
-            if (position.getExitTransaction() == null) { // There may be error in exitTransaction
-                long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
-                if (positionMinutes >= MAX_HOLDING_MINUTES) {
-                    closePosition(position);
-                }
+        SwapPosition swapPosition = new SwapPosition();
+        swapPosition.setEntryPrice(askPrice);
+        swapPosition.setTokenFrom(entryTokenId);
+        swapPosition.setTokenTo(instrument.getPancakeTokenId());
+        swapPosition.setInstrument(instrument.getDatabankInstrument());
+        swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
+
+        double minAmountOut = calculateMinAmountOut(tradesize, askPrice, true);
+        SwapTransaction entryTransaction = pancakeExchangeSwapService.swap(swapPosition.getId(),
+                entryTokenId, instrument.getPancakeTokenId(),
+                instrument.getDatabankInstrument(), tradesize, minAmountOut, askPrice, TransactionType.ENTRY,
+                new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
+
+        swapPosition.setEntryTransactionId(entryTransaction.getId());
+
+        swapPositionRepository.save(swapPosition);
+        return swapPosition;
+    }
+
+    public boolean checkClosePosition(SwapPosition position) {
+        if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {
+            long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
+            if (positionMinutes >= MAX_HOLDING_MINUTES) {
+                return true;
+            } else {
+                // todo check exit condition
+                return false;
             }
+        } else {
+            return false;
         }
     }
 
-    private void closePosition(SwapPosition position) {
-        SwapTransaction entryTransaction = position.getEntryTransaction();
-        PriceRecord priceRecord = priceRecordsManager.getLatest(position.getInstrument());
-        double bidPrice;
-        if (priceRecord == null || priceRecord.getPancakeBid() == null) {
-            bidPrice = pancakeService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
-        }else {
-            bidPrice = priceRecord.getPancakeBid();
+    public void closePosition(SwapPosition position, @Nullable Double bidPrice) {
+        if (position.getExitTransactionId() != null){
+            throw new IllegalStateException("You're trying to close position for which exit transaction has been started");
         }
-        double exitAmountIn = entryTransaction.getActualAmountOut();
-        double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPrice, false);
 
+        position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
+
+        double exitAmountIn = position.getEntryTransaction().getActualAmountOut();
+        if (bidPrice == null) {
+            bidPrice = pancakeService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
+        }
+        double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPrice, false);
         SwapTransaction exitTransaction = pancakeExchangeSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
-                position.getInstrument(), exitAmountIn, exitMinAmountOut, bidPrice, false);
+                position.getInstrument(), exitAmountIn, exitMinAmountOut, bidPrice, TransactionType.EXIT,
+                new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
 
         position.setExitTransactionId(exitTransaction.getId());
         swapPositionRepository.save(position);
-        openPositions.remove(position.getInstrument());
     }
 
     private double calculateMinAmountOut(double tradesize, double price, boolean isEntry) {

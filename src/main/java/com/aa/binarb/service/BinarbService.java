@@ -1,8 +1,14 @@
 package com.aa.binarb.service;
 
 
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.exception.RetrievePriceException;
 import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.service.databank.DatabankService;
@@ -17,12 +23,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -35,7 +35,9 @@ public class BinarbService {
     private final PancakeService pancakeService;
     private final DatabankService databankService;
 
-    private Map<String, Long> lastSignalTimeMap;
+    private final Map<String, SwapPosition> activePositions = new HashMap<>();
+    private final Map<String, Long> lastSignalTimeMap =  new HashMap<>();
+
 
     @ReloadableValue("${binarb.delay.between.price.requests}")
     private int DELAY_BETWEEN_REQUESTS;
@@ -43,17 +45,8 @@ public class BinarbService {
     @Value("${binarb.price.get.asks.only}")
     private boolean ASKS_ONLY;
 
-    @ReloadableValue("${binarb.entry.diff.ask.percent}")
-    private double DIFF_ASKS_PERCENT;
-
     @ReloadableValue("${binarb.price.read.bid.minutes}")
     private int READ_BID_MINUTES;
-
-    @PostConstruct
-    private void postConstruct() {
-        lastSignalTimeMap = new HashMap<>();
-    }
-
 
     @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     void process() {
@@ -73,44 +66,48 @@ public class BinarbService {
     }
 
     private void processInstrument(Instrument instrument) {
+        PriceRecord priceRecord = buildPriceRecord(instrument);
+
+        SwapPosition activeSwapPosition;
+        if ((activeSwapPosition = activePositions.get(instrument.getDatabankInstrument())) != null) {
+            if (binarbExecutionManager.checkClosePosition(activeSwapPosition)) {
+                log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
+                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord.getPancakeBid());
+                // todo delete position object from active (event)
+            }
+        } else {
+            if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
+                log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
+                SwapPosition newPosition = binarbExecutionManager.execute(instrument, priceRecord.getPancakeAsk());
+                activePositions.put(instrument.getDatabankInstrument(), newPosition);
+                lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
+            }
+        }
+        priceRecordsManager.save(instrument.getDatabankInstrument(), priceRecord);
+    }
+
+    private PriceRecord buildPriceRecord(Instrument instrument){
         DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
 
         double pancakeAskPrice = getPancakePrice(instrument, true);
-        // check signal
-        if (isSignal(databankQuote.getAsk(), pancakeAskPrice)) {
-            log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
-            // entry
-            binarbExecutionManager.execute(instrument, pancakeAskPrice);
-
-            lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
-        }
-
 
         Double pancakeBidPrice = null;
         if (!ASKS_ONLY) {
             pancakeBidPrice = getPancakePrice(instrument, false);
-        }else {
+        } else {
             long lastSignalTime = lastSignalTimeMap.getOrDefault(instrument.getDatabankInstrument(), 0L);
             if ((System.currentTimeMillis() - lastSignalTime) / 1000 / 60 < READ_BID_MINUTES) {
                 pancakeBidPrice = getPancakePrice(instrument, false);
             }
         }
 
-
-        PriceRecord priceRecord = PriceRecord.builder()
+        return PriceRecord.builder()
                 .binanceAsk(databankQuote.getAsk())
                 .binanceBid(databankQuote.getBid())
                 .pancakeAsk(pancakeAskPrice)
                 .pancakeBid(pancakeBidPrice)
                 .time(new Date())
                 .build();
-
-        priceRecordsManager.save(instrument.getDatabankInstrument(), priceRecord);
-    }
-
-    private boolean isSignal(double databankAsk, double pancakeAsk) {
-        double diffPercent = 100 * (databankAsk - pancakeAsk) / databankAsk;
-        return diffPercent > DIFF_ASKS_PERCENT;
     }
 
     private double getPancakePrice(Instrument instrument, boolean isAskPrice) {
