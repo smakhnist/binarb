@@ -1,7 +1,7 @@
 package com.aa.binarb.domain;
 
 import com.aa.binarb.service.bscscan.dto.TransactionCoreInfo;
-import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
+import com.aa.binarb.service.pancake.dto.SwapResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -46,7 +46,7 @@ public class SwapTransaction {
     private TransactionReceiptApiResponse transactionReceiptApiResponse;
     private TransactionCoreInfo transactionCoreInfo;
 
-    private PancakeSwapResponse initiateSwapResponse;
+    private SwapResponse initiateSwapResponse;
 
     private String errorReason;
 

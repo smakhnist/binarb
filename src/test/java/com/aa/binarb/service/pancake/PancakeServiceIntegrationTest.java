@@ -3,7 +3,7 @@ package com.aa.binarb.service.pancake;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.pancake.dto.PancakePriceResponse;
-import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
+import com.aa.binarb.service.pancake.dto.SwapResponse;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.pancake.dto.TokenInfoResponse;
 import org.junit.jupiter.api.Disabled;
@@ -38,7 +38,7 @@ public class PancakeServiceIntegrationTest extends OffSpringBootTest {
     @Disabled
     public void testSwap() {
         // bnb to busd
-        PancakeSwapResponse pancakeSwapResult = pancakeService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
+        SwapResponse pancakeSwapResult = pancakeService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
                 600000, null);
         System.out.println(pancakeSwapResult);
     }

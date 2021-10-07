@@ -5,6 +5,7 @@ import com.aa.binarb.domain.TransactionFinishedHandler;
 import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.pancake.PancakeServiceImpl;
 import com.aa.ira.notifier.TelegramSender;
 import org.junit.jupiter.api.Disabled;
@@ -17,10 +18,10 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.web.client.RestTemplate;
 
 @DataMongoTest
-public class PancakeExchangeSwapServiceIntegrationTest extends OffSpringBootTest {
+public class CoinSwapServiceIntegrationTest extends OffSpringBootTest {
 
     @Autowired
-    PancakeExchangeSwapService pancakeExchangeSwapService;
+    CoinSwapService coinSwapService;
 
     @Autowired
     SwapTransactionRepository swapTransactionRepository;
@@ -29,7 +30,7 @@ public class PancakeExchangeSwapServiceIntegrationTest extends OffSpringBootTest
     @Test
     @Disabled
     public void testSwap() throws Exception{
-        pancakeExchangeSwapService.swap("11", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        coinSwapService.swap("11", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
                 "0xe9e7cea3dedca5984780bafc599bd69add087d56", "BNBBUSD", 0.01, 3.1, null, TransactionType.ENTRY, TransactionFinishedHandler.VOID_HANDLER);
         Thread.sleep(10000);
     }
@@ -41,8 +42,8 @@ public class PancakeExchangeSwapServiceIntegrationTest extends OffSpringBootTest
         private MongoTemplate mongoTemplate;
 
         @Bean
-        public PancakeExchangeSwapService pancakeExchangeSwapService() {
-            return new PancakeExchangeSwapService(swapTransactionRepository, pancakeService(), telegramSender());
+        public CoinSwapService pancakeExchangeSwapService() {
+            return new CoinSwapService(swapTransactionRepository, pancakeService(), telegramSender());
         }
 
         @Bean

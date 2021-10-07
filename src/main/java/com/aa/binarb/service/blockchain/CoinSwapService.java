@@ -1,4 +1,4 @@
-package com.aa.binarb.service.swap;
+package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.domain.TransactionFinishedHandler;
@@ -6,7 +6,7 @@ import com.aa.binarb.domain.TransactionStatus;
 import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pancake.PancakeService;
-import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
+import com.aa.binarb.service.pancake.dto.SwapResponse;
 import com.aa.binarb.spring.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.IOUtils;
@@ -31,7 +31,7 @@ import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class PancakeExchangeSwapService{
+public class CoinSwapService {
 
     private final SwapTransactionRepository swapTransactionRepository;
     private ThreadPoolExecutor executorService;
@@ -80,20 +80,20 @@ public class PancakeExchangeSwapService{
                 swapTransaction.setStatus(TransactionStatus.PENDING);
                 swapTransactionRepository.save(swapTransaction);
 
-                PancakeSwapResponse pancakeSwapResponse = pancakeService.swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
+                SwapResponse swapResponse = pancakeService.swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
 
-                swapTransaction.setInitiateSwapResponse(pancakeSwapResponse);
+                swapTransaction.setInitiateSwapResponse(swapResponse);
 
-                if (0 == defaultIfNull(pancakeSwapResponse.getError(), 0)) { // no error
-                    swapTransaction.setTransactionHash(pancakeSwapResponse.getTransactionHash());
+                if (0 == defaultIfNull(swapResponse.getError(), 0)) { // no error
+                    swapTransaction.setTransactionHash(swapResponse.getTransactionHash());
                     swapTransaction.setSubmittedDate(new Date());
                     swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
                     sendTGSwapTransactionInitiated(swapTransaction);
                 } else {
-                    String errorReason = pancakeSwapResponse.getReason();
+                    String errorReason = swapResponse.getReason();
                     swapTransaction.setErrorReason(errorReason);
                     swapTransaction.setStatus(TransactionStatus.ERROR);
-                    sendTG(String.format("Unable to initiate uniswap transaction. Error reason: %s", errorReason));
+                    sendTG(String.format("Unable to initiate swap transaction. Error reason: %s", errorReason));
                 }
             } catch (Throwable throwable) {
                 log.error("Error calling pancake exchange for {}, transactionId = '{}'", entryTokenId, swapTransaction.getId());

@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class BinarbService {
+public class BinarbEngine {
     private static final String DATABANK_INSTRUMENT_PREFIX = "BINANCE:";
 
     private final InstrumentRepository instrumentRepository;

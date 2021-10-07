@@ -5,7 +5,7 @@ import java.util.Map;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.pancake.dto.PancakePriceResponse;
-import com.aa.binarb.service.pancake.dto.PancakeSwapResponse;
+import com.aa.binarb.service.pancake.dto.SwapResponse;
 import com.aa.binarb.service.pancake.dto.TokenInfoResponse;
 import com.aa.binarb.util.NetUtil;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +50,7 @@ public class PancakeServiceImpl implements PancakeService {
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, PancakePriceResponse.class);
     }
 
-    public PancakeSwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut,int deadlineSeconds, Integer gasLimit, Integer gasPrice) {
+    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, int deadlineSeconds, Integer gasLimit, Integer gasPrice) {
         String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "swap");
         Map<String, Object> params = mapOf("token_from", tokenFrom,
                                             "token_to", tokenTo,
@@ -59,7 +59,7 @@ public class PancakeServiceImpl implements PancakeService {
                                             "min_amount_out", String.valueOf(minAmountOut),
                                             "gas_limit",String.valueOf(gasLimit),
                                             "gas_price",String.valueOf(gasPrice));
-        return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, PancakeSwapResponse.class);
+        return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, SwapResponse.class);
     }
 
 }

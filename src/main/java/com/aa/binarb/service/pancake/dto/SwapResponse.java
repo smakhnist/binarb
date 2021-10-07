@@ -7,7 +7,7 @@ import lombok.ToString;
 @Data
 @NoArgsConstructor
 @ToString
-public class PancakeSwapResponse {
+public class SwapResponse {
     private String transactionHash;
 
     private Integer error;

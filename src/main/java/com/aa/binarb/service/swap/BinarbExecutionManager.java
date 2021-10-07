@@ -12,6 +12,7 @@ import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.pancake.PancakeService;
 import com.aa.binarb.spring.ReloadableValue;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +53,7 @@ public class BinarbExecutionManager {
         ENTRY_TOKENS = Collections.unmodifiableMap(entryTokens);
     }
     private final SwapPositionRepository swapPositionRepository;
-    private final PancakeExchangeSwapService pancakeExchangeSwapService;
+    private final CoinSwapService coinSwapService;
     private final PancakeService pancakeService;
 
     public boolean checkEntryPosition(PriceRecord priceRecord) {
@@ -89,7 +90,7 @@ public class BinarbExecutionManager {
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
         double minAmountOut = calculateMinAmountOut(tradesize, askPrice, true);
-        SwapTransaction entryTransaction = pancakeExchangeSwapService.swap(swapPosition.getId(),
+        SwapTransaction entryTransaction = coinSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPancakeTokenId(),
                 instrument.getDatabankInstrument(), tradesize, minAmountOut, askPrice, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
@@ -112,7 +113,7 @@ public class BinarbExecutionManager {
             bidPrice = pancakeService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
         }
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPrice, false);
-        SwapTransaction exitTransaction = pancakeExchangeSwapService.swap(position.getId(),
+        SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
                 position.getInstrument(), exitAmountIn, exitMinAmountOut, bidPrice, TransactionType.EXIT,
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
