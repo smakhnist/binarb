@@ -13,6 +13,7 @@ public class DexPriceResponse {
     Double price;
     Date proxyResponseTime;
     Date apiResponseTime;
+    Date requestTime;
     boolean isCache;
     String error;
     String reason;

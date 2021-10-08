@@ -32,7 +32,7 @@ public class DEXPriceServiceImpl implements DEXPriceService {
 
     private final Object LOCK_OBJECT = new Object();
 
-    private long lastTimeApiRequest = 0;
+    private long lastTimeApiRequest = Long.MAX_VALUE;
 
     @PostConstruct
     private void init() {
@@ -52,26 +52,28 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     }
 
     private DexPriceResponse getPrice(String tokenId, String currency, String url) {
-        boolean needCall;
+        final Date requestTime = new Date();
+        boolean permitCall;
         synchronized (LOCK_OBJECT) {
-            needCall = lastTimeApiRequest - System.currentTimeMillis() > MIN_DELAY_PER_REQUEST_MILLIS;
-            if (needCall) {
+            permitCall = lastTimeApiRequest - System.currentTimeMillis() > MIN_DELAY_PER_REQUEST_MILLIS;
+            if (permitCall) {
                 lastTimeApiRequest = System.currentTimeMillis();
             }
         }
         DexPriceResponse response;
-        if (needCall) {
+        if (permitCall) {
             Map<String, Object> params = mapOf("token_id", tokenId,
                     "currency", currency);
             response = restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, DexPriceResponse.class);
-            Date apiResponseTime = new Date();
-            response.setApiResponseTime(apiResponseTime);
-            response.setProxyResponseTime(apiResponseTime);
+            response.setApiResponseTime(new Date());
+            response.setCache(false);
             cache.put(tokenId, response);
         } else {
             response = cache.get(tokenId);
-            response.setProxyResponseTime(new Date());
+            response.setCache(true);
         }
+        response.setRequestTime(requestTime);
+        response.setProxyResponseTime(new Date());
         return response;
     }
 }
