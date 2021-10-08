@@ -16,6 +16,7 @@ import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
+import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
@@ -37,7 +38,8 @@ public class BinarbEngine {
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordsManager priceRecordsManager;
-    private final DEXService DEXService;
+    private final DEXService dexService;
+    private final DEXPriceService dexPriceService;
     private final DatabankService databankService;
 
     private final Map<String, SwapPosition> activePositions = new HashMap<>();
@@ -142,9 +144,9 @@ public class BinarbEngine {
         String priceCurrency = instrument.getDatabankInstrument().endsWith("BNB") ? "BNB" : "BUSD";
         DexPriceResponse dexPriceResponse;
         if (isAskPrice) {
-            dexPriceResponse = DEXService.askPrice(primaryDexTokenId, priceCurrency);
+            dexPriceResponse = dexPriceService.askPrice(primaryDexTokenId, priceCurrency);
         } else {
-            dexPriceResponse = DEXService.bidPrice(primaryDexTokenId, priceCurrency);
+            dexPriceResponse = dexPriceService.bidPrice(primaryDexTokenId, priceCurrency);
         }
 
         if (!dexPriceResponse.getError().equals("0")) {

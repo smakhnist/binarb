@@ -37,7 +37,7 @@ public class CoinSwapService {
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionRepository swapPositionRepository;
     private ThreadPoolExecutor executorService;
-    private final DEXService DEXService;
+    private final DEXService dexService;
     private final TelegramSender telegramSender;
 
     @Value("${binarb.exchange.thread.pool.size}")
@@ -83,7 +83,7 @@ public class CoinSwapService {
                 swapTransaction.setStatus(TransactionStatus.PENDING);
                 swapTransactionRepository.save(swapTransaction);
 
-                SwapResponse swapResponse = DEXService
+                SwapResponse swapResponse = dexService
                         .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);

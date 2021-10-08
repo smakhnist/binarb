@@ -13,6 +13,7 @@ import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
@@ -54,7 +55,7 @@ public class DefaultBinarbExecutionManager implements BinarbExecutionManager {
     }
     private final SwapPositionRepository swapPositionRepository;
     private final CoinSwapService coinSwapService;
-    private final DEXService DEXService;
+    private final DEXPriceService dexPriceService;
 
     public boolean checkEntryPosition(PriceRecord priceRecord) {
         double diffPercent = calculateDiffPercent(priceRecord);
@@ -110,7 +111,7 @@ public class DefaultBinarbExecutionManager implements BinarbExecutionManager {
 
         double exitAmountIn = position.getEntryTransaction().getActualAmountOut();
         if (bidPrice == null) {
-            bidPrice = DEXService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
+            bidPrice = dexPriceService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
         }
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPrice, false);
         SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),
