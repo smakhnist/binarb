@@ -2,6 +2,7 @@ package com.aa.binarb.domain;
 
 import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -52,6 +53,7 @@ public class SwapTransaction {
 
     private TransactionStatus status;
 
+    @JsonIgnore
     private TransactionFinishedHandler transactionFinishedHandler;
 
     public SwapTransaction(double requestedAmountIn, Double minAmountOut, TransactionType transactionType, String instrumentName) {

@@ -12,6 +12,7 @@ import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -53,6 +54,7 @@ public class DefaultBinarbExecutionManager implements BinarbExecutionManager {
         ENTRY_TOKENS = Collections.unmodifiableMap(entryTokens);
     }
     private final SwapPositionRepository swapPositionRepository;
+    private final SwapTransactionRepository swapTransactionRepository;
     private final CoinSwapService coinSwapService;
     private final DEXService DEXService;
 
@@ -107,10 +109,9 @@ public class DefaultBinarbExecutionManager implements BinarbExecutionManager {
         if (position.getExitTransactionId() != null){
             throw new IllegalStateException("You're trying to close position for which exit transaction has been started");
         }
-
         position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
-
-        double exitAmountIn = position.getEntryTransaction().getActualAmountOut();
+        SwapTransaction entryTransaction = swapTransactionRepository.findOneById(position.getEntryTransactionId());
+        double exitAmountIn = entryTransaction.getActualAmountOut();
         if (bidPrice == null) {
             bidPrice = DEXService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
         }

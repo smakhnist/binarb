@@ -13,6 +13,7 @@ import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.exception.RetrievePriceException;
 import com.aa.binarb.repository.InstrumentRepository;
+import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
@@ -37,10 +38,11 @@ public class BinarbEngine {
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordsManager priceRecordsManager;
+    private final SwapPositionRepository swapPositionRepository;
     private final DEXService DEXService;
     private final DatabankService databankService;
 
-    private final Map<String, SwapPosition> activePositions = new HashMap<>();
+    private final Map<String, String> activePositions = new HashMap<>();
     private final Map<String, Long> lastSignalTimeMap = new HashMap<>();
 
 
@@ -83,7 +85,7 @@ public class BinarbEngine {
             if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
                 log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
                 SwapPosition newPosition = binarbExecutionManager.execute(instrument, priceRecord.getPrimaryDexAsk());
-                activePositions.put(instrument.getDatabankInstrument(), newPosition);
+                activePositions.put(instrument.getDatabankInstrument(), newPosition.getId());
                 lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
             }
         }
@@ -92,11 +94,12 @@ public class BinarbEngine {
 
     private SwapPosition getActivePosition(Instrument instrument) {
         String databankInstrument = instrument.getDatabankInstrument();
-        SwapPosition swapPosition = activePositions.get(databankInstrument);
-
-        if (swapPosition == null) {
+        String positionId = activePositions.get(databankInstrument);
+        if (positionId == null) {
             return null;
         }
+        SwapPosition swapPosition = swapPositionRepository.getById(positionId);
+
         if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // no ExitTransactionId - it's definitely empty
             return swapPosition;
         }
