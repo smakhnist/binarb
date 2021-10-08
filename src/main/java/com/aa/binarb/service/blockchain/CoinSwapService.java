@@ -4,6 +4,7 @@ import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.domain.TransactionFinishedHandler;
 import com.aa.binarb.domain.TransactionStatus;
 import com.aa.binarb.domain.TransactionType;
+import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.dto.SwapResponse;
@@ -34,6 +35,7 @@ import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 public class CoinSwapService {
 
     private final SwapTransactionRepository swapTransactionRepository;
+    private final SwapPositionRepository swapPositionRepository;
     private ThreadPoolExecutor executorService;
     private final DEXService DEXService;
     private final TelegramSender telegramSender;
@@ -66,6 +68,7 @@ public class CoinSwapService {
         swapTransaction.setTransactionType(transactionType);
         swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(requestedPrice);
+        swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
         swapTransactionRepository.save(swapTransaction);
 
         perform(swapTransaction, entryTokenId, exitTokenId);
@@ -94,12 +97,14 @@ public class CoinSwapService {
                     String errorReason = swapResponse.getReason();
                     swapTransaction.setErrorReason(errorReason);
                     swapTransaction.setStatus(TransactionStatus.ERROR);
+                    swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
                     sendTG(String.format("Unable to initiate swap transaction. Error reason: %s", errorReason));
                 }
             } catch (Throwable throwable) {
                 log.error("Error calling DEX swap for {}, transactionId = '{}'", entryTokenId, swapTransaction.getId());
                 swapTransaction.setErrorReason(throwable.getMessage());
                 swapTransaction.setStatus(TransactionStatus.INTERNAL_ERROR);
+                swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
             } finally {
                 swapTransactionRepository.save(swapTransaction);
             }
