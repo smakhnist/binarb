@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@ConditionalOnProperty(value = "jobs.enabled")
+//@ConditionalOnProperty(value = "jobs.enabled")
 public class DefaultBinarbExecutionManager implements BinarbExecutionManager {
 
     @ReloadableValue("#{${binarb.trading.tradesize}}")
@@ -72,7 +72,7 @@ public class DefaultBinarbExecutionManager implements BinarbExecutionManager {
     }
 
     private double calculateDiffPercent(PriceRecord priceRecord) {
-        double diff = 100.0 * (priceRecord.getBinanceAsk() - priceRecord.getPrimaryDexAsk()) ;
+        double diff = priceRecord.getBinanceAsk() - priceRecord.getPrimaryDexAsk();
         diff -= (priceRecord.getPrimaryDexBid() != null && Boolean.TRUE.equals(CONSIDER_SPREAD)) ? priceRecord.getPrimaryDexAsk() - priceRecord.getPrimaryDexBid() : 0.0;
         return  100.0 * diff / priceRecord.getBinanceAsk();
     }
@@ -88,6 +88,8 @@ public class DefaultBinarbExecutionManager implements BinarbExecutionManager {
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
         swapPosition.setInstrument(instrument.getDatabankInstrument());
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
+
+        swapPositionRepository.save(swapPosition);
 
         double minAmountOut = calculateMinAmountOut(tradesize, askPrice, true);
         SwapTransaction entryTransaction = coinSwapService.swap(swapPosition.getId(),

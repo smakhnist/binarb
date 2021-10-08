@@ -88,7 +88,7 @@ public class TransactionStatusManager {
         try {
             transactionFinishedHandler.onFinish(swapPositionRepository, swapTransaction);
         } catch (Exception e){
-            log.error(e.getMessage());
+            log.error(e.getMessage(), e);
         }
         swapTransactionRepository.save(swapTransaction);
     }

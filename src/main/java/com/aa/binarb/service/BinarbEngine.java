@@ -93,9 +93,14 @@ public class BinarbEngine {
     private SwapPosition getActivePosition(Instrument instrument) {
         String databankInstrument = instrument.getDatabankInstrument();
         SwapPosition swapPosition = activePositions.get(databankInstrument);
-        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // no ExitTransactionId - it's definitely empty
+
+        if (swapPosition == null) {
             return null;
         }
+        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // no ExitTransactionId - it's definitely empty
+            return swapPosition;
+        }
+
         Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
         if (exitTransactionOptional.isPresent()) {
             SwapTransaction exitTransaction = exitTransactionOptional.get();
