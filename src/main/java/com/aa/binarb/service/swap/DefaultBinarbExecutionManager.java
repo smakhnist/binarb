@@ -74,9 +74,9 @@ public class DefaultBinarbExecutionManager implements BinarbExecutionManager {
     }
 
     private double calculateDiffPercent(PriceRecord priceRecord) {
-        double diff = priceRecord.getBinanceBid() - priceRecord.getPrimaryDexAsk();
+        double diff = priceRecord.getBinanceAsk() - priceRecord.getPrimaryDexAsk();
         diff -= (priceRecord.getPrimaryDexBid() != null && Boolean.TRUE.equals(CONSIDER_SPREAD)) ? priceRecord.getPrimaryDexAsk() - priceRecord.getPrimaryDexBid() : 0.0;
-        return  100.0 * diff / priceRecord.getBinanceBid();
+        return  100.0 * diff / priceRecord.getBinanceAsk();
     }
 
     public SwapPosition execute(Instrument instrument, double askPrice) {
