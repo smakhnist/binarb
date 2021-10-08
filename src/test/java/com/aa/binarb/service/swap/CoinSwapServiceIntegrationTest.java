@@ -6,7 +6,7 @@ import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
-import com.aa.binarb.service.pancake.PancakeServiceImpl;
+import com.aa.binarb.service.dex.DEXServiceImpl;
 import com.aa.ira.notifier.TelegramSender;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -52,8 +52,8 @@ public class CoinSwapServiceIntegrationTest extends OffSpringBootTest {
         }
 
         @Bean
-        public PancakeServiceImpl pancakeService() {
-            return new PancakeServiceImpl(restCallerService());
+        public DEXServiceImpl pancakeService() {
+            return new DEXServiceImpl(restCallerService());
         }
 
         @Autowired

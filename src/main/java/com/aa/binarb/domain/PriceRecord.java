@@ -12,9 +12,8 @@ import java.util.Date;
 @AllArgsConstructor
 public class PriceRecord {
     private Date time;
-    private Double pancakeBid;
-    private double pancakeAsk;
+    private Double primaryDexBid;
+    private double primaryDexAsk;
     private double binanceBid;
     private double binanceAsk;
-
 }

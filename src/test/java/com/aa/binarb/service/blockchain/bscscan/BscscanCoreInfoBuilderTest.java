@@ -1,13 +1,13 @@
-package com.aa.binarb.service.bscscan;
+package com.aa.binarb.service.blockchain.bscscan;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.junit.OffSpringBootTest;
-import com.aa.binarb.service.bscscan.dto.GetTransactionByHashResponse;
-import com.aa.binarb.service.bscscan.dto.GetTransactionReceiptResponse;
-import com.aa.binarb.service.bscscan.dto.TransactionCoreInfo;
-import com.aa.binarb.service.pancake.PancakeServiceImpl;
-import com.aa.binarb.service.pancake.dto.TokenInfo;
-import com.aa.binarb.service.pancake.dto.TokenInfoResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
+import com.aa.binarb.service.dex.DEXServiceImpl;
+import com.aa.binarb.service.dex.dto.TokenInfo;
+import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Assertions;
@@ -27,7 +27,7 @@ public class BscscanCoreInfoBuilderTest extends OffSpringBootTest {
     private BscscanCoreInfoBuilder bscscanCoreInfoBuilder;
 
     @MockBean
-    PancakeServiceImpl pancakeService;
+    DEXServiceImpl pancakeService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final static double BNB_USD_PRICE = 1967.67;
@@ -67,8 +67,8 @@ public class BscscanCoreInfoBuilderTest extends OffSpringBootTest {
         }
 
         @Bean
-        public PancakeServiceImpl pancakeService() {
-            return new PancakeServiceImpl(restCallerService());
+        public DEXServiceImpl pancakeService() {
+            return new DEXServiceImpl(restCallerService());
         }
 
         @Bean

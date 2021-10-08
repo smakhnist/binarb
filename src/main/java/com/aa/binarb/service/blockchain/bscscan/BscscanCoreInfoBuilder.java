@@ -1,14 +1,14 @@
-package com.aa.binarb.service.bscscan;
+package com.aa.binarb.service.blockchain.bscscan;
 
 
 import com.aa.binarb.exception.RetrieveTokenInfoException;
-import com.aa.binarb.service.bscscan.dto.GetTransactionByHashResult;
-import com.aa.binarb.service.bscscan.dto.GetTransactionReceiptLog;
-import com.aa.binarb.service.bscscan.dto.GetTransactionReceiptResult;
-import com.aa.binarb.service.bscscan.dto.TransactionCoreInfo;
-import com.aa.binarb.service.pancake.PancakeService;
-import com.aa.binarb.service.pancake.dto.TokenInfo;
-import com.aa.binarb.service.pancake.dto.TokenInfoResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResult;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptLog;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResult;
+import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
+import com.aa.binarb.service.dex.DEXService;
+import com.aa.binarb.service.dex.dto.TokenInfo;
+import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 public class BscscanCoreInfoBuilder {
     private static final BigDecimal GAS_MULTIPLIER = new BigDecimal("0.000000001");
 
-    private final PancakeService pancakeService;
+    private final DEXService DEXService;
 
     @Value("${bscscan.transfer.event.topic.hash}")
     private String TRANSFER_EVENT_TOPIC;
@@ -72,7 +72,7 @@ public class BscscanCoreInfoBuilder {
     }
 
     private TokenInfo getTokenInfo(String address) {
-        TokenInfoResponse tokenInfoResponse = pancakeService.tokenInfo(address);
+        TokenInfoResponse tokenInfoResponse = DEXService.tokenInfo(address);
         if (!tokenInfoResponse.getError().equals("0")) {
             throw new RetrieveTokenInfoException(String.format("Unable to retrieve tokenInfo for %s. Error:%s, code:%s", address, tokenInfoResponse.getError(), tokenInfoResponse.getReason()));
         }

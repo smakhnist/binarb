@@ -1,10 +1,10 @@
-package com.aa.binarb.service.bscscan;
+package com.aa.binarb.service.blockchain.bscscan;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.service.bscscan.dto.BnbPricePriceResponse;
-import com.aa.binarb.service.bscscan.dto.GetStatusResponse;
-import com.aa.binarb.service.bscscan.dto.GetTransactionByHashResponse;
-import com.aa.binarb.service.bscscan.dto.GetTransactionReceiptResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetStatusResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

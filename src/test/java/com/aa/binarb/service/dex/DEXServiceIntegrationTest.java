@@ -1,11 +1,11 @@
-package com.aa.binarb.service.pancake;
+package com.aa.binarb.service.dex;
 
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.service.pancake.dto.PancakePriceResponse;
-import com.aa.binarb.service.pancake.dto.SwapResponse;
+import com.aa.binarb.service.dex.dto.DexPriceResponse;
+import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.junit.OffSpringBootTest;
-import com.aa.binarb.service.pancake.dto.TokenInfoResponse;
+import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,22 +15,22 @@ import org.springframework.web.client.RestTemplate;
 
 
 
-public class PancakeServiceIntegrationTest extends OffSpringBootTest {
+public class DEXServiceIntegrationTest extends OffSpringBootTest {
 
     @Autowired
-    PancakeService pancakeService;
+    DEXService DEXService;
 
     @Test
     @Disabled
     public void testTokenPrice() {
-        PancakePriceResponse pancakeResult = pancakeService.bidPrice("0x857B222Fc79e1cBBf8Ca5f78CB133d1b7CF34BBd", "BUSD");
+        DexPriceResponse pancakeResult = DEXService.bidPrice("0x857B222Fc79e1cBBf8Ca5f78CB133d1b7CF34BBd", "BUSD");
         System.out.println(pancakeResult);
     }
 
     @Test
     @Disabled
     public void testTokenInfo() {
-        TokenInfoResponse result = pancakeService.tokenInfo("0xb7F8Cd00C5A06c0537E2aBfF0b58033d02e5E094");
+        TokenInfoResponse result = DEXService.tokenInfo("0xb7F8Cd00C5A06c0537E2aBfF0b58033d02e5E094");
         System.out.println(result);
     }
 
@@ -38,7 +38,7 @@ public class PancakeServiceIntegrationTest extends OffSpringBootTest {
     @Disabled
     public void testSwap() {
         // bnb to busd
-        SwapResponse pancakeSwapResult = pancakeService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
+        SwapResponse pancakeSwapResult = DEXService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
                 600000, null);
         System.out.println(pancakeSwapResult);
     }
@@ -47,8 +47,8 @@ public class PancakeServiceIntegrationTest extends OffSpringBootTest {
     @TestConfiguration
     static class StaticTestConfiguration {
         @Bean
-        public PancakeServiceImpl pancakeService() {
-            return new PancakeServiceImpl(restCallerService());
+        public DEXServiceImpl pancakeService() {
+            return new DEXServiceImpl(restCallerService());
         }
 
         @Bean

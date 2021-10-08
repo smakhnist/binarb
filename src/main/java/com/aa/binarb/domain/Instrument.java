@@ -9,5 +9,5 @@ public class Instrument {
     private String id;
 
     private String databankInstrument;
-    private String pancakeTokenId;
+    private String primaryDexTokenId;
 }

@@ -5,8 +5,8 @@ import com.aa.binarb.domain.TransactionFinishedHandler;
 import com.aa.binarb.domain.TransactionStatus;
 import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.pancake.PancakeService;
-import com.aa.binarb.service.pancake.dto.SwapResponse;
+import com.aa.binarb.service.dex.DEXService;
+import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.spring.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.IOUtils;
@@ -35,7 +35,7 @@ public class CoinSwapService {
 
     private final SwapTransactionRepository swapTransactionRepository;
     private ThreadPoolExecutor executorService;
-    private final PancakeService pancakeService;
+    private final DEXService DEXService;
     private final TelegramSender telegramSender;
 
     @Value("${binarb.exchange.thread.pool.size}")
@@ -80,7 +80,8 @@ public class CoinSwapService {
                 swapTransaction.setStatus(TransactionStatus.PENDING);
                 swapTransactionRepository.save(swapTransaction);
 
-                SwapResponse swapResponse = pancakeService.swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
+                SwapResponse swapResponse = DEXService
+                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 
@@ -96,7 +97,7 @@ public class CoinSwapService {
                     sendTG(String.format("Unable to initiate swap transaction. Error reason: %s", errorReason));
                 }
             } catch (Throwable throwable) {
-                log.error("Error calling pancake exchange for {}, transactionId = '{}'", entryTokenId, swapTransaction.getId());
+                log.error("Error calling DEX swap for {}, transactionId = '{}'", entryTokenId, swapTransaction.getId());
                 swapTransaction.setErrorReason(throwable.getMessage());
                 swapTransaction.setStatus(TransactionStatus.INTERNAL_ERROR);
             } finally {

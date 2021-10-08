@@ -1,10 +1,10 @@
-package com.aa.binarb.service.bscscan;
+package com.aa.binarb.service.blockchain.bscscan;
 
 import com.aa.binarb.junit.OnSpringBootTest;
-import com.aa.binarb.service.bscscan.dto.GetStatusResponse;
-import com.aa.binarb.service.bscscan.dto.GetTransactionByHashResponse;
-import com.aa.binarb.service.bscscan.dto.GetTransactionReceiptResponse;
-import com.aa.binarb.service.bscscan.dto.TransactionCoreInfo;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetStatusResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 

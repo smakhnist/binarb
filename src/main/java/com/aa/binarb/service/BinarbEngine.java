@@ -13,8 +13,8 @@ import com.aa.binarb.exception.RetrievePriceException;
 import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
-import com.aa.binarb.service.pancake.PancakeService;
-import com.aa.binarb.service.pancake.dto.PancakePriceResponse;
+import com.aa.binarb.service.dex.DEXService;
+import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.ReloadableValue;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ public class BinarbEngine {
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordsManager priceRecordsManager;
-    private final PancakeService pancakeService;
+    private final DEXService DEXService;
     private final DatabankService databankService;
 
     private final Map<String, SwapPosition> activePositions = new HashMap<>();
@@ -72,13 +72,13 @@ public class BinarbEngine {
         if ((activeSwapPosition = activePositions.get(instrument.getDatabankInstrument())) != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
                 log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
-                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord.getPancakeBid());
+                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord.getPrimaryDexBid());
                 // todo delete position object from active (event)
             }
         } else {
             if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
                 log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
-                SwapPosition newPosition = binarbExecutionManager.execute(instrument, priceRecord.getPancakeAsk());
+                SwapPosition newPosition = binarbExecutionManager.execute(instrument, priceRecord.getPrimaryDexAsk());
                 activePositions.put(instrument.getDatabankInstrument(), newPosition);
                 lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
             }
@@ -89,42 +89,42 @@ public class BinarbEngine {
     private PriceRecord buildPriceRecord(Instrument instrument){
         DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
 
-        double pancakeAskPrice = getPancakePrice(instrument, true);
+        double primaryDexAskPrice = getPrimaryDexPrice(instrument, true);
 
-        Double pancakeBidPrice = null;
+        Double primaryDexBidPrice = null;
         if (!ASKS_ONLY) {
-            pancakeBidPrice = getPancakePrice(instrument, false);
+            primaryDexBidPrice = getPrimaryDexPrice(instrument, false);
         } else {
             long lastSignalTime = lastSignalTimeMap.getOrDefault(instrument.getDatabankInstrument(), 0L);
             if ((System.currentTimeMillis() - lastSignalTime) / 1000 / 60 < READ_BID_MINUTES) {
-                pancakeBidPrice = getPancakePrice(instrument, false);
+                primaryDexBidPrice = getPrimaryDexPrice(instrument, false);
             }
         }
 
         return PriceRecord.builder()
                 .binanceAsk(databankQuote.getAsk())
                 .binanceBid(databankQuote.getBid())
-                .pancakeAsk(pancakeAskPrice)
-                .pancakeBid(pancakeBidPrice)
+                .primaryDexAsk(primaryDexAskPrice)
+                .primaryDexBid(primaryDexBidPrice)
                 .time(new Date())
                 .build();
     }
 
-    private double getPancakePrice(Instrument instrument, boolean isAskPrice) {
-        String pancakeTokenId = instrument.getPancakeTokenId();
+    private double getPrimaryDexPrice(Instrument instrument, boolean isAskPrice) {
+        String primareDexTokenId = instrument.getPrimaryDexTokenId();
         String priceCurrency = instrument.getDatabankInstrument().endsWith("BNB") ? "BNB" : "BUSD";
-        PancakePriceResponse pancakePriceResponse;
+        DexPriceResponse dexPriceResponse;
         if (isAskPrice) {
-            pancakePriceResponse = pancakeService.askPrice(pancakeTokenId, priceCurrency);
+            dexPriceResponse = DEXService.askPrice(primareDexTokenId, priceCurrency);
         }else {
-            pancakePriceResponse = pancakeService.bidPrice(pancakeTokenId, priceCurrency);
+            dexPriceResponse = DEXService.bidPrice(primareDexTokenId, priceCurrency);
         }
 
-        if (!pancakePriceResponse.getError().equals("0")) {
+        if (!dexPriceResponse.getError().equals("0")) {
             throw new RetrievePriceException(String.format("Unable to get price %s for %s. Error:%s, code:%s",
-                    isAskPrice ? "ask" : "bid", instrument.getPancakeTokenId(),  pancakePriceResponse.getReason(), pancakePriceResponse.getError()));
+                    isAskPrice ? "ask" : "bid", instrument.getPrimaryDexTokenId(),  dexPriceResponse.getReason(), dexPriceResponse.getError()));
         }
 
-        return pancakePriceResponse.getPrice();
+        return dexPriceResponse.getPrice();
     }
 }

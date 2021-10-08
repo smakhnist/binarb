@@ -1,16 +1,14 @@
-package com.aa.binarb.service.pancake.dto;
+package com.aa.binarb.service.dex.dto;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 @ToString
-public class TokenInfoResponse {
-    TokenInfo info;
+public class DexPriceResponse {
+    Double price;
     String error;
     String reason;
     String version;

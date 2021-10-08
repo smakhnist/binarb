@@ -1,11 +1,11 @@
-package com.aa.binarb.service.bscscan;
+package com.aa.binarb.service.blockchain.bscscan;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.junit.OffSpringBootTest;
-import com.aa.binarb.service.bscscan.dto.BnbPricePriceResponse;
-import com.aa.binarb.service.bscscan.dto.GetStatusResponse;
-import com.aa.binarb.service.bscscan.dto.GetTransactionByHashResponse;
-import com.aa.binarb.service.bscscan.dto.GetTransactionReceiptResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetStatusResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
