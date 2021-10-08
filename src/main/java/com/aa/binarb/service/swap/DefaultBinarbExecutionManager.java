@@ -14,7 +14,7 @@ import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionH
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXService;
-import com.aa.binarb.spring.ReloadableValue;
+import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

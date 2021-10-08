@@ -1,4 +1,4 @@
-package com.aa.binarb.domain.properties;
+package com.aa.binarb.spring.property;
 
 import lombok.Data;
 import org.springframework.data.annotation.Id;

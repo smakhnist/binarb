@@ -5,20 +5,24 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
+import com.aa.binarb.domain.SwapTransaction;
 import com.aa.binarb.exception.RetrievePriceException;
 import com.aa.binarb.repository.InstrumentRepository;
+import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
-import com.aa.binarb.spring.ReloadableValue;
+import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -29,6 +33,7 @@ import org.springframework.stereotype.Component;
 public class BinarbEngine {
     private static final String DATABANK_INSTRUMENT_PREFIX = "BINANCE:";
 
+    private final SwapTransactionRepository transactionRepository;
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordsManager priceRecordsManager;
@@ -36,7 +41,7 @@ public class BinarbEngine {
     private final DatabankService databankService;
 
     private final Map<String, SwapPosition> activePositions = new HashMap<>();
-    private final Map<String, Long> lastSignalTimeMap =  new HashMap<>();
+    private final Map<String, Long> lastSignalTimeMap = new HashMap<>();
 
 
     @ReloadableValue("${binarb.delay.between.price.requests}")
@@ -57,7 +62,7 @@ public class BinarbEngine {
             try {
                 processInstrument(instrument);
                 Thread.sleep(DELAY_BETWEEN_REQUESTS);
-            }catch (Exception e) {
+            } catch (Exception e) {
                 log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
             }
 
@@ -67,13 +72,12 @@ public class BinarbEngine {
 
     private void processInstrument(Instrument instrument) {
         PriceRecord priceRecord = buildPriceRecord(instrument);
+        SwapPosition activeSwapPosition = getActivePosition(instrument);
 
-        SwapPosition activeSwapPosition;
-        if ((activeSwapPosition = activePositions.get(instrument.getDatabankInstrument())) != null) {
+        if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
                 log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord.getPrimaryDexBid());
-                // todo delete position object from active (event)
             }
         } else {
             if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
@@ -86,7 +90,30 @@ public class BinarbEngine {
         priceRecordsManager.save(instrument.getDatabankInstrument(), priceRecord);
     }
 
-    private PriceRecord buildPriceRecord(Instrument instrument){
+    private SwapPosition getActivePosition(Instrument instrument) {
+        String databankInstrument = instrument.getDatabankInstrument();
+        SwapPosition swapPosition = activePositions.get(databankInstrument);
+        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // no ExitTransactionId - it's definitely empty
+            return null;
+        }
+        Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
+        if (exitTransactionOptional.isPresent()) {
+            SwapTransaction exitTransaction = exitTransactionOptional.get();
+            if (exitTransaction.getStatus().isAccomplished()) {
+                activePositions.remove(databankInstrument);
+                lastSignalTimeMap.remove(databankInstrument);
+                return null;
+            } else {
+                return swapPosition;
+            }
+        } else { // unlikely it's possible scenario, but let's log
+            log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), databankInstrument);
+            activePositions.remove(databankInstrument);
+            return null;
+        }
+    }
+
+    private PriceRecord buildPriceRecord(Instrument instrument) {
         DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
 
         double primaryDexAskPrice = getPrimaryDexPrice(instrument, true);
@@ -111,18 +138,18 @@ public class BinarbEngine {
     }
 
     private double getPrimaryDexPrice(Instrument instrument, boolean isAskPrice) {
-        String primareDexTokenId = instrument.getPrimaryDexTokenId();
+        String primaryDexTokenId = instrument.getPrimaryDexTokenId();
         String priceCurrency = instrument.getDatabankInstrument().endsWith("BNB") ? "BNB" : "BUSD";
         DexPriceResponse dexPriceResponse;
         if (isAskPrice) {
-            dexPriceResponse = DEXService.askPrice(primareDexTokenId, priceCurrency);
-        }else {
-            dexPriceResponse = DEXService.bidPrice(primareDexTokenId, priceCurrency);
+            dexPriceResponse = DEXService.askPrice(primaryDexTokenId, priceCurrency);
+        } else {
+            dexPriceResponse = DEXService.bidPrice(primaryDexTokenId, priceCurrency);
         }
 
         if (!dexPriceResponse.getError().equals("0")) {
             throw new RetrievePriceException(String.format("Unable to get price %s for %s. Error:%s, code:%s",
-                    isAskPrice ? "ask" : "bid", instrument.getPrimaryDexTokenId(),  dexPriceResponse.getReason(), dexPriceResponse.getError()));
+                    isAskPrice ? "ask" : "bid", instrument.getPrimaryDexTokenId(), dexPriceResponse.getReason(), dexPriceResponse.getError()));
         }
 
         return dexPriceResponse.getPrice();

@@ -1,4 +1,4 @@
-package com.aa.binarb.configuration;
+package com.aa.binarb.spring.property;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -8,9 +8,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.aa.binarb.domain.properties.Property;
-import com.aa.binarb.repository.PropertyRepository;
-import com.aa.binarb.spring.ReloadableValue;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

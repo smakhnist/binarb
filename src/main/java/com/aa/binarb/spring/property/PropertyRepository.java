@@ -1,8 +1,7 @@
-package com.aa.binarb.repository;
+package com.aa.binarb.spring.property;
 
 import java.util.Optional;
 
-import com.aa.binarb.domain.properties.Property;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 public interface PropertyRepository extends MongoRepository<Property, String> {

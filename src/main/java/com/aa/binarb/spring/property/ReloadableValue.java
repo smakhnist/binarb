@@ -1,4 +1,4 @@
-package com.aa.binarb.spring;
+package com.aa.binarb.spring.property;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

@@ -7,7 +7,7 @@ import com.aa.binarb.domain.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.dto.SwapResponse;
-import com.aa.binarb.spring.ReloadableValue;
+import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.properties.ResourceLoadUtil;

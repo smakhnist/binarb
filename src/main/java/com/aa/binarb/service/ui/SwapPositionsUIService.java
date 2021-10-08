@@ -1,4 +1,4 @@
-package com.aa.binarb.service;
+package com.aa.binarb.service.ui;
 
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.SwapPositionCustomRepository;
@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
-public class SwapPositionsManager {
+public class SwapPositionsUIService {
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
 

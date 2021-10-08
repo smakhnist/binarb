@@ -2,7 +2,7 @@ package com.aa.binarb.controller;
 
 import com.aa.binarb.controller.dto.BinarbPositionsResponseDto;
 import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.service.SwapPositionsManager;
+import com.aa.binarb.service.ui.SwapPositionsUIService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,12 +17,12 @@ import java.util.List;
 @Slf4j
 public class BinarbController {
 
-    private final SwapPositionsManager swapPositionsManager;
+    private final SwapPositionsUIService swapPositionsUIService;
 
     @GetMapping("/positions")
     public BinarbPositionsResponseDto getPositions() {
-        List<SwapPosition> activePositions = swapPositionsManager.getActivePositions();
-        List<SwapPosition> closedPositions = swapPositionsManager.getClosedPositions();
+        List<SwapPosition> activePositions = swapPositionsUIService.getActivePositions();
+        List<SwapPosition> closedPositions = swapPositionsUIService.getClosedPositions();
 
         return new BinarbPositionsResponseDto(activePositions, closedPositions);
     }
