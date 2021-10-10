@@ -1,9 +1,10 @@
 package com.aa.binarb.service.swap;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.domain.TransactionFinishedHandler;
-import com.aa.binarb.domain.TransactionType;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
+import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.junit.OffSpringBootTest;
+import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXServiceImpl;
@@ -43,7 +44,7 @@ public class CoinSwapServiceIntegrationTest extends OffSpringBootTest {
 
         @Bean
         public CoinSwapService pancakeExchangeSwapService() {
-            return new CoinSwapService(swapTransactionRepository, pancakeService(), telegramSender());
+            return new CoinSwapService(swapTransactionRepository, swapPositionRepository, pancakeService(), telegramSender());
         }
 
         @Bean
@@ -58,6 +59,9 @@ public class CoinSwapServiceIntegrationTest extends OffSpringBootTest {
 
         @Autowired
         public SwapTransactionRepository swapTransactionRepository;
+
+        @Autowired
+        public SwapPositionRepository swapPositionRepository;
 
         @Bean
         public RestCallerService restCallerService() {

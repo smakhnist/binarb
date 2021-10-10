@@ -4,10 +4,10 @@ import java.io.InputStream;
 import java.util.Date;
 import java.util.List;
 
-import com.aa.binarb.domain.SwapTransaction;
-import com.aa.binarb.domain.TransactionFinishedHandler;
-import com.aa.binarb.domain.TransactionStatus;
-import com.aa.binarb.domain.TransactionType;
+import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
+import com.aa.binarb.domain.transaction.TransactionStatus;
+import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.exception.ExternalApiException;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;

@@ -10,7 +10,7 @@ import java.util.Optional;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.domain.SwapTransaction;
+import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.exception.RetrievePriceException;
 import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
@@ -38,7 +38,6 @@ public class BinarbEngine {
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordsManager priceRecordsManager;
-    private final DEXService dexService;
     private final DEXPriceService dexPriceService;
     private final DatabankService databankService;
 
@@ -84,7 +83,7 @@ public class BinarbEngine {
         } else {
             if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
                 log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
-                SwapPosition newPosition = binarbExecutionManager.execute(instrument, priceRecord.getPrimaryDexAsk());
+                SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord.getPrimaryDexAsk());
                 activePositions.put(instrument.getDatabankInstrument(), newPosition);
                 lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
             }

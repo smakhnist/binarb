@@ -1,6 +1,6 @@
 package com.aa.binarb.service.blockchain.bscscan.dto;
 
-import com.aa.binarb.domain.TransactionDetailsApiResponse;
+import com.aa.binarb.domain.transaction.TransactionDetailsApiResponse;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
