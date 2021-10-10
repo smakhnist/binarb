@@ -23,24 +23,20 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     }
 
     @Override
-    public void closePosition(SwapPosition position, Double bidPriceExitFloor) {
+    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord) {
         // todo kaniztra send to binance
         position.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_INIT);
 
-        position.setStatusChangeListener(new BiConsumer<SwapPosition, PositionStatus>() {
-            @Override
-            public void accept(SwapPosition pos, PositionStatus positionStatus) {
-                if (positionStatus == PositionStatus.BINANCE_DEPOSIT_DONE) {
-                    pos.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_INIT);
-                    try {
-                        // todo binanceBroker.placeOrder() logic
-                    } catch (Exception e){
-                        pos.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
-                    }
+        position.setStatusChangeListener((pos, positionStatus) -> {
+            if (positionStatus == PositionStatus.BINANCE_DEPOSIT_DONE) {
+                pos.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_INIT);
+                try {
+                    // todo binanceBroker.placeOrder() logic
+                } catch (Exception e) {
+                    pos.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
                 }
             }
         });
-
-        // coinSwapService.transfer(..., new ChangePositionStatusTransactionHandler(BINANCE_DEPOSIT_FAILED, BINANCE_DEPOSIT_DONE))
+        // todo coinSwapService.transfer(..., new ChangePositionStatusTransactionHandler(BINANCE_DEPOSIT_FAILED, BINANCE_DEPOSIT_DONE))
     }
 }

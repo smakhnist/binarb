@@ -31,10 +31,13 @@ public class SwapPosition {
     private String entryTransactionId;
     private String exitTransactionId;
 
-    private double entryPrice;
     private String instrument;
     private String tokenFrom;
     private String tokenTo;
+
+    private PriceRecord entryPriceRecord;
+    private PriceRecord exitPriceRecord;
+
 
     @Transient
     private SwapTransaction entryTransaction;

@@ -11,7 +11,6 @@ import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -33,14 +32,16 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         }
     }
 
-    public void closePosition(SwapPosition position, @Nullable Double bidPriceExitFloor) {
-        if (position.getExitTransactionId() != null){
+    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord) {
+        if (position.getExitTransactionId() != null) {
             throw new IllegalStateException("You're trying to close position for which exit transaction has been started");
         }
 
         position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
+        position.setExitPriceRecord(exitPriceRecord);
 
         double exitAmountIn = position.getEntryTransaction().getActualAmountOut();
+        Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
         if (bidPriceExitFloor == null) {
             bidPriceExitFloor = dexPriceService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
         }

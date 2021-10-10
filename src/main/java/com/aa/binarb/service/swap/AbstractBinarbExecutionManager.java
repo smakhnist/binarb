@@ -35,12 +35,14 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected double EXIT_DIFF_PERCENT;
 
     private static final Map<String, String> ENTRY_TOKENS;
+
     static {
         Map<String, String> entryTokens = new HashMap<>();
         entryTokens.put("BNB", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c");
         entryTokens.put("BUSD", "0xe9e7cea3dedca5984780bafc599bd69add087d56");
         ENTRY_TOKENS = Collections.unmodifiableMap(entryTokens);
     }
+
     protected final SwapPositionRepository swapPositionRepository;
     protected final CoinSwapService coinSwapService;
     protected final DEXPriceService dexPriceService;
@@ -50,23 +52,24 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double diffPercent = calculateDiffPercent(priceRecord);
         return diffPercent >= ENTRY_DIFF_PERCENT;
     }
-    
+
     @Override
     public abstract boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
 
     @Override
-    public SwapPosition openPosition(Instrument instrument, double askPriceEntryFloor) {
+    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
         String coinFrom = getCoinFrom(instrument.getDatabankInstrument());
         double tradesize = getTradeSize(coinFrom);
         String entryTokenId = ENTRY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();
-        swapPosition.setEntryPrice(askPriceEntryFloor);
+        swapPosition.setEntryPriceRecord(entryPriceRecord);
         swapPosition.setTokenFrom(entryTokenId);
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
         swapPosition.setInstrument(instrument.getDatabankInstrument());
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
+        double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
         double minAmountOut = calculateMinAmountOut(tradesize, askPriceEntryFloor, true);
         SwapTransaction entryTransaction = coinSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
@@ -80,11 +83,11 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     }
 
     @Override
-    public abstract void closePosition(SwapPosition position, Double bidPriceExitFloor);
+    public abstract void closePosition(SwapPosition position, PriceRecord exitPriceRecord);
 
     protected double calculateDiffPercent(PriceRecord priceRecord) {
-        double diff = priceRecord.getBinanceBid() - priceRecord.getPrimaryDexAsk();
-        return  100.0 * diff / priceRecord.getBinanceBid();
+        double diff = priceRecord.getBenchmarkBid() - priceRecord.getPrimaryDexAsk();
+        return 100.0 * diff / priceRecord.getBenchmarkBid();
     }
 
     protected double calculateMinAmountOut(double tradesize, double price, boolean isEntry) {
@@ -104,9 +107,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected String getCoinFrom(String instrument) {
         if (instrument.endsWith("BNB")) {
             return "BNB";
-        }else if (instrument.endsWith("BUSD") || instrument.endsWith("USDT")) {
+        } else if (instrument.endsWith("BUSD") || instrument.endsWith("USDT")) {
             return "BUSD";
-        }else {
+        } else {
             throw new RuntimeException(String.format("Unable to recognize entry token. Instrument: %s", instrument));
         }
     }

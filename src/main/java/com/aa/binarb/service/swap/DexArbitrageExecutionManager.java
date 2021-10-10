@@ -22,7 +22,8 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
     }
 
     @Override
-    public void closePosition(SwapPosition position, Double bidPriceExitFloor) {
-        throw new NotImplementedException("todo kaniztra. Reusing logic from SpreadHuntExecutionManager, but sending to exit dex floor");
+    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord) {
+        // todo kaniztra. Reusing logic from SpreadHuntExecutionManager, but sending to exit dex floor with price exitPriceRecord.benchmarkBid
+        throw new NotImplementedException("todo");
     }
 }

@@ -7,7 +7,10 @@ import org.springframework.lang.Nullable;
 
 public interface BinarbExecutionManager {
     boolean checkEntryPosition(PriceRecord priceRecord);
+
     boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
-    SwapPosition openPosition(Instrument instrument, double askPriceEntryFloor);
-    void closePosition(SwapPosition position, @Nullable Double bidPriceExitFloor);
+
+    SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord);
+
+    void closePosition(SwapPosition position, PriceRecord exitPriceRecord);
 }

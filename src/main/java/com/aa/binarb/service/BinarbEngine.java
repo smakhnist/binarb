@@ -17,7 +17,6 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dex.DEXPriceService;
-import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -78,12 +77,12 @@ public class BinarbEngine {
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
                 log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
-                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord.getPrimaryDexBid());
+                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
             }
         } else {
             if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
                 log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
-                SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord.getPrimaryDexAsk());
+                SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
                 activePositions.put(instrument.getDatabankInstrument(), newPosition);
                 lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
             }
@@ -130,8 +129,8 @@ public class BinarbEngine {
         }
 
         return PriceRecord.builder()
-                .binanceAsk(databankQuote.getAsk())
-                .binanceBid(databankQuote.getBid())
+                .benchmarkAsk(databankQuote.getAsk())
+                .benchmarkBid(databankQuote.getBid())
                 .primaryDexAsk(primaryDexAskPrice)
                 .primaryDexBid(primaryDexBidPrice)
                 .time(new Date())

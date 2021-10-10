@@ -7,8 +7,10 @@ import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
+import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.NetUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -18,6 +20,7 @@ import static com.aa.binarb.util.CollectionUtil.mapOf;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DEXPriceServiceImpl implements DEXPriceService {
     private final RestCallerService restCallerService;
 
@@ -26,9 +29,8 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     private String BID_SERVICE_ENDPOINT;
     private String ASK_SERVICE_ENDPOINT;
 
-    @Value("${dex.service.max.requests.per.second}")
+    @ReloadableValue("${dex.service.max.requests.per.second}")
     private int MAX_REQUESTS_PER_SECOND;
-    private long MIN_DELAY_PER_REQUEST_MILLIS;
 
     private final Object LOCK_OBJECT = new Object();
 
@@ -36,7 +38,6 @@ public class DEXPriceServiceImpl implements DEXPriceService {
 
     @PostConstruct
     private void init() {
-        MIN_DELAY_PER_REQUEST_MILLIS = 1000L / MAX_REQUESTS_PER_SECOND;
         BID_SERVICE_ENDPOINT = NetUtil.buildUrl(SERVICE_ENDPOINT, "bid_price");
         ASK_SERVICE_ENDPOINT = NetUtil.buildUrl(SERVICE_ENDPOINT, "ask_price");
     }
@@ -55,7 +56,12 @@ public class DEXPriceServiceImpl implements DEXPriceService {
         final Date requestTime = new Date();
         boolean permitCall;
         synchronized (LOCK_OBJECT) {
-            permitCall = lastTimeApiRequest - System.currentTimeMillis() > MIN_DELAY_PER_REQUEST_MILLIS;
+            long diffMs = lastTimeApiRequest - System.currentTimeMillis();
+            permitCall = diffMs > 1000L / MAX_REQUESTS_PER_SECOND;
+            if (!permitCall && !cache.containsKey(tokenId)) {
+                log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", diffMs, tokenId);
+                permitCall = true;
+            }
             if (permitCall) {
                 lastTimeApiRequest = System.currentTimeMillis();
             }
