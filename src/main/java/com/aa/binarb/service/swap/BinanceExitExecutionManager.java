@@ -1,16 +1,17 @@
 package com.aa.binarb.service.swap;
 
-import java.util.function.BiConsumer;
-
 import com.aa.binarb.domain.PositionStatus;
+import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
+@ConditionalOnProperty(value=StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.BINANCE_EXIT)
 public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager {
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository,
                                        CoinSwapService coinSwapService, DEXPriceService dexPriceService) {
@@ -27,16 +28,26 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         // todo kaniztra send to binance
         position.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_INIT);
 
-        position.setStatusChangeListener((pos, positionStatus) -> {
-            if (positionStatus == PositionStatus.BINANCE_DEPOSIT_DONE) {
-                pos.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_INIT);
-                try {
-                    // todo binanceBroker.placeOrder() logic
-                } catch (Exception e) {
-                    pos.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
+        position.setStatusChangeListener(new PositionStatusChangeListener() {
+            private static final long serialVersionUID = 5407613927128154587L;
+
+            @Override
+            public void accept(SwapPosition swapPosition, PositionStatus positionStatus) {
+                if (positionStatus == PositionStatus.BINANCE_DEPOSIT_DONE) {
+                    swapPosition.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_INIT);
+                    try {
+                        // todo binanceBroker.placeOrder() logic
+                    } catch (Exception e) {
+                        swapPosition.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
+                    }
+                } else if (positionStatus == PositionStatus.BINANCE_EXCHANGE_DONE) {
+                    swapPosition.setPositionStatus(PositionStatus.FINISHED);
                 }
             }
         });
+
         // todo coinSwapService.transfer(..., new ChangePositionStatusTransactionHandler(BINANCE_DEPOSIT_FAILED, BINANCE_DEPOSIT_DONE))
+
+        swapPositionRepository.save(position);
     }
 }

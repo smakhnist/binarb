@@ -14,17 +14,10 @@ public class ChangePositionStatusTransactionHandler implements TransactionFinish
 
     private final PositionStatus successStatus;
     private final PositionStatus failStatus;
-    private BiConsumer<SwapPosition, SwapTransaction> onSuccessExtraTask;
 
     public ChangePositionStatusTransactionHandler(PositionStatus successStatus, PositionStatus failStatus) {
         this.successStatus = successStatus;
         this.failStatus = failStatus;
-    }
-
-    public ChangePositionStatusTransactionHandler(PositionStatus successStatus, PositionStatus failStatus, BiConsumer<SwapPosition, SwapTransaction> onSuccessExtraTask) {
-        this.successStatus = successStatus;
-        this.failStatus = failStatus;
-        this.onSuccessExtraTask = onSuccessExtraTask;
     }
 
     public void onFinish(SwapPositionRepository swapPositionRepository, SwapTransaction swapTransaction) {

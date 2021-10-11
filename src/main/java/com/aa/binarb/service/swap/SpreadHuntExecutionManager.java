@@ -1,6 +1,7 @@
 package com.aa.binarb.service.swap;
 
 import com.aa.binarb.domain.PositionStatus;
+import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
@@ -10,12 +11,12 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Primary;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-@Primary
+@ConditionalOnProperty(value = StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.SPREAD_HUNT)
 public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, CoinSwapService coinSwapService,
@@ -39,6 +40,17 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
         position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
         position.setExitPriceRecord(exitPriceRecord);
+        position.setStatusChangeListener(new PositionStatusChangeListener() {
+
+            private static final long serialVersionUID = 119431464570454330L;
+
+            @Override
+            public void accept(SwapPosition swapPosition, PositionStatus positionStatus) {
+                if (positionStatus == PositionStatus.REVERSE_SWAP_PERFORMED){
+                    swapPosition.setPositionStatus(PositionStatus.FINISHED);
+                }
+            }
+        });
 
         double exitAmountIn = position.getEntryTransaction().getActualAmountOut();
         Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();

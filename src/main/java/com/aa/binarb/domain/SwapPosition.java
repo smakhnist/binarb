@@ -45,8 +45,8 @@ public class SwapPosition {
     @Transient
     private SwapTransaction exitTransaction;
 
-    @Transient
-    private BiConsumer<SwapPosition, PositionStatus> statusChangeListener;
+//    @Transient
+    private PositionStatusChangeListener statusChangeListener;
 
     public void setPositionStatus(PositionStatus positionStatus) {
         this.positionStatus = positionStatus;

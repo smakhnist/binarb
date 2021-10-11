@@ -18,6 +18,7 @@ import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
+import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
@@ -31,14 +32,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class BinarbEngine {
-    private static final String DATABANK_INSTRUMENT_PREFIX = "BINANCE:";
-
     private final SwapTransactionRepository transactionRepository;
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
-    private final PriceRecordsManager priceRecordsManager;
-    private final DEXPriceService dexPriceService;
-    private final DatabankService databankService;
+    private final PriceRecorder priceRecorder;
+    private final PriceRecordSupplier priceRecordSupplier;
 
     private final Map<String, SwapPosition> activePositions = new HashMap<>();
     private final Map<String, Long> lastSignalTimeMap = new HashMap<>();
@@ -47,17 +45,11 @@ public class BinarbEngine {
     @ReloadableValue("${binarb.delay.between.price.requests}")
     private int DELAY_BETWEEN_REQUESTS;
 
-    @Value("${binarb.price.get.asks.only}")
-    private boolean ASKS_ONLY;
-
-    @ReloadableValue("${binarb.price.read.bid.minutes}")
-    private int READ_BID_MINUTES;
-
     @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     void process() {
         log.info("Getting prices started");
 
-        List<Instrument> instruments = instrumentRepository.findAll();
+        List<Instrument> instruments = instrumentRepository.findAll(); // todo nice to cache it
         for (Instrument instrument : instruments) {
             try {
                 processInstrument(instrument);
@@ -65,13 +57,12 @@ public class BinarbEngine {
             } catch (Exception e) {
                 log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
             }
-
         }
         log.info("Getting prices ended");
     }
 
     private void processInstrument(Instrument instrument) {
-        PriceRecord priceRecord = buildPriceRecord(instrument);
+        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, lastSignalTimeMap.get(instrument.getDatabankInstrument()));
         SwapPosition activeSwapPosition = getActivePosition(instrument);
 
         if (activeSwapPosition != null) {
@@ -87,7 +78,7 @@ public class BinarbEngine {
                 lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
             }
         }
-        priceRecordsManager.save(instrument.getDatabankInstrument(), priceRecord);
+        priceRecorder.save(instrument.getDatabankInstrument(), priceRecord);
     }
 
     private SwapPosition getActivePosition(Instrument instrument) {
@@ -111,47 +102,5 @@ public class BinarbEngine {
             activePositions.remove(databankInstrument);
             return null;
         }
-    }
-
-    private PriceRecord buildPriceRecord(Instrument instrument) {
-        DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
-
-        double primaryDexAskPrice = getPrimaryDexPrice(instrument, true);
-
-        Double primaryDexBidPrice = null;
-        if (!ASKS_ONLY) {
-            primaryDexBidPrice = getPrimaryDexPrice(instrument, false);
-        } else {
-            long lastSignalTime = lastSignalTimeMap.getOrDefault(instrument.getDatabankInstrument(), 0L);
-            if ((System.currentTimeMillis() - lastSignalTime) / 1000 / 60 < READ_BID_MINUTES) {
-                primaryDexBidPrice = getPrimaryDexPrice(instrument, false);
-            }
-        }
-
-        return PriceRecord.builder()
-                .benchmarkAsk(databankQuote.getAsk())
-                .benchmarkBid(databankQuote.getBid())
-                .primaryDexAsk(primaryDexAskPrice)
-                .primaryDexBid(primaryDexBidPrice)
-                .time(new Date())
-                .build();
-    }
-
-    private double getPrimaryDexPrice(Instrument instrument, boolean isAskPrice) {
-        String primaryDexTokenId = instrument.getPrimaryDexTokenId();
-        String priceCurrency = instrument.getDatabankInstrument().endsWith("BNB") ? "BNB" : "BUSD";
-        DexPriceResponse dexPriceResponse;
-        if (isAskPrice) {
-            dexPriceResponse = dexPriceService.askPrice(primaryDexTokenId, priceCurrency);
-        } else {
-            dexPriceResponse = dexPriceService.bidPrice(primaryDexTokenId, priceCurrency);
-        }
-
-        if (!dexPriceResponse.getError().equals("0")) {
-            throw new RetrievePriceException(String.format("Unable to get price %s for %s. Error:%s, code:%s",
-                    isAskPrice ? "ask" : "bid", instrument.getPrimaryDexTokenId(), dexPriceResponse.getReason(), dexPriceResponse.getError()));
-        }
-
-        return dexPriceResponse.getPrice();
     }
 }

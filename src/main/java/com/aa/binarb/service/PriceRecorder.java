@@ -10,7 +10,7 @@ import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
-public class PriceRecordsManager {
+public class PriceRecorder {
     private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
     private final MongoTemplate mongoTemplate;
     private final Map<String, PriceRecord> lastPrices = new HashMap<>();

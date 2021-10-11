@@ -7,9 +7,11 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
 import org.apache.commons.lang3.NotImplementedException;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
+@ConditionalOnProperty(value=StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.DEX_ARBITRAGE)
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository,
                                         CoinSwapService coinSwapService, DEXPriceService dexPriceService) {
