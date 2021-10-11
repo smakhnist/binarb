@@ -1,0 +1,85 @@
+package com.aa.binarb.service.dex;
+
+import java.util.Date;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.PostConstruct;
+
+import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.service.dex.dto.DexPriceResponse;
+import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.binarb.util.NetUtil;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Service;
+
+import static com.aa.binarb.util.CollectionUtil.mapOf;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class DEXPriceServiceImpl implements DEXPriceService {
+    private final RestCallerService restCallerService;
+
+    @Value("${dex.service.endpoint}")
+    private String SERVICE_ENDPOINT;
+    private String BID_SERVICE_ENDPOINT;
+    private String ASK_SERVICE_ENDPOINT;
+
+    @ReloadableValue("${dex.service.max.requests.per.second}")
+    private int MAX_REQUESTS_PER_SECOND;
+
+    private final Object LOCK_OBJECT = new Object();
+
+    private long lastTimeApiRequest = Long.MAX_VALUE;
+
+    @PostConstruct
+    private void init() {
+        BID_SERVICE_ENDPOINT = NetUtil.buildUrl(SERVICE_ENDPOINT, "bid_price");
+        ASK_SERVICE_ENDPOINT = NetUtil.buildUrl(SERVICE_ENDPOINT, "ask_price");
+    }
+
+    private final Map<String, DexPriceResponse> cache = new ConcurrentHashMap<>();
+
+    public DexPriceResponse bidPrice(String tokenId, String currency) {
+        return getPrice(tokenId, currency, BID_SERVICE_ENDPOINT);
+    }
+
+    public DexPriceResponse askPrice(String tokenId, String currency) {
+        return getPrice(tokenId, currency, ASK_SERVICE_ENDPOINT);
+    }
+
+    private DexPriceResponse getPrice(String tokenId, String currency, String url) {
+        final Date requestTime = new Date();
+        boolean permitCall;
+        synchronized (LOCK_OBJECT) {
+            long diffMs = lastTimeApiRequest - System.currentTimeMillis();
+            permitCall = diffMs > 1000L / MAX_REQUESTS_PER_SECOND;
+            if (!permitCall && !cache.containsKey(tokenId)) {
+                log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", diffMs, tokenId);
+                permitCall = true;
+            }
+            if (permitCall) {
+                lastTimeApiRequest = System.currentTimeMillis();
+            }
+        }
+        DexPriceResponse response;
+        if (permitCall) {
+            Map<String, Object> params = mapOf("token_id", tokenId,
+                    "currency", currency);
+            response = restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, DexPriceResponse.class);
+            response.setApiResponseTime(new Date());
+            response.setCache(false);
+            cache.put(tokenId, response);
+        } else {
+            response = cache.get(tokenId);
+            response.setCache(true);
+        }
+        response.setRequestTime(requestTime);
+        response.setProxyResponseTime(new Date());
+        return response;
+    }
+}

@@ -20,7 +20,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
 @RequiredArgsConstructor
-@Scope("prototype") // yes let's use an individual instance per service leveraging RestCallerService
 public class RestCallerService {
 
     private final RestTemplate restTemplate;

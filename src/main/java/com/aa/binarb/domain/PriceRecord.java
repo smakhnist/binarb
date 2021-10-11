@@ -14,6 +14,6 @@ public class PriceRecord {
     private Date time;
     private Double primaryDexBid;
     private double primaryDexAsk;
-    private double binanceBid;
-    private double binanceAsk;
+    private double benchmarkBid;
+    private double benchmarkAsk;
 }

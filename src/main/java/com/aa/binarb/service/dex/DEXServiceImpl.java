@@ -26,13 +26,6 @@ public class DEXServiceImpl implements DEXService {
     @Value("${dex.service.endpoint}")
     private String SERVICE_ENDPOINT;
 
-    public DexPriceResponse bidPrice(String tokenId, String currency) {
-        return getPrice(tokenId, currency, "bid_price");
-    }
-    public DexPriceResponse askPrice(String tokenId, String currency) {
-        return getPrice(tokenId, currency, "ask_price");
-    }
-
     public TokenInfoResponse tokenInfo(String tokenId) {
         String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "token_info");
 
@@ -40,13 +33,6 @@ public class DEXServiceImpl implements DEXService {
         params.put("token_id", tokenId);
 
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, TokenInfoResponse.class);
-    }
-
-    private DexPriceResponse getPrice(String tokenId, String currency, String path) {
-        String url = NetUtil.buildUrl(SERVICE_ENDPOINT, path);
-        Map<String, Object> params = mapOf("token_id", tokenId,
-                                            "currency", currency);
-        return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, DexPriceResponse.class);
     }
 
     public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, int deadlineSeconds, Integer gasLimit, Integer gasPrice) {

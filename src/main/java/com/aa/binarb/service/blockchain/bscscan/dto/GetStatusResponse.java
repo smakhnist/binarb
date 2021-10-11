@@ -1,7 +1,7 @@
 package com.aa.binarb.service.blockchain.bscscan.dto;
 
 
-import com.aa.binarb.domain.TransactionStatusApiResponse;
+import com.aa.binarb.domain.transaction.TransactionStatusApiResponse;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;

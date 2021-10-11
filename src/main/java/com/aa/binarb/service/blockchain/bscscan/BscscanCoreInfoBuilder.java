@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 public class BscscanCoreInfoBuilder {
     private static final BigDecimal GAS_MULTIPLIER = new BigDecimal("0.000000001");
 
-    private final DEXService DEXService;
+    private final DEXService dexService;
 
     @Value("${bscscan.transfer.event.topic.hash}")
     private String TRANSFER_EVENT_TOPIC;
@@ -72,7 +72,7 @@ public class BscscanCoreInfoBuilder {
     }
 
     private TokenInfo getTokenInfo(String address) {
-        TokenInfoResponse tokenInfoResponse = DEXService.tokenInfo(address);
+        TokenInfoResponse tokenInfoResponse = dexService.tokenInfo(address);
         if (!tokenInfoResponse.getError().equals("0")) {
             throw new RetrieveTokenInfoException(String.format("Unable to retrieve tokenInfo for %s. Error:%s, code:%s", address, tokenInfoResponse.getError(), tokenInfoResponse.getReason()));
         }

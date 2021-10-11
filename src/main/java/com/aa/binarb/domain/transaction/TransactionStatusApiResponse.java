@@ -1,4 +1,4 @@
-package com.aa.binarb.domain;
+package com.aa.binarb.domain.transaction;
 
 public interface TransactionStatusApiResponse {
 }

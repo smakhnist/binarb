@@ -1,4 +1,4 @@
-package com.aa.binarb.domain;
+package com.aa.binarb.domain.transaction;
 
 import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;

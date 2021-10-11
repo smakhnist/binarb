@@ -18,19 +18,22 @@ import org.springframework.web.client.RestTemplate;
 public class DEXServiceIntegrationTest extends OffSpringBootTest {
 
     @Autowired
-    DEXService DEXService;
+    DEXService dexService;
+
+    @Autowired
+    DEXPriceService dexPriceService;
 
     @Test
     @Disabled
     public void testTokenPrice() {
-        DexPriceResponse pancakeResult = DEXService.bidPrice("0x857B222Fc79e1cBBf8Ca5f78CB133d1b7CF34BBd", "BUSD");
+        DexPriceResponse pancakeResult = dexPriceService.bidPrice("0x857B222Fc79e1cBBf8Ca5f78CB133d1b7CF34BBd", "BUSD");
         System.out.println(pancakeResult);
     }
 
     @Test
     @Disabled
     public void testTokenInfo() {
-        TokenInfoResponse result = DEXService.tokenInfo("0xb7F8Cd00C5A06c0537E2aBfF0b58033d02e5E094");
+        TokenInfoResponse result = dexService.tokenInfo("0xb7F8Cd00C5A06c0537E2aBfF0b58033d02e5E094");
         System.out.println(result);
     }
 
@@ -38,7 +41,7 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
     @Disabled
     public void testSwap() {
         // bnb to busd
-        SwapResponse pancakeSwapResult = DEXService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
+        SwapResponse pancakeSwapResult = dexService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
                 600000, null);
         System.out.println(pancakeSwapResult);
     }

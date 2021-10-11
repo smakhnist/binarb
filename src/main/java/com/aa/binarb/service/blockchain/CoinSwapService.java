@@ -1,9 +1,9 @@
 package com.aa.binarb.service.blockchain;
 
-import com.aa.binarb.domain.SwapTransaction;
-import com.aa.binarb.domain.TransactionFinishedHandler;
-import com.aa.binarb.domain.TransactionStatus;
-import com.aa.binarb.domain.TransactionType;
+import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
+import com.aa.binarb.domain.transaction.TransactionStatus;
+import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.dex.DEXService;
@@ -37,7 +37,7 @@ public class CoinSwapService {
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionRepository swapPositionRepository;
     private ThreadPoolExecutor executorService;
-    private final DEXService DEXService;
+    private final DEXService dexService;
     private final TelegramSender telegramSender;
 
     @Value("${binarb.exchange.thread.pool.size}")
@@ -83,7 +83,7 @@ public class CoinSwapService {
                 swapTransaction.setStatus(TransactionStatus.PENDING);
                 swapTransactionRepository.save(swapTransaction);
 
-                SwapResponse swapResponse = DEXService
+                SwapResponse swapResponse = dexService
                         .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);

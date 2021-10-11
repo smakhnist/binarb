@@ -1,5 +1,6 @@
-package com.aa.binarb.domain;
+package com.aa.binarb.repository;
 
+import com.aa.binarb.domain.SwapPosition;
 import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.springframework.data.domain.Sort;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-import static com.aa.binarb.domain.TransactionStatus.FINISHED;
+import static com.aa.binarb.domain.transaction.TransactionStatus.FINISHED;
 
 
 @RequiredArgsConstructor

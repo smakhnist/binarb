@@ -1,10 +1,9 @@
 package com.aa.binarb.service.ui;
 
 import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.domain.SwapPositionCustomRepository;
-import com.aa.binarb.domain.SwapTransaction;
-import com.aa.binarb.domain.TransactionType;
-import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.repository.SwapPositionCustomRepository;
+import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

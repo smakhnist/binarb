@@ -1,0 +1,20 @@
+package com.aa.binarb.service.pricerecord;
+
+import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.service.StrategyType;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.NotImplementedException;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+@ConditionalOnProperty(value=StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.DEX_ARBITRAGE)
+public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
+
+    public PriceRecord buildPriceRecord(Instrument instrument, Long lastSignalTime) {
+        // todo build primaryDex + benchmarkDex record
+        throw new NotImplementedException("todo");
+    }
+}

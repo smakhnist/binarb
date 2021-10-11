@@ -1,8 +1,8 @@
 package com.aa.binarb.service.swap;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.domain.TransactionFinishedHandler;
-import com.aa.binarb.domain.TransactionType;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
+import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;

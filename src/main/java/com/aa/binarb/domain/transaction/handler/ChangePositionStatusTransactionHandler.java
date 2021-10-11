@@ -2,9 +2,9 @@ package com.aa.binarb.domain.transaction.handler;
 
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.domain.SwapTransaction;
-import com.aa.binarb.domain.TransactionFinishedHandler;
-import com.aa.binarb.domain.TransactionStatus;
+import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
+import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.repository.SwapPositionRepository;
 
 public class ChangePositionStatusTransactionHandler implements TransactionFinishedHandler {
