@@ -1,4 +1,4 @@
-package com.aa.binarb.service.swap;
+package com.aa.binarb.service;
 
 import java.util.Objects;
 
@@ -16,7 +16,8 @@ public interface StrategyType {
     class SPREAD_HUNT_OR_BINANCE_EXIT implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            String strategyType = Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY));
+            String strategyType = Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
+                    "Mandatory " + STRATEGY_TYPE_PROPERTY + " property is not defined");
             return strategyType.equals(SPREAD_HUNT) || strategyType.equals(BINANCE_EXIT);
         }
     }

@@ -8,6 +8,7 @@ import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
 import lombok.extern.slf4j.Slf4j;

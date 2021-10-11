@@ -10,7 +10,7 @@ import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
-import com.aa.binarb.service.swap.StrategyType;
+import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
