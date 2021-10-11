@@ -78,6 +78,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 }
             }
         });
+        swapPositionRepository.save(position);
 
         double exitAmountIn = position.getEntryTransaction().getActualAmountOut();
         Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();

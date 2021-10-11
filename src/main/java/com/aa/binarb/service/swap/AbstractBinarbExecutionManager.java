@@ -65,6 +65,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
         double minAmountOut = calculateMinAmountOut(tradesize, askPriceEntryFloor, true);
+        swapPositionRepository.save(swapPosition);
+
         SwapTransaction entryTransaction = coinSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
                 instrument.getDatabankInstrument(), tradesize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,

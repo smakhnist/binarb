@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.PostConstruct;
 import java.io.InputStream;
 import java.util.Date;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 
@@ -61,6 +62,8 @@ public class CoinSwapService {
     }
 
     public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, double amountIn, Double minAmountOut, Double requestedPrice, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
+        Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
+
         // we must to precise size value, otherwise we could have insufficient of funds to swap
         double amountInAdjusted = DecimalUtil.precise(amountIn, DecimalUtil.DEFAULT_PRECISE);
 
