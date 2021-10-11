@@ -48,6 +48,14 @@ public class SwapPosition {
 //    @Transient
     private PositionStatusChangeListener statusChangeListener;
 
+    public void setStatusChangeListener(PositionStatusChangeListener statusChangeListener) {
+        if (statusChangeListener != null){
+            this.statusChangeListener = statusChangeListener;
+        } else {
+            throw new UnsupportedOperationException("You're trying define multiple statusChangeListeners per SwapPosition which isn't permitted!");
+        }
+    }
+
     public void setPositionStatus(PositionStatus positionStatus) {
         this.positionStatus = positionStatus;
         if (statusChangeListener != null){
