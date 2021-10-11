@@ -12,7 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
-@ConditionalOnProperty(value=StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.BINANCE_EXIT)
+@ConditionalOnProperty(value = StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.BINANCE_EXIT)
 public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager {
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository,
                                        CoinSwapService coinSwapService, DEXPriceService dexPriceService) {
@@ -40,9 +40,12 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                         // todo binanceBroker.placeOrder() logic
                     } catch (Exception e) {
                         swapPosition.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
+                    } finally {
+                        swapPositionRepository.save(swapPosition);
                     }
                 } else if (positionStatus == PositionStatus.BINANCE_EXCHANGE_DONE) {
                     swapPosition.setPositionStatus(PositionStatus.FINISHED);
+                    swapPositionRepository.save(swapPosition);
                 }
             }
         });

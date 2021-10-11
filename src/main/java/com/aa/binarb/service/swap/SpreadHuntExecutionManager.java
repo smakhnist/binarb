@@ -49,6 +49,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             public void accept(SwapPosition swapPosition, PositionStatus positionStatus) {
                 if (positionStatus == PositionStatus.REVERSE_SWAP_PERFORMED){
                     swapPosition.setPositionStatus(PositionStatus.FINISHED);
+                    swapPositionRepository.save(swapPosition);
                 }
             }
         });
