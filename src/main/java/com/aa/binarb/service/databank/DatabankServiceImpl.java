@@ -1,20 +1,19 @@
 package com.aa.binarb.service.databank;
 
 
+import java.util.List;
+
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.util.NetUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 import static com.aa.binarb.util.CollectionUtil.mapOf;
 

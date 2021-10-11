@@ -1,7 +1,6 @@
 package com.aa.binarb.service;
 
 
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,20 +10,15 @@ import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.exception.RetrievePriceException;
 import com.aa.binarb.repository.InstrumentRepository;
+import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.databank.dto.DatabankQuote;
-import com.aa.binarb.service.dex.DEXPriceService;
-import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -35,10 +29,11 @@ public class BinarbEngine {
     private final SwapTransactionRepository transactionRepository;
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
+    private final SwapPositionRepository swapPositionRepository;
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
 
-    private final Map<String, SwapPosition> activePositions = new HashMap<>();
+    private final Map<String, String> activePositions = new HashMap<>();
     private final Map<String, Long> lastSignalTimeMap = new HashMap<>();
 
 
@@ -74,7 +69,7 @@ public class BinarbEngine {
             if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
                 log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
                 SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
-                activePositions.put(instrument.getDatabankInstrument(), newPosition);
+                activePositions.put(instrument.getDatabankInstrument(), newPosition.getId());
                 lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
             }
         }
@@ -83,10 +78,16 @@ public class BinarbEngine {
 
     private SwapPosition getActivePosition(Instrument instrument) {
         String databankInstrument = instrument.getDatabankInstrument();
-        SwapPosition swapPosition = activePositions.get(databankInstrument);
-        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // no ExitTransactionId - it's definitely empty
+        String positionId = activePositions.get(databankInstrument);
+        if (positionId == null) {
             return null;
         }
+        SwapPosition swapPosition = swapPositionRepository.getById(positionId);
+
+        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // no ExitTransactionId - it's definitely empty
+            return swapPosition;
+        }
+
         Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
         if (exitTransactionOptional.isPresent()) {
             SwapTransaction exitTransaction = exitTransactionOptional.get();

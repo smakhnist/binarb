@@ -1,5 +1,7 @@
 package com.aa.binarb.service.blockchain.bscscan;
 
+import java.util.Map;
+
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetStatusResponse;
@@ -10,8 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
-
-import java.util.Map;
 
 import static com.aa.binarb.util.CollectionUtil.mapOf;
 

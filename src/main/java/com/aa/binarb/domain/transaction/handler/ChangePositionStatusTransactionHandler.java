@@ -1,7 +1,5 @@
 package com.aa.binarb.domain.transaction.handler;
 
-import java.util.function.BiConsumer;
-
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;

@@ -4,6 +4,7 @@ import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
@@ -14,9 +15,9 @@ import org.springframework.stereotype.Service;
 @Service
 @ConditionalOnProperty(value=StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.DEX_ARBITRAGE)
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
-    public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository,
+    public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                         CoinSwapService coinSwapService, DEXPriceService dexPriceService) {
-        super(swapPositionRepository, coinSwapService, dexPriceService);
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService);
     }
 
     @Override
