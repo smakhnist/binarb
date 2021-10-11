@@ -14,7 +14,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.web.client.RestTemplate;
 
 @Configuration
-@PropertySource(value = {"classpath:application-common.properties", "classpath:application-${env}.properties"})
+@PropertySource(value = {"classpath:application-common.properties"})
 @EnableMongoAuditing // to enable entity annotations like @CreatedDate
 @ComponentScan(basePackageClasses = {TelegramSender.class})
 public class ApplicationConfiguration {
