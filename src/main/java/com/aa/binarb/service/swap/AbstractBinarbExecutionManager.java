@@ -25,14 +25,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.trading.slippage.percent}")
     protected Double SLIPPAGE_PERCENT;
 
-    @ReloadableValue("${binarb.trading.max.holding.minutes}")
-    protected Integer MAX_HOLDING_MINUTES;
-
     @ReloadableValue("${binarb.entry.diff.percent}")
     protected double ENTRY_DIFF_PERCENT;
-
-    @ReloadableValue("${binarb.exit.diff.percent}")
-    protected double EXIT_DIFF_PERCENT;
 
     private static final Map<String, String> ENTRY_TOKENS;
 

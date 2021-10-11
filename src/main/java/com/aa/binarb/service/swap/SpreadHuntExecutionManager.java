@@ -11,7 +11,10 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
+import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.NotImplementedException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -20,15 +23,37 @@ import org.springframework.stereotype.Service;
 @ConditionalOnProperty(value = StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.SPREAD_HUNT)
 public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
+    @ReloadableValue("${binarb.trading.max.holding.minutes}")
+    private Integer MAX_HOLDING_MINUTES;
+
+    @ReloadableValue("${binarb.exit.diff.percent}")
+    private double EXIT_DIFF_PERCENT;
+
+    @Value("${binarb.entry.spread_hunt.consider.spread}")
+    private boolean IS_CONSIDER_SPREAD;
+
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, CoinSwapService coinSwapService,
                                       DEXPriceService dexPriceService) {
         super(swapPositionRepository, coinSwapService, dexPriceService);
     }
 
+    @Override
+    public boolean checkEntryPosition(PriceRecord priceRecord) {
+        if (!IS_CONSIDER_SPREAD) {
+            return super.checkEntryPosition(priceRecord);
+        } else {
+            throw new NotImplementedException("IS_CONSIDER_SPREAD isn't implemented yet");
+        }
+    }
+
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
         if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {
-            long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
-            return calculateDiffPercent(priceRecord) < EXIT_DIFF_PERCENT || positionMinutes >= MAX_HOLDING_MINUTES;
+            if (calculateDiffPercent(priceRecord) < EXIT_DIFF_PERCENT) {
+                return true;
+            } else {
+                long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
+                return positionMinutes >= MAX_HOLDING_MINUTES;
+            }
         } else {
             return false;
         }
@@ -47,7 +72,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
             @Override
             public void accept(SwapPosition swapPosition, PositionStatus positionStatus) {
-                if (positionStatus == PositionStatus.REVERSE_SWAP_PERFORMED){
+                if (positionStatus == PositionStatus.REVERSE_SWAP_PERFORMED) {
                     swapPosition.setPositionStatus(PositionStatus.FINISHED);
                     swapPositionRepository.save(swapPosition);
                 }

@@ -3,7 +3,6 @@ package com.aa.binarb.service.swap;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
-import org.springframework.lang.Nullable;
 
 public interface BinarbExecutionManager {
     boolean checkEntryPosition(PriceRecord priceRecord);
