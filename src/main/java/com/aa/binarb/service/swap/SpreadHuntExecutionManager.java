@@ -8,6 +8,7 @@ import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
@@ -32,9 +33,9 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Value("${binarb.entry.spread_hunt.consider.spread}")
     private boolean IS_CONSIDER_SPREAD;
 
-    public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, CoinSwapService coinSwapService,
-                                      DEXPriceService dexPriceService) {
-        super(swapPositionRepository, coinSwapService, dexPriceService);
+    public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
+                                      CoinSwapService coinSwapService, DEXPriceService dexPriceService) {
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService);
     }
 
     @Override
@@ -80,7 +81,9 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         });
         swapPositionRepository.save(position);
 
-        double exitAmountIn = position.getEntryTransaction().getActualAmountOut();
+        SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
+
+        double exitAmountIn = entryTransaction.getActualAmountOut();
         Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
         if (bidPriceExitFloor == null) {
             bidPriceExitFloor = dexPriceService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();

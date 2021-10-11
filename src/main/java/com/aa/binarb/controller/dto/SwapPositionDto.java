@@ -1,0 +1,28 @@
+package com.aa.binarb.controller.dto;
+
+import java.util.Date;
+
+import com.aa.binarb.domain.PositionStatus;
+import com.aa.binarb.domain.PriceRecord;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class SwapPositionDto {
+    private String id;
+
+    private Date createdDate;
+
+    private PositionStatus positionStatus;
+
+    private SwapTransactionDto entryTransaction;
+    private SwapTransactionDto exitTransaction;
+
+    private String instrument;
+    private String tokenFrom;
+    private String tokenTo;
+
+    private PriceRecord entryPriceRecord;
+    private PriceRecord exitPriceRecord;
+}

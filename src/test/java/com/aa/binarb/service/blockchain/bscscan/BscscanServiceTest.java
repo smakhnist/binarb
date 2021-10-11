@@ -1,5 +1,9 @@
 package com.aa.binarb.service.blockchain.bscscan;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
@@ -13,10 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestTemplate;
-
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 
 import static com.aa.binarb.junit.JunitUtil.assertBetween;
 import static org.junit.jupiter.api.Assertions.assertEquals;

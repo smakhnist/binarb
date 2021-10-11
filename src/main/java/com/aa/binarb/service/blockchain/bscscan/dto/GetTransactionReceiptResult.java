@@ -1,9 +1,9 @@
 package com.aa.binarb.service.blockchain.bscscan.dto;
 
+import java.util.List;
+
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
 
 @Data
 @NoArgsConstructor

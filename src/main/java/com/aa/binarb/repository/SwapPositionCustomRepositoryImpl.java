@@ -1,5 +1,7 @@
 package com.aa.binarb.repository;
 
+import java.util.List;
+
 import com.aa.binarb.domain.SwapPosition;
 import lombok.RequiredArgsConstructor;
 import org.bson.Document;
@@ -11,8 +13,6 @@ import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.aggregation.LookupOperation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
 
 import static com.aa.binarb.domain.transaction.TransactionStatus.FINISHED;
 

@@ -2,18 +2,13 @@ package com.aa.binarb.domain;
 
 
 import java.util.Date;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
-import com.aa.binarb.domain.transaction.SwapTransaction;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.logging.log4j.util.Supplier;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.Transient;
 
 @Data
 @Builder
@@ -38,14 +33,6 @@ public class SwapPosition {
     private PriceRecord entryPriceRecord;
     private PriceRecord exitPriceRecord;
 
-
-    @Transient
-    private SwapTransaction entryTransaction;
-
-    @Transient
-    private SwapTransaction exitTransaction;
-
-//    @Transient
     private PositionStatusChangeListener statusChangeListener;
 
     public void setStatusChangeListener(PositionStatusChangeListener statusChangeListener) {

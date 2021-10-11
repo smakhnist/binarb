@@ -1,5 +1,8 @@
 package com.aa.binarb.service.blockchain.bscscan;
 
+import java.io.IOException;
+import java.math.BigInteger;
+
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
@@ -18,9 +21,6 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestTemplate;
-
-import java.io.IOException;
-import java.math.BigInteger;
 
 public class BscscanCoreInfoBuilderTest extends OffSpringBootTest {
     @Autowired

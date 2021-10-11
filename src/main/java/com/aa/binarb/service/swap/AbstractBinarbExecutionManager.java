@@ -12,6 +12,7 @@ import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -38,6 +39,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     }
 
     protected final SwapPositionRepository swapPositionRepository;
+    protected final SwapTransactionRepository swapTransactionRepository;
     protected final CoinSwapService coinSwapService;
     protected final DEXPriceService dexPriceService;
 
