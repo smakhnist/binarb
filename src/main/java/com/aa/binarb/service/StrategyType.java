@@ -17,7 +17,7 @@ public interface StrategyType {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             String strategyType = Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
-                    "Mandatory " + STRATEGY_TYPE_PROPERTY + " property is not defined");
+                    String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
             return strategyType.equals(SPREAD_HUNT) || strategyType.equals(BINANCE_EXIT);
         }
     }
