@@ -1,12 +1,12 @@
 package com.aa.binarb.service.blockchain.bscscan.dto;
 
+import java.math.BigInteger;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-
-import java.math.BigInteger;
 
 @Data
 @NoArgsConstructor

@@ -1,15 +1,14 @@
 package com.aa.binarb.domain.transaction;
 
+import java.util.Date;
+
 import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
-
-import java.util.Date;
 
 @Data
 @Builder
@@ -53,7 +52,6 @@ public class SwapTransaction {
 
     private TransactionStatus status;
 
-    @JsonIgnore
     private TransactionFinishedHandler transactionFinishedHandler;
 
     public SwapTransaction(double requestedAmountIn, Double minAmountOut, TransactionType transactionType, String instrumentName) {

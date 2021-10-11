@@ -1,12 +1,11 @@
 package com.aa.binarb.repository;
 
 
+import java.util.List;
 
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.exception.ObjectNotFoundException;
 import org.springframework.data.mongodb.repository.MongoRepository;
-
-import java.util.List;
 
 public interface SwapPositionRepository extends MongoRepository<SwapPosition, String> {
     default SwapPosition getById(String id) {

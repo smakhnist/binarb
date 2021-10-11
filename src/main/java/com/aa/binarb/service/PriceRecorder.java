@@ -1,12 +1,12 @@
 package com.aa.binarb.service;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.aa.binarb.domain.PriceRecord;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
-
-import java.util.HashMap;
-import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
