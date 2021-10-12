@@ -33,9 +33,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Value("${binarb.entry.spread_hunt.consider.spread}")
     private boolean IS_CONSIDER_SPREAD;
 
-    @Value("${binarb.entry.max.diff.time.seconds}")
-    private double ENTRY_MAX_DIFF_SECONDS;
-
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                       CoinSwapService coinSwapService, DEXPriceService dexPriceService) {
         super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService);
@@ -43,15 +40,11 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord) {
-        long diffSeconds = (priceRecord.getTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
-        if (diffSeconds <= ENTRY_MAX_DIFF_SECONDS) {
-            if (!IS_CONSIDER_SPREAD) {
-                return super.checkEntryPosition(priceRecord);
-            } else {
-                throw new NotImplementedException("IS_CONSIDER_SPREAD isn't implemented yet");
-            }
+        if (!IS_CONSIDER_SPREAD) {
+            return super.checkEntryPosition(priceRecord);
+        } else {
+            throw new NotImplementedException("IS_CONSIDER_SPREAD isn't implemented yet");
         }
-        return false;
     }
 
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {

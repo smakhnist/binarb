@@ -51,7 +51,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .benchmarkBid(databankQuote.getBid())
                 .primaryDexAsk(primaryDexAskPrice)
                 .primaryDexBid(primaryDexBidPrice)
-                .time(new Date())
+                .primaryDexTime(new Date())
                 .benchmarkTime(databankQuote.getTime())
                 .build();
     }

@@ -60,17 +60,17 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
 
     private List<ReloadableValueInfo> getReloadableValuesForBean(Object bean) {
         List<ReloadableValueInfo> values = new ArrayList<>();
-        Class<?> cl = bean.getClass();
-        while (cl != null) {
-            values.addAll(getReloadableValuesForClass(cl));
-            cl = cl.getSuperclass();
+        Class<?> clazz = bean.getClass();
+        while (clazz != null) {
+            values.addAll(getReloadableValuesForClass(clazz));
+            clazz = clazz.getSuperclass();
         }
         return values;
     }
 
-    private List<ReloadableValueInfo> getReloadableValuesForClass(Class<?> cl) {
+    private List<ReloadableValueInfo> getReloadableValuesForClass(Class<?> clazz) {
         List<ReloadableValueInfo> reloadableValueInfos = new ArrayList<>();
-        for (Field field : cl.getDeclaredFields()) {
+        for (Field field : clazz.getDeclaredFields()) {
             ReloadableValue[] annotationsByType = field.getAnnotationsByType(ReloadableValue.class);
             if (annotationsByType.length > 0) {
                 String reloadableExpression = annotationsByType[0].value().trim(); // a single annotation declaration is acceptable. so getting [0]
@@ -85,7 +85,7 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
                     reloadableValueInfos.add(new ReloadableValueInfo(field, reloadablePropertyKey, needCast));
                 } else {
                     throw new IllegalStateException(String.format("Illegal @ReloadableValue declaration for a field %s.%s. Value must starts with ${ and ends with }",
-                            cl.getName(), field.getName()));
+                            clazz.getName(), field.getName()));
                 }
             }
         }

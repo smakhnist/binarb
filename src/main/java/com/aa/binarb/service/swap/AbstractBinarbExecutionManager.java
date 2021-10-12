@@ -29,6 +29,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.diff.percent}")
     protected double ENTRY_DIFF_PERCENT;
 
+    @ReloadableValue("${binarb.entry.max.diff.time.seconds}")
+    protected double ENTRY_MAX_DIFF_SECONDS;
+
     private static final Map<String, String> ENTRY_TOKENS;
 
     static {
@@ -45,6 +48,11 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord) {
+        long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
+        if (diffSeconds > ENTRY_MAX_DIFF_SECONDS) {
+            return false;
+        }
+
         double diffPercent = calculateDiffPercent(priceRecord);
         return diffPercent >= ENTRY_DIFF_PERCENT;
     }
