@@ -1,10 +1,12 @@
 package com.aa.binarb.controller;
 
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
 import com.aa.binarb.controller.dto.BinarbPositionsResponseDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
-import com.aa.binarb.service.ui.SwapPositionsUIService;
+import com.aa.binarb.controller.mapper.DtoMapper;
+import com.aa.binarb.repository.SwapPositionCustomRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,13 +18,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/binarb")
 @Slf4j
 public class BinarbController {
-
-    private final SwapPositionsUIService swapPositionsUIService;
+    private final DtoMapper dtoMapper;
+    private final SwapPositionCustomRepository swapPositionCustomRepository;
 
     @GetMapping("/positions")
-    public BinarbPositionsResponseDto getPositions() {
-        List<SwapPositionDto> activePositions = swapPositionsUIService.getActivePositions();
-        List<SwapPositionDto> closedPositions = swapPositionsUIService.getClosedPositions();
+    public BinarbPositionsResponseDto getPositions() throws InvocationTargetException, IllegalAccessException {
+        List<SwapPositionDto> activePositions = dtoMapper.toDtoList(swapPositionCustomRepository.getActivePositions());
+        List<SwapPositionDto> closedPositions = dtoMapper.toDtoList(swapPositionCustomRepository.getClosedPositions());
 
         return new BinarbPositionsResponseDto(activePositions, closedPositions);
     }

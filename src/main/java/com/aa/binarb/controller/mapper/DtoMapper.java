@@ -1,17 +1,52 @@
 package com.aa.binarb.controller.mapper;
 
+import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.dto.SwapTransactionDto;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
+import com.aa.binarb.domain.transaction.TransactionType;
+import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.util.ReflectionUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@Mapper(componentModel = "spring")
-public interface DtoMapper {
-    SwapTransactionDto toDto(SwapTransaction swapTransaction);
+@Component
+@RequiredArgsConstructor
+public class DtoMapper {
+    private final SwapTransactionRepository swapTransactionRepository;
 
-    @Mapping(target = "exitTransaction", ignore = true)
-    @Mapping(target = "entryTransaction", ignore = true)
-    SwapPositionDto toDto(SwapPosition swapPosition);
+    public SwapTransactionDto toDto(SwapTransaction swapTransaction) throws InvocationTargetException, IllegalAccessException {
+        SwapTransactionDto swapTransactionDto = new SwapTransactionDto();
+        ReflectionUtil.resetProperties(swapTransaction, swapTransactionDto);
+        return swapTransactionDto;
+    }
+
+    public List<SwapPositionDto> toDtoList(List<SwapPosition> swapPositions) throws InvocationTargetException, IllegalAccessException {
+        Map<String, SwapPosition> posMap =
+                swapPositions.stream().collect(Collectors.toMap(SwapPosition::getId, sp -> sp, (a, b) -> b, LinkedHashMap::new)); // yes LinkedHasMap
+        List<SwapTransaction> swapTransactions = swapTransactionRepository.findByPositionIdIn(new ArrayList<>(posMap.keySet()));
+
+        Map<String, SwapPositionDto> dtoMap = new LinkedHashMap<>(posMap.size());
+        for (Map.Entry<String, SwapPosition> entry : posMap.entrySet()) {
+            dtoMap.put(entry.getKey(), ReflectionUtil.resetProperties(entry.getValue(), new SwapPositionDto()));
+        }
+
+        for (SwapTransaction swapTransaction : swapTransactions) {
+            SwapPositionDto swapPosition = dtoMap.get(swapTransaction.getPositionId());
+            SwapTransactionDto swapTransactionDto = toDto(swapTransaction);
+            if (swapTransaction.getTransactionType() == TransactionType.ENTRY) {
+                swapPosition.setEntryTransaction(swapTransactionDto);
+            } else {
+                swapPosition.setExitTransaction(swapTransactionDto);
+            }
+        }
+        return new ArrayList<>(dtoMap.values());
+    }
 }
