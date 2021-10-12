@@ -3,6 +3,8 @@ package com.aa.binarb.domain;
 
 import java.util.Date;
 
+import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.spring.ApplicationContextProvider;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -46,7 +48,7 @@ public class SwapPosition {
     public void setPositionStatus(PositionStatus positionStatus) {
         this.positionStatus = positionStatus;
         if (statusChangeListener != null){
-            statusChangeListener.accept(this, positionStatus);
+            statusChangeListener.onStatusChange(this, ApplicationContextProvider.get().getBean(SwapPositionRepository.class));
         }
     }
 }

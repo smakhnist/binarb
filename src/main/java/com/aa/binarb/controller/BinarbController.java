@@ -33,5 +33,4 @@ public class BinarbController {
     public String echo() {
         return "echo";
     }
-
 }
