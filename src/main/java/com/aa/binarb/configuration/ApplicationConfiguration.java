@@ -1,6 +1,10 @@
 package com.aa.binarb.configuration;
 
 import com.aa.ira.notifier.TelegramSender;
+import org.apache.http.client.config.RequestConfig;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
+import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
@@ -8,6 +12,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.data.mongodb.core.mapping.event.ValidatingMongoEventListener;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.client.RestTemplate;
@@ -16,16 +21,31 @@ import org.springframework.web.client.RestTemplate;
 @PropertySource(value = {"classpath:application-common.properties"})
 @ComponentScan(basePackageClasses = {TelegramSender.class})
 public class ApplicationConfiguration {
-    @Bean
-    public RestTemplateBuilder restTemplateBuilder() {
-        return new RestTemplateBuilder();
-    }
 
-    @Bean
-    public RestTemplate restTemplate(RestTemplateBuilder restTemplateBuilder) {
-        return restTemplateBuilder.build();
-    }
+    @Bean // fast impl of asynchronous RestTemplate
+    public RestTemplate restTemplate() {
+        RequestConfig requestConfig = RequestConfig.custom()
+                .setConnectTimeout(5)
+                .setConnectionRequestTimeout(5)
+                .setSocketTimeout(5)
+                .build();
 
+        PoolingHttpClientConnectionManager poolingConnectionManager = new PoolingHttpClientConnectionManager();
+        poolingConnectionManager.setMaxTotal(10);
+        poolingConnectionManager.setDefaultMaxPerRoute(5);
+
+        CloseableHttpClient httpClient = HttpClients.custom()
+                .setDefaultRequestConfig(requestConfig)
+                .setConnectionManager(poolingConnectionManager)
+                .build();
+
+        HttpComponentsClientHttpRequestFactory clientHttpRequestFactory = new HttpComponentsClientHttpRequestFactory();
+        clientHttpRequestFactory.setHttpClient(httpClient);
+
+        return new RestTemplateBuilder()
+                .requestFactory(() -> clientHttpRequestFactory)
+                .build();
+    }
 
     // to support mongo validation
     @Bean
@@ -37,6 +57,7 @@ public class ApplicationConfiguration {
         return new LocalValidatorFactoryBean();
     }
 
+    // tod support spring scheduler
     @ConditionalOnProperty(value = "plutus.insider.scheduling.enable", havingValue = "true", matchIfMissing = true)
     @Configuration
     @EnableScheduling

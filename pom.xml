@@ -16,15 +16,7 @@
 
         <maven.build.timestamp.format>yyMMdd-HHmm</maven.build.timestamp.format>
         <build.timestamp>${maven.build.timestamp}</build.timestamp>
-
-        <hibernate-validator.version>6.2.0.Final</hibernate-validator.version>
-        <apache.commons-lang.version>3.5</apache.commons-lang.version>
-        <jackson-dataformat-xml.version>2.11.4</jackson-dataformat-xml.version>
         <web3j.version>5.0.0</web3j.version>
-        <lombok.version>1.18.16</lombok.version>
-
-        <!-- test frameworks dependencies -->
-        <junit.version>4.12</junit.version>
     </properties>
 
     <groupId>com.aa</groupId>
@@ -35,20 +27,22 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>${lombok.version}</version>
             <scope>provided</scope>
         </dependency>
 
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
-            <version>${apache.commons-lang.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpclient</artifactId>
         </dependency>
 
         <dependency>
             <groupId>com.fasterxml.jackson.dataformat</groupId>
             <artifactId>jackson-dataformat-xml</artifactId>
-            <version>${jackson-dataformat-xml.version}</version>
         </dependency>
 
         <dependency>
@@ -64,7 +58,6 @@
         <dependency>
             <groupId>org.hibernate.validator</groupId>
             <artifactId>hibernate-validator</artifactId>
-            <version>${hibernate-validator.version}</version>
         </dependency>
 
         <dependency>
