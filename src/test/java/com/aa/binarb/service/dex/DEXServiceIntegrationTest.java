@@ -50,6 +50,9 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
     @TestConfiguration
     static class StaticTestConfiguration {
         @Bean
+        public DEXPriceServiceImpl dexPriceService() {return new DEXPriceServiceImpl(restCallerService());}
+
+        @Bean
         public DEXServiceImpl pancakeService() {
             return new DEXServiceImpl(restCallerService());
         }
