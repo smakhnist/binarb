@@ -47,8 +47,6 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
         beanToReloadableValuesMap = new HashMap<>();
-        String[] names = applicationContext.getBeanDefinitionNames();
-        System.out.println(names);
         for (String beanName : applicationContext.getBeanDefinitionNames()) {
             Object bean = applicationContext.getBean(beanName);
             List<ReloadableValueInfo> reloadableValueInfos = getReloadableValuesForBean(bean);
