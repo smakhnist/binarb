@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PriceRecord {
+    private String instrument;
     private Date primaryDexTime;
     private Double primaryDexBid;
     private double primaryDexAsk;

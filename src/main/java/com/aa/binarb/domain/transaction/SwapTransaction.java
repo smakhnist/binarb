@@ -2,6 +2,8 @@ package com.aa.binarb.domain.transaction;
 
 import java.util.Date;
 
+import javax.validation.constraints.NotNull;
+
 import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import lombok.AllArgsConstructor;
@@ -17,25 +19,33 @@ import org.springframework.data.annotation.Id;
 public class SwapTransaction {
     @Id
     private String id;
+    @NotNull
     private String positionId;
+
     private String transactionHash;
 
+    @NotNull
     private String instrumentName;
 
+    @NotNull
     private double requestedAmountIn;
 
+    @NotNull
     private Double minAmountOut;
 
     private Double actualAmountOut;
 
+    @NotNull
     private Double requestedPrice;
 
     private Double executionPrice;
 
     private Double bnbPrice;
 
+    @NotNull
     private TransactionType transactionType;
 
+    @NotNull
     private Date createdDate;
     private Date submittedDate;
     private Date finishDate;
@@ -50,6 +60,7 @@ public class SwapTransaction {
 
     private String errorReason;
 
+    @NotNull
     private TransactionStatus status;
 
     private TransactionFinishedHandler transactionFinishedHandler;

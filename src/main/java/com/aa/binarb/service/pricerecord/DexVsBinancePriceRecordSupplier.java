@@ -33,7 +33,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private final DatabankService databankService;
 
     public PriceRecord buildPriceRecord(Instrument instrument, Long lastSignalTime) {
-        DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + instrument.getDatabankInstrument());
+        String pair = instrument.getDatabankInstrument();
+        DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + pair);
 
         double primaryDexAskPrice = getPrimaryDexPrice(instrument, true);
 
@@ -47,6 +48,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         }
 
         return PriceRecord.builder()
+                .instrument(pair)
                 .benchmarkAsk(databankQuote.getAsk())
                 .benchmarkBid(databankQuote.getBid())
                 .primaryDexAsk(primaryDexAskPrice)

@@ -69,7 +69,6 @@ public class CoinSwapService {
         double amountInAdjusted = DecimalUtil.precise(amountIn, DecimalUtil.DEFAULT_PRECISE);
 
         SwapTransaction swapTransaction = new SwapTransaction(amountInAdjusted, minAmountOut, transactionType, instrumentName);
-        swapTransaction.setTransactionType(transactionType);
         swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(requestedPrice);
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);

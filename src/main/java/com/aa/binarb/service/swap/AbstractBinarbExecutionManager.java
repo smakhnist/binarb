@@ -1,6 +1,7 @@
 package com.aa.binarb.service.swap;
 
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -17,8 +18,10 @@ import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RequiredArgsConstructor
+@Slf4j
 public abstract class AbstractBinarbExecutionManager implements BinarbExecutionManager {
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
@@ -29,8 +32,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.diff.percent}")
     protected double ENTRY_DIFF_PERCENT;
 
-    @ReloadableValue("${binarb.entry.max.diff.time.seconds}")
-    protected double ENTRY_MAX_DIFF_SECONDS;
+    @ReloadableValue("${binarb.entry.max.quote.time.diff.seconds}")
+    protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
 
     private static final Map<String, String> ENTRY_TOKENS;
 
@@ -49,8 +52,10 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord) {
         long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
-        if (diffSeconds > ENTRY_MAX_DIFF_SECONDS) {
+        if (Math.abs(diffSeconds) > ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS) {
             return false;
+        } else {
+            log.warn("There is a significant time gap in quotes for instrument {}", priceRecord.getInstrument());
         }
 
         double diffPercent = calculateDiffPercent(priceRecord);
@@ -63,10 +68,11 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
         String coinFrom = getCoinFrom(instrument.getDatabankInstrument());
-        double tradesize = getTradeSize(coinFrom);
+        double tradeSize = getTradeSize(coinFrom);
         String entryTokenId = ENTRY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();
+        swapPosition.setCreatedDate(new Date());
         swapPosition.setEntryPriceRecord(entryPriceRecord);
         swapPosition.setTokenFrom(entryTokenId);
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
@@ -74,12 +80,12 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
-        double minAmountOut = calculateMinAmountOut(tradesize, askPriceEntryFloor, true);
+        double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true);
         swapPositionRepository.save(swapPosition);
 
         SwapTransaction entryTransaction = coinSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
-                instrument.getDatabankInstrument(), tradesize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
+                instrument.getDatabankInstrument(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());
