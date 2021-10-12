@@ -17,4 +17,5 @@ public class PriceRecord {
     private double primaryDexAsk;
     private double benchmarkBid;
     private double benchmarkAsk;
+    private Date benchmarkTime;
 }

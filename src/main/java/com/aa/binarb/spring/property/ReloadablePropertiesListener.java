@@ -47,6 +47,8 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
         beanToReloadableValuesMap = new HashMap<>();
+        String[] names = applicationContext.getBeanDefinitionNames();
+        System.out.println(names);
         for (String beanName : applicationContext.getBeanDefinitionNames()) {
             Object bean = applicationContext.getBean(beanName);
             List<ReloadableValueInfo> reloadableValueInfos = getReloadableValuesForBean(bean);
@@ -59,8 +61,18 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
     }
 
     private List<ReloadableValueInfo> getReloadableValuesForBean(Object bean) {
+        List<ReloadableValueInfo> values = new ArrayList<>();
+        Class<?> cl = bean.getClass();
+        while (cl != null) {
+            values.addAll(getReloadableValuesForClass(cl));
+            cl = cl.getSuperclass();
+        }
+        return values;
+    }
+
+    private List<ReloadableValueInfo> getReloadableValuesForClass(Class<?> cl) {
         List<ReloadableValueInfo> reloadableValueInfos = new ArrayList<>();
-        for (Field field : bean.getClass().getDeclaredFields()) {
+        for (Field field : cl.getDeclaredFields()) {
             ReloadableValue[] annotationsByType = field.getAnnotationsByType(ReloadableValue.class);
             if (annotationsByType.length > 0) {
                 String reloadableExpression = annotationsByType[0].value().trim(); // a single annotation declaration is acceptable. so getting [0]
@@ -75,7 +87,7 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
                     reloadableValueInfos.add(new ReloadableValueInfo(field, reloadablePropertyKey, needCast));
                 } else {
                     throw new IllegalStateException(String.format("Illegal @ReloadableValue declaration for a field %s.%s. Value must starts with ${ and ends with }",
-                            bean.getClass().getName(), field.getName()));
+                            cl.getName(), field.getName()));
                 }
             }
         }
