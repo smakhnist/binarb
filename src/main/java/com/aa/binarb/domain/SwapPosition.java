@@ -33,11 +33,11 @@ public class SwapPosition {
     private PriceRecord entryPriceRecord;
     private PriceRecord exitPriceRecord;
 
-    private PositionStatusChangeListener positionStatusChangeListener;
+    private PositionStatusChangeListener statusChangeListener;
 
-    public void setPositionStatusChangeListener(PositionStatusChangeListener positionStatusChangeListener) {
-        if (positionStatusChangeListener != null){
-            this.positionStatusChangeListener = positionStatusChangeListener;
+    public void setStatusChangeListener(PositionStatusChangeListener statusChangeListener) {
+        if (statusChangeListener != null){
+            this.statusChangeListener = statusChangeListener;
         } else {
             throw new UnsupportedOperationException("You're trying define multiple statusChangeListeners per SwapPosition which isn't permitted!");
         }
@@ -45,8 +45,8 @@ public class SwapPosition {
 
     public void setPositionStatus(PositionStatus positionStatus) {
         this.positionStatus = positionStatus;
-        if (positionStatusChangeListener != null){
-            positionStatusChangeListener.accept(this, positionStatus);
+        if (statusChangeListener != null){
+            statusChangeListener.accept(this, positionStatus);
         }
     }
 }

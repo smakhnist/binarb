@@ -30,7 +30,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         // todo kaniztra send to binance
         position.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_INIT);
 
-        position.setPositionStatusChangeListener(new PositionStatusChangeListener() {
+        position.setStatusChangeListener(new PositionStatusChangeListener() {
             private static final long serialVersionUID = 5407613927128154587L;
 
             @Override
