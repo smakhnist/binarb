@@ -1,16 +1,19 @@
 package com.aa.binarb.service;
 
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import javax.annotation.PostConstruct;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.repository.InstrumentRepository;
+import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
@@ -30,15 +33,28 @@ public class BinarbEngine {
     private final InstrumentRepository instrumentRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
+    private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
 
-    private final Map<String, String> activePositions = new HashMap<>();
-    private final Map<String, Long> lastSignalTimeMap = new HashMap<>();
-
+    private Map<String, String> activePositions;
 
     @ReloadableValue("${binarb.delay.between.price.requests}")
     private int DELAY_BETWEEN_REQUESTS;
+
+    @PostConstruct
+    private void init() {
+        List<Instrument> instruments = instrumentRepository.findAll();
+        Set<String> supportedSymbols = instruments.stream().map(Instrument::getDatabankInstrument).collect(Collectors.toSet());
+
+        List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
+
+        for (SwapPosition swapPosition : activePositionsList) {
+            if (supportedSymbols.contains(swapPosition.getInstrument())) {
+                activePositions.put(swapPosition.getInstrument(), swapPosition.getId());
+            }
+        }
+    }
 
     @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     void process() {
@@ -57,8 +73,9 @@ public class BinarbEngine {
     }
 
     private void processInstrument(Instrument instrument) {
-        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, lastSignalTimeMap.get(instrument.getDatabankInstrument()));
         SwapPosition activeSwapPosition = getActivePosition(instrument);
+        long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
+        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
 
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
@@ -70,7 +87,6 @@ public class BinarbEngine {
                 log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
                 SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
                 activePositions.put(instrument.getDatabankInstrument(), newPosition.getId());
-                lastSignalTimeMap.put(instrument.getDatabankInstrument(), System.currentTimeMillis());
             }
         }
         priceRecorder.save(instrument.getDatabankInstrument(), priceRecord);
@@ -84,7 +100,7 @@ public class BinarbEngine {
         }
         SwapPosition swapPosition = swapPositionRepository.getById(positionId);
 
-        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // no ExitTransactionId - it's definitely empty
+        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // if it's empty we're just about to start transaction
             return swapPosition;
         }
 
@@ -93,7 +109,6 @@ public class BinarbEngine {
             SwapTransaction exitTransaction = exitTransactionOptional.get();
             if (exitTransaction.getStatus().isAccomplished()) {
                 activePositions.remove(databankInstrument);
-                lastSignalTimeMap.remove(databankInstrument);
                 return null;
             } else {
                 return swapPosition;

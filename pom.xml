@@ -17,15 +17,11 @@
         <maven.build.timestamp.format>yyMMdd-HHmm</maven.build.timestamp.format>
         <build.timestamp>${maven.build.timestamp}</build.timestamp>
 
+        <hibernate-validator.version>6.2.0.Final</hibernate-validator.version>
         <apache.commons-lang.version>3.5</apache.commons-lang.version>
-
-        <lombok.version>1.18.16</lombok.version>
         <jackson-dataformat-xml.version>2.11.4</jackson-dataformat-xml.version>
         <web3j.version>5.0.0</web3j.version>
-        <mapstruct.version>1.4.2.Final</mapstruct.version>
-
-        <!-- maven plugins -->
-        <maven-compiler-plugin.version>3.7.0</maven-compiler-plugin.version>
+        <lombok.version>1.18.16</lombok.version>
 
         <!-- test frameworks dependencies -->
         <junit.version>4.12</junit.version>
@@ -66,9 +62,9 @@
         </dependency>
 
         <dependency>
-            <groupId>org.mapstruct</groupId>
-            <artifactId>mapstruct</artifactId>
-            <version>${mapstruct.version}</version>
+            <groupId>org.hibernate.validator</groupId>
+            <artifactId>hibernate-validator</artifactId>
+            <version>${hibernate-validator.version}</version>
         </dependency>
 
         <dependency>

@@ -19,6 +19,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.web.client.RestTemplate;
 
 @DataMongoTest
+@Disabled
 public class CoinSwapServiceIntegrationTest extends OffSpringBootTest {
 
     @Autowired

@@ -3,12 +3,16 @@ package com.aa.binarb.domain;
 
 import java.util.Date;
 
+import javax.validation.constraints.NotNull;
+
+import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.spring.ApplicationContextProvider;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.lang.NonNull;
 
 @Data
 @Builder
@@ -18,18 +22,23 @@ public class SwapPosition {
     @Id
     private String id;
 
-    @CreatedDate
+    @NotNull
     private Date createdDate;
 
+    @NotNull
     private PositionStatus positionStatus;
 
     private String entryTransactionId;
     private String exitTransactionId;
 
+    @NotNull
     private String instrument;
+    @NotNull
     private String tokenFrom;
+    @NotNull
     private String tokenTo;
 
+    @NotNull
     private PriceRecord entryPriceRecord;
     private PriceRecord exitPriceRecord;
 
@@ -46,7 +55,7 @@ public class SwapPosition {
     public void setPositionStatus(PositionStatus positionStatus) {
         this.positionStatus = positionStatus;
         if (statusChangeListener != null){
-            statusChangeListener.accept(this, positionStatus);
+            statusChangeListener.onStatusChange(this, ApplicationContextProvider.get().getBean(SwapPositionRepository.class));
         }
     }
 }

@@ -67,18 +67,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
         position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
         position.setExitPriceRecord(exitPriceRecord);
-        position.setStatusChangeListener(new PositionStatusChangeListener() {
-
-            private static final long serialVersionUID = 119431464570454330L;
-
-            @Override
-            public void accept(SwapPosition swapPosition, PositionStatus positionStatus) {
-                if (positionStatus == PositionStatus.REVERSE_SWAP_PERFORMED) {
-                    swapPosition.setPositionStatus(PositionStatus.FINISHED);
-                    swapPositionRepository.save(swapPosition);
-                }
-            }
-        });
+        position.setStatusChangeListener(new SpreadHuntPositionStatusChangeListener());
         swapPositionRepository.save(position);
 
         SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
@@ -96,5 +85,17 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
         position.setExitTransactionId(exitTransaction.getId());
         swapPositionRepository.save(position);
+    }
+
+    private static class SpreadHuntPositionStatusChangeListener implements PositionStatusChangeListener {
+        private static final long serialVersionUID = 119431464570454330L;
+
+        @Override
+        public void onStatusChange(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
+            if (swapPosition.getPositionStatus() == PositionStatus.REVERSE_SWAP_PERFORMED) {
+                swapPosition.setPositionStatus(PositionStatus.FINISHED);
+                swapPositionRepository.save(swapPosition);
+            }
+        }
     }
 }
