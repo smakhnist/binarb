@@ -7,10 +7,12 @@ import com.aa.binarb.controller.dto.BinarbPositionsResponseDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
+import com.aa.binarb.service.BinarbEngine;
 import com.aa.binarb.service.support.HealthMonitor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,6 +24,7 @@ public class BinarbController {
     private final DtoMapper dtoMapper;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final HealthMonitor healthMonitor;
+    private final BinarbEngine binarbEngine;
 
     @GetMapping("/positions")
     public BinarbPositionsResponseDto getPositions() throws InvocationTargetException, IllegalAccessException {
@@ -34,6 +37,23 @@ public class BinarbController {
     @GetMapping("/health")
     public HealthMonitor getHealth() {
         return healthMonitor;
+    }
+
+    @GetMapping("/engine/status")
+    public String engineStatus() {
+        return binarbEngine.getIsRunning().get() ? "Running" : "Stopped";
+    }
+
+    @PostMapping("/engine/start")
+    public String startEngine() {
+        binarbEngine.start();
+        return "Started";
+    }
+
+    @PostMapping("/engine/stop")
+    public String stopEngine() {
+        binarbEngine.stop();
+        return "Stopped";
     }
 
     @GetMapping("/echo")

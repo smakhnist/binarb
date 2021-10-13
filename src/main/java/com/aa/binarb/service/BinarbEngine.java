@@ -22,6 +22,7 @@ import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -41,6 +42,8 @@ public class BinarbEngine {
     private final HealthMonitor healthMonitor;
 
     private Map<String, String> activePositions;
+
+    @Getter
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     @ReloadableValue("${binarb.delay.between.price.requests}")
