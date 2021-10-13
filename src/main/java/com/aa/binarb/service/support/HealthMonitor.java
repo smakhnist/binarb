@@ -1,5 +1,7 @@
 package com.aa.binarb.service.support;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -18,4 +20,7 @@ public class HealthMonitor {
     private final AtomicInteger currentDexPriceAPISynchronousCallsAmount = new AtomicInteger();
     private final AtomicLong currentDexPriceAPICallTime = new AtomicLong();
     private final AtomicLong maxDexPriceAPICallTime = new AtomicLong();
+
+    // current diffPercent
+    private final Map<String, Double> currentDiffPercent = new HashMap<>();
 }

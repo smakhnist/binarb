@@ -16,6 +16,7 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
+import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +49,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final CoinSwapService coinSwapService;
     protected final DEXPriceService dexPriceService;
+    protected final HealthMonitor healthMonitor;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord) {
@@ -59,6 +61,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         }
 
         double diffPercent = calculateDiffPercent(priceRecord);
+        healthMonitor.getCurrentDiffPercent().put(priceRecord.getInstrument(), diffPercent);
         return diffPercent >= ENTRY_DIFF_PERCENT;
     }
 

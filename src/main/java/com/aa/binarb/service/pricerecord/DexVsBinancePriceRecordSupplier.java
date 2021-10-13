@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-@Conditional(StrategyType.SPREAD_HUNT_OR_BINANCE_EXIT.class)
+@Conditional(StrategyType.SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER.class)
 public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private static final String DATABANK_INSTRUMENT_PREFIX = "BINANCE:";
 

@@ -12,16 +12,18 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
+import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-@ConditionalOnProperty(value = StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.SPREAD_HUNT)
+@Conditional(StrategyType.SPREAD_HUNT_CONDITION.class)
 public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
@@ -34,8 +36,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     private boolean IS_CONSIDER_SPREAD;
 
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                      CoinSwapService coinSwapService, DEXPriceService dexPriceService) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService);
+                                      CoinSwapService coinSwapService, DEXPriceService dexPriceService, HealthMonitor healthMonitor) {
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService, healthMonitor);
     }
 
     @Override

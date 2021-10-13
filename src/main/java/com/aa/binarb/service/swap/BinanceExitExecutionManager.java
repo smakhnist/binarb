@@ -9,15 +9,17 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.aa.binarb.service.support.HealthMonitor;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 
 @Service
-@ConditionalOnProperty(value = StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.BINANCE_EXIT)
+@Conditional(StrategyType.BINANCE_EXIT_CONDITION.class)
 public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager {
+
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                       CoinSwapService coinSwapService, DEXPriceService dexPriceService) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService);
+                                       CoinSwapService coinSwapService, DEXPriceService dexPriceService, HealthMonitor healthMonitor) {
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService, healthMonitor);
     }
 
     @Override
