@@ -4,8 +4,10 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
 import com.aa.binarb.controller.dto.BinarbPositionsResponseDto;
+import com.aa.binarb.controller.dto.ReloadableValueDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
+import com.aa.binarb.spring.property.ReloadablePropertiesService;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.service.BinarbEngine;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -25,6 +27,7 @@ public class BinarbController {
     private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final HealthMonitor healthMonitor;
     private final BinarbEngine binarbEngine;
+    private final ReloadablePropertiesService reloadablePropertiesService;
 
     @GetMapping("/positions")
     public BinarbPositionsResponseDto getPositions() throws InvocationTargetException, IllegalAccessException {
@@ -42,6 +45,11 @@ public class BinarbController {
     @GetMapping("/engine/status")
     public String engineStatus() {
         return binarbEngine.getIsRunning().get() ? "Running" : "Stopped";
+    }
+
+    @GetMapping("/reloadable-values")
+    public List<ReloadableValueDto> getReloadableValues() throws IllegalAccessException {
+        return reloadablePropertiesService.getReloadableProperties();
     }
 
     @PostMapping("/engine/start")

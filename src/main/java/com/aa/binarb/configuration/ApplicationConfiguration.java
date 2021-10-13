@@ -28,9 +28,9 @@ public class ApplicationConfiguration {
     @Bean // fast impl of asynchronous RestTemplate
     public RestTemplate restTemplate() {
         RequestConfig requestConfig = RequestConfig.custom()
-                .setConnectTimeout(5)
-                .setConnectionRequestTimeout(5)
-                .setSocketTimeout(5)
+                .setConnectTimeout(5000)
+                .setConnectionRequestTimeout(5000)
+                .setSocketTimeout(5000)
                 .build();
 
         PoolingHttpClientConnectionManager poolingConnectionManager = new PoolingHttpClientConnectionManager();

@@ -13,4 +13,8 @@ public enum TransactionStatus {
     public boolean isAccomplished(){
         return Arrays.asList(FINISHED, ERROR, INTERNAL_ERROR).contains(this);
     }
+
+    public boolean isError() {
+        return Arrays.asList(ERROR, INTERNAL_ERROR).contains(this);
+    }
 }
