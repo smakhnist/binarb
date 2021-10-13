@@ -63,7 +63,7 @@ public class DEXPriceServiceImpl implements DEXPriceService {
             long diffMs = System.currentTimeMillis() - lastTimeApiRequest;
             permitCall = diffMs > 1000L / MAX_REQUESTS_PER_SECOND;
             if (!permitCall && !cache.containsKey(tokenId)) {
-                log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", diffMs, tokenId);
+                log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", tokenId, diffMs);
                 permitCall = true;
             }
             if (permitCall) {
