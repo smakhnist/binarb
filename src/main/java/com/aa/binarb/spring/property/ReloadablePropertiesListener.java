@@ -27,31 +27,21 @@ import org.springframework.util.CollectionUtils;
 public class ReloadablePropertiesListener implements ApplicationContextAware {
     private static final int RELOAD_DELAY = 10000;
 
-    @AllArgsConstructor
-    @Getter
-    public static class ReloadableValueInfo {
-        private final Field field;
-        private final String propertyKeyName;
-        private final boolean needCast;
-    }
-
     private final PropertyRepository propertyRepository;
 
     private final Environment environment;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Getter
-    private Map<Object, List<ReloadableValueInfo>> beanToReloadableValuesMap;
+    private final ReloadablePropertiesHolder reloadablePropertiesHolder;
 
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
-        beanToReloadableValuesMap = new HashMap<>();
         for (String beanName : applicationContext.getBeanDefinitionNames()) {
             Object bean = applicationContext.getBean(beanName);
             List<ReloadableValueInfo> reloadableValueInfos = getReloadableValuesForBean(bean);
             if (!CollectionUtils.isEmpty(reloadableValueInfos)) {
-                beanToReloadableValuesMap.put(bean, reloadableValueInfos);
+                reloadablePropertiesHolder.beanToReloadableValuesMap.put(bean, reloadableValueInfos);
                 reloadProperties(bean, reloadableValueInfos);
             }
         }
@@ -94,13 +84,13 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
 
     @Scheduled(fixedDelay = RELOAD_DELAY, initialDelay = RELOAD_DELAY)
     private void scheduled() {
-        beanToReloadableValuesMap.forEach(this::reloadProperties);
+        reloadablePropertiesHolder.beanToReloadableValuesMap.forEach(this::reloadProperties);
     }
 
     private void reloadProperties(Object bean, List<ReloadableValueInfo> reloadableValueInfos) {
         for (ReloadableValueInfo reloadableValueInfo : reloadableValueInfos) {
-            Field field = reloadableValueInfo.field;
-            String reloadablePropertyKey = reloadableValueInfo.propertyKeyName;
+            Field field = reloadableValueInfo.getField();
+            String reloadablePropertyKey = reloadableValueInfo.getPropertyKeyName();
             Optional<Property> propertyOptional = propertyRepository.findOneByKey(reloadablePropertyKey);
             if (propertyOptional.isPresent()) {
                 Object repositoryValue = propertyOptional.get().getValue();
@@ -114,7 +104,7 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
                 }
             } else {
                 Object springValue;
-                if (!reloadableValueInfo.needCast){
+                if (!reloadableValueInfo.isNeedCast()){
                     springValue = environment.getProperty(reloadablePropertyKey, field.getType());
                 } else {
                     springValue = environment.getProperty(reloadablePropertyKey, String.class);
@@ -146,12 +136,12 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
     }
 
     private Object castValue(Object value, ReloadableValueInfo reloadableValueInfo, Class<?> beanClass) {
-        Class<?> declaringClass = reloadableValueInfo.field.getType();
+        Class<?> declaringClass = reloadableValueInfo.getField().getType();
         try {
             return objectMapper.readValue((String) value, declaringClass);
         } catch (Exception e) {
             throw new ClassCastException(
-                    String.format("Unable to cast property %s.%s to class %s from value %s", beanClass.getName(), reloadableValueInfo.field.getName(),
+                    String.format("Unable to cast property %s.%s to class %s from value %s", beanClass.getName(), reloadableValueInfo.getField().getName(),
                             declaringClass.getName(), value) + ". Error: " + e.getMessage());
         }
     }

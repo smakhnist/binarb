@@ -3,6 +3,7 @@ package com.aa.binarb.domain;
 
 import java.util.Date;
 
+
 import javax.validation.constraints.NotNull;
 
 import com.aa.binarb.repository.SwapPositionRepository;
@@ -12,7 +13,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
-import org.springframework.lang.NonNull;
 
 @Data
 @Builder
