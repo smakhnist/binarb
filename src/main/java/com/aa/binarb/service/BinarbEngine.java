@@ -21,7 +21,6 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
-import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -133,24 +132,24 @@ public class BinarbEngine {
                 // Entry failed. It may have fail entry at need price or something else. Removing a position from active
                 activePositions.remove(databankInstrument);
                 return null;
-            }else {
-                return swapPosition;
-            }
-        }
-
-        Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
-        if (exitTransactionOptional.isPresent()) {
-            SwapTransaction exitTransaction = exitTransactionOptional.get();
-            if (exitTransaction.getStatus().isAccomplished()) {
-                activePositions.remove(databankInstrument);
-                return null;
             } else {
                 return swapPosition;
             }
-        } else { // unlikely it's possible scenario, but let's log
-            log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), databankInstrument);
-            activePositions.remove(databankInstrument);
-            return null;
+        } else {
+            Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
+            if (exitTransactionOptional.isPresent()) {
+                SwapTransaction exitTransaction = exitTransactionOptional.get();
+                if (exitTransaction.getStatus().isAccomplished()) {
+                    activePositions.remove(databankInstrument);
+                    return null;
+                } else {
+                    return swapPosition;
+                }
+            } else { // unlikely it's possible scenario, but let's log
+                log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), databankInstrument);
+                activePositions.remove(databankInstrument);
+                return null;
+            }
         }
     }
 }
