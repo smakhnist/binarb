@@ -1,6 +1,7 @@
 package com.aa.binarb.service;
 
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,11 +47,9 @@ public class BinarbEngine {
     @Getter
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
-    @ReloadableValue("${binarb.delay.between.price.requests}")
-    private int DELAY_BETWEEN_REQUESTS; // todo probably we don't need it!
-
     @PostConstruct
     private void init() {
+        activePositions = new HashMap<>();
         List<Instrument> instruments = instrumentRepository.findAll();
         Set<String> supportedSymbols = instruments.stream().map(Instrument::getDatabankInstrument).collect(Collectors.toSet());
 
@@ -88,7 +87,6 @@ public class BinarbEngine {
         for (Instrument instrument : instruments) {
             try {
                 processInstrument(instrument);
-                // Thread.sleep(DELAY_BETWEEN_REQUESTS); // todo probably we don't need it!
             } catch (Exception e) {
                 log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
             }
@@ -129,8 +127,15 @@ public class BinarbEngine {
         }
         SwapPosition swapPosition = swapPositionRepository.getById(positionId);
 
-        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) { // if it's empty we're just about to start transaction
-            return swapPosition;
+        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) {
+            Optional<SwapTransaction> entryTransaction = transactionRepository.findById(swapPosition.getEntryTransactionId());
+            if (entryTransaction.isPresent() && entryTransaction.get().getStatus().isError()) {
+                // Entry failed. It may have fail entry at need price or something else. Removing a position from active
+                activePositions.remove(databankInstrument);
+                return null;
+            }else {
+                return swapPosition;
+            }
         }
 
         Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());

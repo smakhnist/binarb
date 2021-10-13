@@ -38,7 +38,7 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     private final Object LOCK_OBJECT = new Object();
     private final Object STATS_LOCK_OBJECT = new Object();
 
-    private long lastTimeApiRequest = Long.MAX_VALUE;
+    private long lastTimeApiRequest = Long.MIN_VALUE;
 
     @PostConstruct
     private void init() {
@@ -60,7 +60,7 @@ public class DEXPriceServiceImpl implements DEXPriceService {
         final Date requestTime = new Date();
         boolean permitCall;
         synchronized (LOCK_OBJECT) {
-            long diffMs = lastTimeApiRequest - System.currentTimeMillis();
+            long diffMs = System.currentTimeMillis() - lastTimeApiRequest;
             permitCall = diffMs > 1000L / MAX_REQUESTS_PER_SECOND;
             if (!permitCall && !cache.containsKey(tokenId)) {
                 log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", diffMs, tokenId);
