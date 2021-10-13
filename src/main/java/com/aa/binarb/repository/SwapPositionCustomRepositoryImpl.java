@@ -1,10 +1,8 @@
 package com.aa.binarb.repository;
 
-import java.util.Arrays;
 import java.util.List;
 
 import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.domain.transaction.TransactionStatus;
 import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.springframework.data.domain.Sort;
@@ -16,9 +14,8 @@ import org.springframework.data.mongodb.core.aggregation.LookupOperation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Repository;
 
-import static com.aa.binarb.domain.transaction.TransactionStatus.ERROR;
+import static com.aa.binarb.domain.transaction.TransactionStatus.ERROR_STATUSES;
 import static com.aa.binarb.domain.transaction.TransactionStatus.FINISHED;
-import static com.aa.binarb.domain.transaction.TransactionStatus.INTERNAL_ERROR;
 
 
 @RequiredArgsConstructor
@@ -31,9 +28,14 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         Aggregation aggregation = Aggregation.newAggregation(
                 addFieldsOperation(),
                 buildLookup(),
-                Aggregation.match(new Criteria().orOperator(Criteria.where("exitTransactionId").exists(false),
-                                Criteria.where("exitTransaction.status").ne(FINISHED)).
-                        andOperator(Criteria.where("entryTransaction.status").nin(Arrays.asList(ERROR, INTERNAL_ERROR)))),
+                Aggregation.match(new Criteria()
+                        .orOperator(
+                                Criteria.where("exitTransactionId").exists(false),
+                                Criteria.where("exitTransaction.status").ne(FINISHED)
+                        ).andOperator(
+                                Criteria.where("entryTransaction.status").nin(ERROR_STATUSES)
+                        )
+                ),
                 Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
         );
         AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
@@ -45,8 +47,11 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         Aggregation aggregation = Aggregation.newAggregation(
                 addFieldsOperation(),
                 buildLookup(),
-                Aggregation.match(new Criteria().orOperator(Criteria.where("exitTransaction.status").is(FINISHED),
-                        Criteria.where("entryTransaction.status").in(Arrays.asList(ERROR, INTERNAL_ERROR)))),
+                Aggregation.match(new Criteria().orOperator(
+                        Criteria.where("exitTransaction.status").is(FINISHED),
+                        Criteria.where("entryTransaction.status").in(ERROR_STATUSES)
+                        )
+                ),
                 Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
         );
         AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
