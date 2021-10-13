@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
@@ -24,7 +25,6 @@ import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -41,6 +41,7 @@ public class BinarbEngine {
     private final HealthMonitor healthMonitor;
 
     private Map<String, String> activePositions;
+    private final AtomicBoolean isRunning = new AtomicBoolean();
 
     @ReloadableValue("${binarb.delay.between.price.requests}")
     private int DELAY_BETWEEN_REQUESTS; // todo probably we don't need it!
@@ -54,14 +55,30 @@ public class BinarbEngine {
 
         for (SwapPosition swapPosition : activePositionsList) {
             if (supportedSymbols.contains(swapPosition.getInstrument())) {
+                log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
                 activePositions.put(swapPosition.getInstrument(), swapPosition.getId());
             }
         }
     }
 
-    @Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
-    void process() {
-        log.info("Getting prices started");
+    //@Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
+    public void start() {
+        if (isRunning.getAndSet(true)){
+            throw new UnsupportedOperationException("Engine is already running");
+        }
+        new Thread(() -> {
+            while (isRunning.get()) {
+                iterate();
+            }
+        }).start();
+    }
+
+    public void stop(){
+        isRunning.set(false);
+    }
+
+    private void iterate() {
+        log.info("Iteration started");
 
         StopWatch2 stopWatch = new StopWatch2();
         List<Instrument> instruments = instrumentRepository.findAll(); // todo nice to cache it
@@ -78,7 +95,7 @@ public class BinarbEngine {
         healthMonitor.getCurrentEngineIterationTime().set(iterationMillis);
         healthMonitor.getMaxEngineIterationTime().getAndAccumulate(iterationMillis, Math::max);
 
-        log.info("Getting prices finished in {}", iterationMillis);
+        log.info("Iteration finished in {}", iterationMillis);
     }
 
     private void processInstrument(Instrument instrument) {
