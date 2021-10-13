@@ -10,6 +10,7 @@ import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.NetUtil;
+import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -75,7 +76,11 @@ public class DEXPriceServiceImpl implements DEXPriceService {
             try {
                 int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
                 healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().accumulateAndGet(currentSynchronousCallsAmount, Math::max);
+
+                StopWatch2 stopWatch = new StopWatch2();
                 response = restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, DexPriceResponse.class);
+                healthMonitor.getCurrentDexPriceAPICallTime().set(stopWatch.stop());
+                healthMonitor.getMaxDexPriceAPICallTime().accumulateAndGet(stopWatch.stop(), Math::max);
             } finally {
                 healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().decrementAndGet();
             }

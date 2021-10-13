@@ -20,7 +20,7 @@ import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.property.ReloadableValue;
-import com.aa.binarb.util.StopwatchUtil;
+import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -63,17 +63,18 @@ public class BinarbEngine {
     void process() {
         log.info("Getting prices started");
 
-        long iterationMillis = StopwatchUtil.stopwatch(() -> {
-            List<Instrument> instruments = instrumentRepository.findAll(); // todo nice to cache it
-            for (Instrument instrument : instruments) {
-                try {
-                    processInstrument(instrument);
-                    // Thread.sleep(DELAY_BETWEEN_REQUESTS); // todo probably we don't need it!
-                } catch (Exception e) {
-                    log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
-                }
+        StopWatch2 stopWatch = new StopWatch2();
+        List<Instrument> instruments = instrumentRepository.findAll(); // todo nice to cache it
+        for (Instrument instrument : instruments) {
+            try {
+                processInstrument(instrument);
+                // Thread.sleep(DELAY_BETWEEN_REQUESTS); // todo probably we don't need it!
+            } catch (Exception e) {
+                log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
             }
-        });
+        }
+
+        long iterationMillis = stopWatch.stop();
         healthMonitor.getCurrentEngineIterationTime().set(iterationMillis);
         healthMonitor.getMaxEngineIterationTime().getAndAccumulate(iterationMillis, Math::max);
 

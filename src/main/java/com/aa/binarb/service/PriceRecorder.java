@@ -2,6 +2,8 @@ package com.aa.binarb.service;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 import com.aa.binarb.domain.PriceRecord;
 import lombok.RequiredArgsConstructor;
@@ -14,10 +16,12 @@ public class PriceRecorder {
     private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
     private final MongoTemplate mongoTemplate;
     private final Map<String, PriceRecord> lastPrices = new HashMap<>();
+    private final Executor executor = Executors.newSingleThreadExecutor();
 
     public void save(String instrument, PriceRecord priceRecord) {
         lastPrices.put(instrument, priceRecord);
-        mongoTemplate.save(priceRecord, collectionName(instrument));
+        // saving price record asynchronously
+        executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrument)));
     }
 
     public PriceRecord getLatest(String instrument) {
