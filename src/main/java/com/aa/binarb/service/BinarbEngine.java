@@ -17,8 +17,10 @@ import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
+import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.binarb.util.StopwatchUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -36,11 +38,12 @@ public class BinarbEngine {
     private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
+    private final HealthMonitor healthMonitor;
 
     private Map<String, String> activePositions;
 
     @ReloadableValue("${binarb.delay.between.price.requests}")
-    private int DELAY_BETWEEN_REQUESTS;
+    private int DELAY_BETWEEN_REQUESTS; // todo probably we don't need it!
 
     @PostConstruct
     private void init() {
@@ -60,16 +63,21 @@ public class BinarbEngine {
     void process() {
         log.info("Getting prices started");
 
-        List<Instrument> instruments = instrumentRepository.findAll(); // todo nice to cache it
-        for (Instrument instrument : instruments) {
-            try {
-                processInstrument(instrument);
-                Thread.sleep(DELAY_BETWEEN_REQUESTS);
-            } catch (Exception e) {
-                log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
+        long iterationMillis = StopwatchUtil.stopwatch(() -> {
+            List<Instrument> instruments = instrumentRepository.findAll(); // todo nice to cache it
+            for (Instrument instrument : instruments) {
+                try {
+                    processInstrument(instrument);
+                    // Thread.sleep(DELAY_BETWEEN_REQUESTS); // todo probably we don't need it!
+                } catch (Exception e) {
+                    log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
+                }
             }
-        }
-        log.info("Getting prices ended");
+        });
+        healthMonitor.getCurrentEngineIterationTime().set(iterationMillis);
+        healthMonitor.getMaxEngineIterationTime().getAndAccumulate(iterationMillis, Math::max);
+
+        log.info("Getting prices finished in {}", iterationMillis);
     }
 
     private void processInstrument(Instrument instrument) {

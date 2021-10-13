@@ -7,6 +7,7 @@ import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
+import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.NetUtil;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import static com.aa.binarb.util.CollectionUtil.mapOf;
 @Slf4j
 public class DEXPriceServiceImpl implements DEXPriceService {
     private final RestCallerService restCallerService;
+    private final HealthMonitor healthMonitor;
 
     @Value("${dex.service.endpoint}")
     private String SERVICE_ENDPOINT;
@@ -33,6 +35,7 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     private int MAX_REQUESTS_PER_SECOND;
 
     private final Object LOCK_OBJECT = new Object();
+    private final Object STATS_LOCK_OBJECT = new Object();
 
     private long lastTimeApiRequest = Long.MAX_VALUE;
 
@@ -68,9 +71,14 @@ public class DEXPriceServiceImpl implements DEXPriceService {
         }
         DexPriceResponse response;
         if (permitCall) {
-            Map<String, Object> params = mapOf("token_id", tokenId,
-                    "currency", currency);
-            response = restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, DexPriceResponse.class);
+            final Map<String, Object> params = mapOf("token_id", tokenId, "currency", currency);
+            try {
+                int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
+                healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().accumulateAndGet(currentSynchronousCallsAmount, Math::max);
+                response = restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, DexPriceResponse.class);
+            } finally {
+                healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().decrementAndGet();
+            }
             response.setApiResponseTime(new Date());
             response.setCache(false);
             cache.put(tokenId, response);

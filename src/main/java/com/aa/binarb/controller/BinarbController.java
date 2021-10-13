@@ -7,6 +7,7 @@ import com.aa.binarb.controller.dto.BinarbPositionsResponseDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
+import com.aa.binarb.service.support.HealthMonitor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class BinarbController {
     private final DtoMapper dtoMapper;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
+    private final HealthMonitor healthMonitor;
 
     @GetMapping("/positions")
     public BinarbPositionsResponseDto getPositions() throws InvocationTargetException, IllegalAccessException {
@@ -27,6 +29,11 @@ public class BinarbController {
         List<SwapPositionDto> closedPositions = dtoMapper.toDtoList(swapPositionCustomRepository.getClosedPositions());
 
         return new BinarbPositionsResponseDto(activePositions, closedPositions);
+    }
+
+    @GetMapping("/health")
+    public HealthMonitor getHealth() {
+        return healthMonitor;
     }
 
     @GetMapping("/echo")

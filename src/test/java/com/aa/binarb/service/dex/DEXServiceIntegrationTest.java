@@ -6,6 +6,7 @@ import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
+import com.aa.binarb.service.support.HealthMonitor;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,11 +51,16 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
     @TestConfiguration
     static class StaticTestConfiguration {
         @Bean
-        public DEXPriceServiceImpl dexPriceService() {return new DEXPriceServiceImpl(restCallerService());}
+        public DEXPriceServiceImpl dexPriceService() {return new DEXPriceServiceImpl(restCallerService(), healthMonitor());}
 
         @Bean
-        public DEXServiceImpl pancakeService() {
+        public DEXServiceImpl dexService() {
             return new DEXServiceImpl(restCallerService());
+        }
+
+        @Bean
+        public HealthMonitor healthMonitor() {
+            return new HealthMonitor();
         }
 
         @Bean
