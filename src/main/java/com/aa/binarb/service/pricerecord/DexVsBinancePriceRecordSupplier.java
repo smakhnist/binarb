@@ -1,6 +1,7 @@
 package com.aa.binarb.service.pricerecord;
 
 import java.util.Date;
+import java.util.Map;
 import java.util.Optional;
 
 import com.aa.binarb.domain.Instrument;
@@ -29,6 +30,9 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     @ReloadableValue("${binarb.price.read.bid.minutes}")
     private int READ_BID_MINUTES;
 
+    @ReloadableValue("#{${binarb.price.amounts}}")
+    protected Map<String, Number> AMOUNTS;
+
     private final DEXPriceService dexPriceService;
     private final DatabankService databankService;
 
@@ -36,14 +40,17 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         String pair = instrument.getDatabankInstrument();
         DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + pair);
 
-        double primaryDexAskPrice = getPrimaryDexPrice(instrument, true);
+        String priceCurrency = instrument.getDatabankInstrument().endsWith("BNB") ? "BNB" : "BUSD";
+        double amount = getCurrencyAmount(priceCurrency);
+
+        double primaryDexAskPrice = getPrimaryDexPrice(instrument, true, priceCurrency, amount);
 
         Double primaryDexBidPrice = null;
         if (!ASKS_ONLY) {
-            primaryDexBidPrice = getPrimaryDexPrice(instrument, false);
+            primaryDexBidPrice = getPrimaryDexPrice(instrument, false, priceCurrency, amount);
         } else {
             if ((System.currentTimeMillis() - Optional.ofNullable(lastSignalTime).orElse(0L)) / 1000 / 60 < READ_BID_MINUTES) {
-                primaryDexBidPrice = getPrimaryDexPrice(instrument, false);
+                primaryDexBidPrice = getPrimaryDexPrice(instrument, false, priceCurrency, amount);
             }
         }
 
@@ -51,21 +58,24 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .instrument(pair)
                 .benchmarkAsk(databankQuote.getAsk())
                 .benchmarkBid(databankQuote.getBid())
+                .benchmarkAskSize(databankQuote.getAskSize())
+                .benckmarkBidSize(databankQuote.getBidSize())
                 .primaryDexAsk(primaryDexAskPrice)
                 .primaryDexBid(primaryDexBidPrice)
+                .primarydexAskSize(amount)
+                .primaryDexBidSize(primaryDexBidPrice != null ? amount : null)
                 .primaryDexTime(new Date())
                 .benchmarkTime(databankQuote.getTime())
                 .build();
     }
 
-    private double getPrimaryDexPrice(Instrument instrument, boolean isAskPrice) {
+    private double getPrimaryDexPrice(Instrument instrument, boolean isAskPrice, String priceCurrency, double amount) {
         String primaryDexTokenId = instrument.getPrimaryDexTokenId();
-        String priceCurrency = instrument.getDatabankInstrument().endsWith("BNB") ? "BNB" : "BUSD";
         DexPriceResponse dexPriceResponse;
         if (isAskPrice) {
-            dexPriceResponse = dexPriceService.askPrice(primaryDexTokenId, priceCurrency);
+            dexPriceResponse = dexPriceService.askPrice(primaryDexTokenId, priceCurrency, amount);
         } else {
-            dexPriceResponse = dexPriceService.bidPrice(primaryDexTokenId, priceCurrency);
+            dexPriceResponse = dexPriceService.bidPrice(primaryDexTokenId, priceCurrency, amount);
         }
 
         if (!dexPriceResponse.getError().equals("0")) {
@@ -74,5 +84,13 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         }
 
         return dexPriceResponse.getPrice();
+    }
+
+    private double getCurrencyAmount(String currency) {
+        Number amount = AMOUNTS.get(currency);
+        if (amount == null) {
+            throw new RuntimeException(String.format("Unable to get amount for %s", currency));
+        }
+        return amount.doubleValue();
     }
 }

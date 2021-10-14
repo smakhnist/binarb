@@ -30,6 +30,7 @@ import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -45,15 +46,24 @@ public class BinarbEngine {
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
 
-    @ReloadableValue("binarb.engine.thread.pool.size")
+    @ReloadableValue("${binarb.engine.thread.pool.size}")
     private Integer THREAD_POOL_SIZE;
 
+    @ReloadableValue("${binarb.engine.illiquid.diff}")
+    private Integer ILLIQUID_DIFF;
+
+    @Value("${binarb.engine.illiquid.stop.minutes}")
+    private Integer ILLIQUID_STOP_MINUTES;
+
     private Map<String, String> activePositions;
+    private Map<String, Long> illiquidInsruments;
+    private List<Instrument> instruments;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     @PostConstruct
     private void init() {
         activePositions = new HashMap<>();
+        illiquidInsruments = new HashMap<>();
         List<Instrument> instruments = instrumentRepository.findAll();
         Set<String> supportedSymbols = instruments.stream().map(Instrument::getDatabankInstrument).collect(Collectors.toSet());
 
@@ -68,6 +78,7 @@ public class BinarbEngine {
     }
 
     public void start() {
+        instruments = instrumentRepository.findAll();
         if (isRunning.getAndSet(true)){
             throw new UnsupportedOperationException("Engine is already running");
         }
@@ -88,7 +99,6 @@ public class BinarbEngine {
 
     private void iterate() {
         log.info("Iteration started");
-        List<Instrument> instruments = instrumentRepository.findAll(); // todo nice to cache it
         StopWatch2 stopWatch = new StopWatch2();
 
         Executor threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
@@ -117,27 +127,50 @@ public class BinarbEngine {
         healthMonitor.getCurrentEngineIterationTime().set(iterationMillis);
         healthMonitor.getMaxEngineIterationTime().getAndAccumulate(iterationMillis, Math::max);
 
+        checkIlliquidInstruments();
+
         log.info("Iteration finished in {}", iterationMillis);
     }
 
     private void processInstrument(Instrument instrument) {
         SwapPosition activeSwapPosition = getActivePosition(instrument);
-        long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
-        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
+        if (!illiquidInsruments.containsKey(instrument.getDatabankInstrument()) || activeSwapPosition != null) {
+            long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
+            PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
 
-        if (activeSwapPosition != null) {
-            if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
-                log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
-                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
+            if (activeSwapPosition != null) {
+                if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
+                    log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
+                    binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
+                }
+            } else {
+                if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
+                    log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
+                    SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
+                    activePositions.put(instrument.getDatabankInstrument(), newPosition.getId());
+                }
             }
-        } else {
-            if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
-                log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
-                SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
-                activePositions.put(instrument.getDatabankInstrument(), newPosition.getId());
+            priceRecorder.save(instrument.getDatabankInstrument(), priceRecord);
+        }
+    }
+
+    private void checkIlliquidInstruments() {
+        for (Map.Entry<String, Long> entry : illiquidInsruments.entrySet()) {
+            if ((System.currentTimeMillis() - entry.getValue()) / 60 / 1000 >= ILLIQUID_STOP_MINUTES) {
+                illiquidInsruments.remove(entry.getKey());
             }
         }
-        priceRecorder.save(instrument.getDatabankInstrument(), priceRecord);
+        for (Instrument instrument : instruments) {
+            String databankInstrument = instrument.getDatabankInstrument();
+            if (!illiquidInsruments.containsKey(databankInstrument)) {
+                double diff = healthMonitor.getCurrentDiffPercent().getOrDefault(databankInstrument, Double.POSITIVE_INFINITY);
+                if (diff < ILLIQUID_DIFF) {
+                    log.info("Instrument {} put to illiquid. Current diff {}", databankInstrument, diff);
+                    illiquidInsruments.put(databankInstrument, System.currentTimeMillis());
+                }
+            }
+        }
+
     }
 
     private SwapPosition getActivePosition(Instrument instrument) {

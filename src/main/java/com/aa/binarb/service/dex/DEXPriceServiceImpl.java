@@ -48,15 +48,15 @@ public class DEXPriceServiceImpl implements DEXPriceService {
 
     private final Map<String, DexPriceResponse> cache = new ConcurrentHashMap<>();
 
-    public DexPriceResponse bidPrice(String tokenId, String currency) {
-        return getPrice(tokenId, currency, BID_SERVICE_ENDPOINT);
+    public DexPriceResponse bidPrice(String tokenId, String currency, double amount) {
+        return getPrice(tokenId, currency, amount, BID_SERVICE_ENDPOINT);
     }
 
-    public DexPriceResponse askPrice(String tokenId, String currency) {
-        return getPrice(tokenId, currency, ASK_SERVICE_ENDPOINT);
+    public DexPriceResponse askPrice(String tokenId, String currency, double amount) {
+        return getPrice(tokenId, currency, amount, ASK_SERVICE_ENDPOINT);
     }
 
-    private DexPriceResponse getPrice(String tokenId, String currency, String url) {
+    private DexPriceResponse getPrice(String tokenId, String currency, double amount, String url) {
         final Date requestTime = new Date();
         boolean permitCall;
         synchronized (LOCK_OBJECT) {
@@ -72,7 +72,7 @@ public class DEXPriceServiceImpl implements DEXPriceService {
         }
         DexPriceResponse response;
         if (permitCall) {
-            final Map<String, Object> params = mapOf("token_id", tokenId, "currency", currency);
+            final Map<String, Object> params = mapOf("token_id", tokenId, "currency", currency, "amount", String.valueOf(amount));
             try {
                 int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
                 healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().accumulateAndGet(currentSynchronousCallsAmount, Math::max);
