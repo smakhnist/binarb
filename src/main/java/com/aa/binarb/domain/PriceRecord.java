@@ -13,14 +13,16 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PriceRecord {
     private String instrument;
+
     private Date primaryDexTime;
     private Double primaryDexBid;
     private double primaryDexAsk;
     private Double primaryDexBidSize;
-    private double primarydexAskSize;
-    private double benchmarkBid;
-    private double benchmarkAsk;
-    private double benckmarkBidSize;
-    private double benchmarkAskSize;
+    private double primaryDexAskSize;
+
     private Date benchmarkTime;
+    private double benchmarkBid;
+    private Double benchmarkAsk;
+    private double benchmarkBidSize;
+    private Double benchmarkAskSize;
 }
