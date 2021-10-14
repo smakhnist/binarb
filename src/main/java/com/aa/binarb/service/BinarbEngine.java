@@ -52,18 +52,18 @@ public class BinarbEngine {
     @ReloadableValue("${binarb.engine.illiquid.diff}")
     private Integer ILLIQUID_DIFF;
 
-    @Value("${binarb.engine.illiquid.stop.minutes}")
+    @ReloadableValue("${binarb.engine.illiquid.stop.minutes}")
     private Integer ILLIQUID_STOP_MINUTES;
 
     private Map<String, String> activePositions;
-    private Map<String, Long> illiquidInsruments;
+    private Map<String, Long> illiquidInstruments;
     private List<Instrument> instruments;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     @PostConstruct
     private void init() {
         activePositions = new HashMap<>();
-        illiquidInsruments = new HashMap<>();
+        illiquidInstruments = new HashMap<>();
         List<Instrument> instruments = instrumentRepository.findAll();
         Set<String> supportedSymbols = instruments.stream().map(Instrument::getDatabankInstrument).collect(Collectors.toSet());
 
@@ -104,15 +104,18 @@ public class BinarbEngine {
         Executor threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
         CountDownLatch latch = new CountDownLatch(instruments.size());
         for (Instrument instrument : instruments) {
-            threadPoolExecutor.execute(() -> {
-                try {
-                    processInstrument(instrument);
-                } catch (Exception e) {
-                    log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
-                } finally {
-                    latch.countDown();
-                }
-            });
+            SwapPosition activeSwapPosition = getActivePosition(instrument);
+            if (!illiquidInstruments.containsKey(instrument.getDatabankInstrument()) || activeSwapPosition != null) {
+                threadPoolExecutor.execute(() -> {
+                    try {
+                        processInstrument(instrument, activeSwapPosition);
+                    } catch (Exception e) {
+                        log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
+                    } finally {
+                        latch.countDown();
+                    }
+                });
+            }
         }
 
         try {
@@ -132,41 +135,35 @@ public class BinarbEngine {
         log.info("Iteration finished in {}", iterationMillis);
     }
 
-    private void processInstrument(Instrument instrument) {
-        SwapPosition activeSwapPosition = getActivePosition(instrument);
-        if (!illiquidInsruments.containsKey(instrument.getDatabankInstrument()) || activeSwapPosition != null) {
-            long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
-            PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
+    private void processInstrument(Instrument instrument, SwapPosition activeSwapPosition) {
+        long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
+        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
 
-            if (activeSwapPosition != null) {
-                if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
-                    log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
-                    binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
-                }
-            } else {
-                if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
-                    log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
-                    SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
-                    activePositions.put(instrument.getDatabankInstrument(), newPosition.getId());
-                }
+        if (activeSwapPosition != null) {
+            if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
+                log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
+                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
             }
-            priceRecorder.save(instrument.getDatabankInstrument(), priceRecord);
+        } else {
+            if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
+                log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
+                SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
+                activePositions.put(instrument.getDatabankInstrument(), newPosition.getId());
+            }
         }
+        priceRecorder.save(instrument.getDatabankInstrument(), priceRecord);
     }
 
     private void checkIlliquidInstruments() {
-        for (Map.Entry<String, Long> entry : illiquidInsruments.entrySet()) {
-            if ((System.currentTimeMillis() - entry.getValue()) / 60 / 1000 >= ILLIQUID_STOP_MINUTES) {
-                illiquidInsruments.remove(entry.getKey());
-            }
-        }
+        illiquidInstruments.entrySet().removeIf(entry -> (System.currentTimeMillis() - entry.getValue()) / 60 / 1000 >= ILLIQUID_STOP_MINUTES);
+
         for (Instrument instrument : instruments) {
             String databankInstrument = instrument.getDatabankInstrument();
-            if (!illiquidInsruments.containsKey(databankInstrument)) {
+            if (!illiquidInstruments.containsKey(databankInstrument)) {
                 double diff = healthMonitor.getCurrentDiffPercent().getOrDefault(databankInstrument, Double.POSITIVE_INFINITY);
                 if (diff < ILLIQUID_DIFF) {
                     log.info("Instrument {} put to illiquid. Current diff {}", databankInstrument, diff);
-                    illiquidInsruments.put(databankInstrument, System.currentTimeMillis());
+                    illiquidInstruments.put(databankInstrument, System.currentTimeMillis());
                 }
             }
         }
