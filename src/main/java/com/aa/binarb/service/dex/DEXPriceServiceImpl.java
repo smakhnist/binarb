@@ -36,7 +36,6 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     private int MAX_REQUESTS_PER_SECOND;
 
     private final Object LOCK_OBJECT = new Object();
-    private final Object STATS_LOCK_OBJECT = new Object();
 
     private long lastTimeApiRequest = Long.MIN_VALUE;
 
@@ -86,7 +85,14 @@ public class DEXPriceServiceImpl implements DEXPriceService {
                 healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().decrementAndGet();
             }
 
-            response.setApiResponseTime(new Date());
+            Date apiResponseTime = new Date();
+            // store statistics of price refresh frequency
+            Date prevApiResponseTime = cache.get(cacheId) != null ? cache.get(cacheId).getApiResponseTime() : apiResponseTime;
+            long priceRefreshMillis = apiResponseTime.getTime() - prevApiResponseTime.getTime();
+            healthMonitor.getMaxPriceRefreshMillis().accumulateAndGet(priceRefreshMillis, Math::max);
+            healthMonitor.getCurrentPriceRefreshMillis().set(priceRefreshMillis);
+
+            response.setApiResponseTime(apiResponseTime);
             response.setCache(false);
             cache.put(cacheId, response);
         } else {
