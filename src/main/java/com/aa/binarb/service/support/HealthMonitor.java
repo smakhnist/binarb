@@ -23,4 +23,7 @@ public class HealthMonitor {
 
     // current diffPercent
     private final Map<String, Double> currentDiffPercent = new HashMap<>();
+
+    // illiquid map with a date has been defined as illiquid
+    private final Map<String, Long> illiquidInstruments = new HashMap<>();
 }

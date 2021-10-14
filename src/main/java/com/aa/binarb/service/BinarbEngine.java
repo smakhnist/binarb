@@ -56,14 +56,12 @@ public class BinarbEngine {
     private Integer ILLIQUID_STOP_MINUTES;
 
     private Map<String, String> activePositions;
-    private Map<String, Long> illiquidInstruments;
     private List<Instrument> instruments;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     @PostConstruct
     private void init() {
         activePositions = new HashMap<>();
-        illiquidInstruments = new HashMap<>();
         List<Instrument> instruments = instrumentRepository.findAll();
         Set<String> supportedSymbols = instruments.stream().map(Instrument::getDatabankInstrument).collect(Collectors.toSet());
 
@@ -105,7 +103,7 @@ public class BinarbEngine {
         CountDownLatch latch = new CountDownLatch(instruments.size());
         for (Instrument instrument : instruments) {
             SwapPosition activeSwapPosition = getActivePosition(instrument);
-            if (!illiquidInstruments.containsKey(instrument.getDatabankInstrument()) || activeSwapPosition != null) {
+            if (!healthMonitor.getIlliquidInstruments().containsKey(instrument.getDatabankInstrument()) || activeSwapPosition != null) {
                 threadPoolExecutor.execute(() -> {
                     try {
                         processInstrument(instrument, activeSwapPosition);
@@ -155,6 +153,7 @@ public class BinarbEngine {
     }
 
     private void checkIlliquidInstruments() {
+        Map<String, Long> illiquidInstruments = healthMonitor.getIlliquidInstruments();
         illiquidInstruments.entrySet().removeIf(entry -> (System.currentTimeMillis() - entry.getValue()) / 60 / 1000 >= ILLIQUID_STOP_MINUTES);
 
         for (Instrument instrument : instruments) {
