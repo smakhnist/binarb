@@ -63,13 +63,14 @@ public class DEXPriceServiceImpl implements DEXPriceService {
             long diffMs = System.currentTimeMillis() - lastTimeApiRequest;
             permitCall = diffMs > 1000L / MAX_REQUESTS_PER_SECOND;
             if (!permitCall && !cache.containsKey(tokenId)) {
-                log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", tokenId, diffMs);
+//                log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", tokenId, diffMs);
                 permitCall = true;
             }
             if (permitCall) {
                 lastTimeApiRequest = System.currentTimeMillis();
             }
         }
+        String cacheId = tokenId + currency;
         DexPriceResponse response;
         if (permitCall) {
             final Map<String, Object> params = mapOf("token_id", tokenId, "currency", currency, "amount", String.valueOf(amount));
@@ -84,11 +85,12 @@ public class DEXPriceServiceImpl implements DEXPriceService {
             } finally {
                 healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().decrementAndGet();
             }
+
             response.setApiResponseTime(new Date());
             response.setCache(false);
-            cache.put(tokenId, response);
+            cache.put(cacheId, response);
         } else {
-            response = cache.get(tokenId);
+            response = cache.get(cacheId);
             response.setCache(true);
         }
         response.setRequestTime(requestTime);
