@@ -58,19 +58,19 @@ public class DEXPriceServiceImpl implements DEXPriceService {
 
     private DexPriceResponse getPrice(String tokenId, String currency, double amount, String url) {
         final Date requestTime = new Date();
+        String cacheId = tokenId + currency;
         boolean permitCall;
         synchronized (LOCK_OBJECT) {
             long diffMs = System.currentTimeMillis() - lastTimeApiRequest;
             permitCall = diffMs > 1000L / MAX_REQUESTS_PER_SECOND;
-            if (!permitCall && !cache.containsKey(tokenId)) {
-//                log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", tokenId, diffMs);
+            if (!permitCall && !cache.containsKey(cacheId)) {
+                log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", tokenId, diffMs);
                 permitCall = true;
             }
             if (permitCall) {
                 lastTimeApiRequest = System.currentTimeMillis();
             }
         }
-        String cacheId = tokenId + currency;
         DexPriceResponse response;
         if (permitCall) {
             final Map<String, Object> params = mapOf("token_id", tokenId, "currency", currency, "amount", String.valueOf(amount));
