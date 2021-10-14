@@ -6,6 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
@@ -21,8 +25,8 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
+import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -41,9 +45,10 @@ public class BinarbEngine {
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
 
-    private Map<String, String> activePositions;
+    @ReloadableValue("binarb.engine.thread.pool.size")
+    private Integer THREAD_POOL_SIZE;
 
-    @Getter
+    private Map<String, String> activePositions;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     @PostConstruct
@@ -62,7 +67,6 @@ public class BinarbEngine {
         }
     }
 
-    //@Scheduled(fixedDelayString = "${binarb.scheduled.fixed.delay}")
     public void start() {
         if (isRunning.getAndSet(true)){
             throw new UnsupportedOperationException("Engine is already running");
@@ -78,17 +82,35 @@ public class BinarbEngine {
         isRunning.set(false);
     }
 
+    public boolean isRunning(){
+        return isRunning.get();
+    }
+
     private void iterate() {
         log.info("Iteration started");
-
-        StopWatch2 stopWatch = new StopWatch2();
         List<Instrument> instruments = instrumentRepository.findAll(); // todo nice to cache it
+        StopWatch2 stopWatch = new StopWatch2();
+
+        Executor threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
+        CountDownLatch latch = new CountDownLatch(instruments.size());
         for (Instrument instrument : instruments) {
-            try {
-                processInstrument(instrument);
-            } catch (Exception e) {
-                log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
+            threadPoolExecutor.execute(() -> {
+                try {
+                    processInstrument(instrument);
+                } catch (Exception e) {
+                    log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+
+        try {
+            if (!latch.await(100, TimeUnit.SECONDS)) { // 100 sec
+                log.error("Engine iteration takes too long to be performed (>100 seconds)!");
             }
+        } catch (InterruptedException e) {
+            log.error("Engine iteration interrupted for some reason", e);
         }
 
         long iterationMillis = stopWatch.stop();
