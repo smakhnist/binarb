@@ -69,7 +69,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
-        String coinFrom = getCoinFrom(instrument.getDatabankInstrument());
+        String coinFrom = getCoinFrom(instrument.getPair());
         double tradeSize = getTradeSize(coinFrom);
         String entryTokenId = ENTRY_TOKENS.get(coinFrom);
 
@@ -78,7 +78,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setEntryPriceRecord(entryPriceRecord);
         swapPosition.setTokenFrom(entryTokenId);
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
-        swapPosition.setInstrument(instrument.getDatabankInstrument());
+        swapPosition.setInstrument(instrument.getPair());
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
@@ -87,7 +87,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         SwapTransaction entryTransaction = coinSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
-                instrument.getDatabankInstrument(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
+                instrument.getPair(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());

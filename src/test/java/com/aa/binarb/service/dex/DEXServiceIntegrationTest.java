@@ -27,7 +27,7 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
     @Test
     @Disabled
     public void testTokenPrice() {
-        DexPriceResponse pancakeResult = dexPriceService.bidPrice("0x857B222Fc79e1cBBf8Ca5f78CB133d1b7CF34BBd", "BUSD");
+        DexPriceResponse pancakeResult = dexPriceService.bidPrice("0x857B222Fc79e1cBBf8Ca5f78CB133d1b7CF34BBd", "BUSD", 10000);
         System.out.println(pancakeResult);
     }
 

@@ -77,7 +77,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         double exitAmountIn = entryTransaction.getActualAmountOut();
         Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
         if (bidPriceExitFloor == null) {
-            bidPriceExitFloor = dexPriceService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
+            bidPriceExitFloor = dexPriceService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument()), entryTransaction.getRequestedAmountIn()).getPrice();
         }
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false);
         SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),

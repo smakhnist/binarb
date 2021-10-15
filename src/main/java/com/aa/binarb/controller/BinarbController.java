@@ -44,7 +44,7 @@ public class BinarbController {
 
     @GetMapping("/engine/status")
     public String engineStatus() {
-        return binarbEngine.getIsRunning().get() ? "Running" : "Stopped";
+        return binarbEngine.isRunning() ? "Running" : "Stopped";
     }
 
     @GetMapping("/reloadable-values")

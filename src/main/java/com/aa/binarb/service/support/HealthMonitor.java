@@ -20,7 +20,13 @@ public class HealthMonitor {
     private final AtomicInteger currentDexPriceAPISynchronousCallsAmount = new AtomicInteger();
     private final AtomicLong currentDexPriceAPICallTime = new AtomicLong();
     private final AtomicLong maxDexPriceAPICallTime = new AtomicLong();
+    // evaluate frequency of price refresh updates
+    private final AtomicLong currentPriceRefreshMillis = new AtomicLong();
+    private final AtomicLong maxPriceRefreshMillis = new AtomicLong();
 
     // current diffPercent
     private final Map<String, Double> currentDiffPercent = new HashMap<>();
+
+    // illiquid map with a date has been defined as illiquid
+    private final Map<String, Long> illiquidInstruments = new HashMap<>();
 }

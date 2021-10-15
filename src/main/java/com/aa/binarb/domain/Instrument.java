@@ -8,6 +8,8 @@ public class Instrument {
     @Id
     private String id;
 
-    private String databankInstrument;
+    private String pair;
+
     private String primaryDexTokenId;
+    private String benchmarkDexTokenId; // for dex vs dex
 }

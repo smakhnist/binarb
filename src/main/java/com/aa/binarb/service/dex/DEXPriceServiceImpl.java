@@ -36,7 +36,6 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     private int MAX_REQUESTS_PER_SECOND;
 
     private final Object LOCK_OBJECT = new Object();
-    private final Object STATS_LOCK_OBJECT = new Object();
 
     private long lastTimeApiRequest = Long.MIN_VALUE;
 
@@ -48,21 +47,22 @@ public class DEXPriceServiceImpl implements DEXPriceService {
 
     private final Map<String, DexPriceResponse> cache = new ConcurrentHashMap<>();
 
-    public DexPriceResponse bidPrice(String tokenId, String currency) {
-        return getPrice(tokenId, currency, BID_SERVICE_ENDPOINT);
+    public DexPriceResponse bidPrice(String tokenId, String currency, double amount) {
+        return getPrice(tokenId, currency, amount, BID_SERVICE_ENDPOINT);
     }
 
-    public DexPriceResponse askPrice(String tokenId, String currency) {
-        return getPrice(tokenId, currency, ASK_SERVICE_ENDPOINT);
+    public DexPriceResponse askPrice(String tokenId, String currency, double amount) {
+        return getPrice(tokenId, currency, amount, ASK_SERVICE_ENDPOINT);
     }
 
-    private DexPriceResponse getPrice(String tokenId, String currency, String url) {
+    private DexPriceResponse getPrice(String tokenId, String currency, double amount, String url) {
         final Date requestTime = new Date();
+        String cacheId = tokenId + currency;
         boolean permitCall;
         synchronized (LOCK_OBJECT) {
             long diffMs = System.currentTimeMillis() - lastTimeApiRequest;
             permitCall = diffMs > 1000L / MAX_REQUESTS_PER_SECOND;
-            if (!permitCall && !cache.containsKey(tokenId)) {
+            if (!permitCall && !cache.containsKey(cacheId)) {
                 log.warn("performing an explicit API call cause cache for tokenId {} is empty, even though difference between previous call is {} ms", tokenId, diffMs);
                 permitCall = true;
             }
@@ -72,7 +72,7 @@ public class DEXPriceServiceImpl implements DEXPriceService {
         }
         DexPriceResponse response;
         if (permitCall) {
-            final Map<String, Object> params = mapOf("token_id", tokenId, "currency", currency);
+            final Map<String, Object> params = mapOf("token_id", tokenId, "currency", currency, "amount", String.valueOf(amount));
             try {
                 int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
                 healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().accumulateAndGet(currentSynchronousCallsAmount, Math::max);
@@ -84,11 +84,19 @@ public class DEXPriceServiceImpl implements DEXPriceService {
             } finally {
                 healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().decrementAndGet();
             }
-            response.setApiResponseTime(new Date());
+
+            Date apiResponseTime = new Date();
+            // store statistics of price refresh frequency
+            Date prevApiResponseTime = cache.get(cacheId) != null ? cache.get(cacheId).getApiResponseTime() : apiResponseTime;
+            long priceRefreshMillis = apiResponseTime.getTime() - prevApiResponseTime.getTime();
+            healthMonitor.getMaxPriceRefreshMillis().accumulateAndGet(priceRefreshMillis, Math::max);
+            healthMonitor.getCurrentPriceRefreshMillis().set(priceRefreshMillis);
+
+            response.setApiResponseTime(apiResponseTime);
             response.setCache(false);
-            cache.put(tokenId, response);
+            cache.put(cacheId, response);
         } else {
-            response = cache.get(tokenId);
+            response = cache.get(cacheId);
             response.setCache(true);
         }
         response.setRequestTime(requestTime);
