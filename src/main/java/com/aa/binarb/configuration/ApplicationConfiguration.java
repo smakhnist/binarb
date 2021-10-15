@@ -20,6 +20,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Duration;
+
 @Configuration
 @PropertySource(value = {"classpath:application-common.properties"})
 @ComponentScan(basePackageClasses = {TelegramSender.class})
@@ -47,6 +49,9 @@ public class ApplicationConfiguration {
 
         return new RestTemplateBuilder()
                 .requestFactory(() -> clientHttpRequestFactory)
+                .setConnectTimeout(Duration.ofSeconds(120))
+                .setReadTimeout(Duration.ofSeconds(120))
+                .setConnectTimeout(Duration.ofSeconds(120))
                 .build();
     }
 
