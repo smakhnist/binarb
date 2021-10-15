@@ -37,10 +37,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private final DatabankService databankService;
 
     public PriceRecord buildPriceRecord(Instrument instrument, Long lastSignalTime) {
-        String pair = instrument.getDatabankInstrument();
+        String pair = instrument.getPair();
         DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + pair);
 
-        String priceCurrency = instrument.getDatabankInstrument().endsWith("BNB") ? "BNB" : "BUSD";
+        String priceCurrency = instrument.getPair().endsWith("BNB") ? "BNB" : "BUSD";
         double amount = getCurrencyAmount(priceCurrency);
 
         double primaryDexAskPrice = getPrimaryDexPrice(instrument, true, priceCurrency, amount);

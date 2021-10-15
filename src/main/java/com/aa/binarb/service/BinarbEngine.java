@@ -62,12 +62,12 @@ public class BinarbEngine {
     private void init() {
         activePositions = new HashMap<>();
         List<Instrument> instruments = instrumentRepository.findAll();
-        Set<String> supportedSymbols = instruments.stream().map(Instrument::getDatabankInstrument).collect(Collectors.toSet());
+        Set<String> supportedPairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
 
         List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
 
         for (SwapPosition swapPosition : activePositionsList) {
-            if (supportedSymbols.contains(swapPosition.getInstrument())) {
+            if (supportedPairs.contains(swapPosition.getInstrument())) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
                 activePositions.put(swapPosition.getInstrument(), swapPosition.getId());
             }
@@ -76,7 +76,7 @@ public class BinarbEngine {
 
     public void start() {
         instruments = instrumentRepository.findAll();
-        if (isRunning.getAndSet(true)){
+        if (isRunning.getAndSet(true)) {
             throw new UnsupportedOperationException("Engine is already running");
         }
         new Thread(() -> {
@@ -86,11 +86,11 @@ public class BinarbEngine {
         }).start();
     }
 
-    public void stop(){
+    public void stop() {
         isRunning.set(false);
     }
 
-    public boolean isRunning(){
+    public boolean isRunning() {
         return isRunning.get();
     }
 
@@ -101,13 +101,14 @@ public class BinarbEngine {
         Executor threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
         CountDownLatch latch = new CountDownLatch(instruments.size());
         for (Instrument instrument : instruments) {
-            SwapPosition activeSwapPosition = getActivePosition(instrument);
-            if (!healthMonitor.getIlliquidInstruments().containsKey(instrument.getDatabankInstrument()) || activeSwapPosition != null) {
+            SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
+            if (!healthMonitor.getIlliquidInstruments().containsKey(instrument.getPair()) ||
+                    activeSwapPosition != null) { // omit any illiquid instrument but not the case when there is an active position in progress
                 threadPoolExecutor.execute(() -> {
                     try {
-                        processInstrument(instrument, activeSwapPosition);
+                        processInstrument(instrument);
                     } catch (Exception e) {
-                        log.error(String.format("Exception during process instrument %s", instrument.getDatabankInstrument()), e);
+                        log.error(String.format("Exception during process instrument %s", instrument.getPair()), e);
                     } finally {
                         latch.countDown();
                     }
@@ -132,23 +133,24 @@ public class BinarbEngine {
         log.info("Iteration finished in {}", iterationMillis);
     }
 
-    private void processInstrument(Instrument instrument, SwapPosition activeSwapPosition) {
+    private void processInstrument(Instrument instrument) {
+        SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
         long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
         PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
 
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
-                log.info(String.format("got close condition for %s", instrument.getDatabankInstrument()));
+                log.info(String.format("got close condition for %s", instrument.getPair()));
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
             }
         } else {
             if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
-                log.info(String.format("got signal on %s", instrument.getDatabankInstrument()));
+                log.info(String.format("got signal on %s", instrument.getPair()));
                 SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
-                activePositions.put(instrument.getDatabankInstrument(), newPosition.getId());
+                activePositions.put(instrument.getPair(), newPosition.getId());
             }
         }
-        priceRecorder.save(instrument.getDatabankInstrument(), priceRecord);
+        priceRecorder.save(instrument.getPair(), priceRecord);
     }
 
     private void checkIlliquidInstruments() {
@@ -156,7 +158,7 @@ public class BinarbEngine {
         illiquidInstruments.entrySet().removeIf(entry -> (System.currentTimeMillis() - entry.getValue()) / 60 / 1000 >= ILLIQUID_STOP_MINUTES);
 
         for (Instrument instrument : instruments) {
-            String databankInstrument = instrument.getDatabankInstrument();
+            String databankInstrument = instrument.getPair();
             if (!illiquidInstruments.containsKey(databankInstrument)) {
                 double diff = healthMonitor.getCurrentDiffPercent().getOrDefault(databankInstrument, Double.POSITIVE_INFINITY);
                 if (diff < ILLIQUID_DIFF) {
@@ -168,9 +170,8 @@ public class BinarbEngine {
 
     }
 
-    private SwapPosition getActivePosition(Instrument instrument) {
-        String databankInstrument = instrument.getDatabankInstrument();
-        String positionId = activePositions.get(databankInstrument);
+    private SwapPosition getActivePosition(String pair) {
+        String positionId = activePositions.get(pair);
         if (positionId == null) {
             return null;
         }
@@ -180,7 +181,7 @@ public class BinarbEngine {
             Optional<SwapTransaction> entryTransaction = transactionRepository.findById(swapPosition.getEntryTransactionId());
             if (entryTransaction.isPresent() && entryTransaction.get().getStatus().isError()) {
                 // Entry failed. It may have fail entry at need price or something else. Removing a position from active
-                activePositions.remove(databankInstrument);
+                activePositions.remove(pair);
                 return null;
             } else {
                 return swapPosition;
@@ -190,14 +191,14 @@ public class BinarbEngine {
             if (exitTransactionOptional.isPresent()) {
                 SwapTransaction exitTransaction = exitTransactionOptional.get();
                 if (exitTransaction.getStatus().isAccomplished()) {
-                    activePositions.remove(databankInstrument);
+                    activePositions.remove(pair);
                     return null;
                 } else {
                     return swapPosition;
                 }
             } else { // unlikely it's possible scenario, but let's log
-                log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), databankInstrument);
-                activePositions.remove(databankInstrument);
+                log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), pair);
+                activePositions.remove(pair);
                 return null;
             }
         }
