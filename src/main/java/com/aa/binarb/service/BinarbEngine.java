@@ -158,12 +158,12 @@ public class BinarbEngine {
         illiquidInstruments.entrySet().removeIf(entry -> (System.currentTimeMillis() - entry.getValue()) / 60 / 1000 >= ILLIQUID_STOP_MINUTES);
 
         for (Instrument instrument : instruments) {
-            String databankInstrument = instrument.getPair();
-            if (!illiquidInstruments.containsKey(databankInstrument)) {
-                double diff = healthMonitor.getCurrentDiffPercent().getOrDefault(databankInstrument, Double.POSITIVE_INFINITY);
+            String pair = instrument.getPair();
+            if (!illiquidInstruments.containsKey(pair)) {
+                double diff = healthMonitor.getCurrentDiffPercent().getOrDefault(pair, Double.POSITIVE_INFINITY);
                 if (diff < ILLIQUID_DIFF) {
-                    log.info("Instrument {} put to illiquid. Current diff {}", databankInstrument, diff);
-                    illiquidInstruments.put(databankInstrument, System.currentTimeMillis());
+                    log.info("Instrument {} put to illiquid. Current diff {}", pair, diff);
+                    illiquidInstruments.putIfAbsent(pair, System.currentTimeMillis());
                 }
             }
         }
