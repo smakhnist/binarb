@@ -12,5 +12,5 @@ public interface SwapPositionRepository extends MongoRepository<SwapPosition, St
         return findById(id).orElseThrow(() -> new ObjectNotFoundException(String.format("SwapPosition with id '%s' does not exists", id)));
     }
 
-    int deleteByIdIn(List<String> ids);
+    void deleteById(String id);
 }
