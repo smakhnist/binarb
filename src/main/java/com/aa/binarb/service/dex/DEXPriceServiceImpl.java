@@ -57,7 +57,7 @@ public class DEXPriceServiceImpl implements DEXPriceService {
 
     private DexPriceResponse getPrice(String tokenId, String currency, double amount, String url) {
         final Date requestTime = new Date();
-        String cacheId = tokenId + currency;
+        String cacheId = getCacheId(tokenId, currency);
         boolean permitCall;
         synchronized (LOCK_OBJECT) {
             long diffMs = System.currentTimeMillis() - lastTimeApiRequest;
@@ -105,5 +105,13 @@ public class DEXPriceServiceImpl implements DEXPriceService {
         response.setRequestTime(requestTime);
         response.setProxyResponseTime(new Date());
         return response;
+    }
+
+    public void removeCacheItem(String tokenId, String currency) {
+        cache.remove(getCacheId(tokenId, currency));
+    }
+
+    private String getCacheId(String tokenId, String currency) {
+        return tokenId + currency;
     }
 }

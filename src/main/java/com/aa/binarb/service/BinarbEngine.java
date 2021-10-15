@@ -22,9 +22,11 @@ import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
+import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +46,7 @@ public class BinarbEngine {
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
+    private final DEXPriceService dexPriceService;
 
     @ReloadableValue("${binarb.engine.thread.pool.size}")
     private Integer THREAD_POOL_SIZE;
@@ -113,7 +116,7 @@ public class BinarbEngine {
                         latch.countDown();
                     }
                 });
-            }else {
+            } else {
                 latch.countDown();
             }
         }
@@ -154,6 +157,7 @@ public class BinarbEngine {
             }
         }
         priceRecorder.save(instrument.getPair(), priceRecord);
+        healthMonitor.getCurrentDiffPercent().put(priceRecord.getInstrument(), priceRecord.calculateAndGetDiffPercent());
     }
 
     private void checkIlliquidInstruments() {
@@ -167,6 +171,7 @@ public class BinarbEngine {
                 if (diff < ILLIQUID_DIFF) {
                     log.info("Instrument {} put to illiquid. Current diff {}", pair, diff);
                     illiquidInstruments.putIfAbsent(pair, System.currentTimeMillis());
+                    dexPriceService.removeCacheItem(instrument.getPrimaryDexTokenId(), InstrumentUtil.getCoinFromPair(pair));
                 }
             }
         }

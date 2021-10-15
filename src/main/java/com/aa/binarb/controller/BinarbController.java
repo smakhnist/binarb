@@ -44,23 +44,7 @@ public class BinarbController {
 
     @GetMapping("/health")
     public HealthMonitorDto getHealth() {
-        HealthMonitorDto healthMonitorDto = new HealthMonitorDto();
-        healthMonitorDto.setAvgDexPriceAPISynchronousCallsAmount(healthMonitorDto.getAvgDexPriceAPISynchronousCallsAmount());
-        healthMonitorDto.setAvgDexPriceAPICallTime(healthMonitor.getAvgDexPriceAPICallTime().get());
-        healthMonitorDto.setAvgEngineIterationTime(healthMonitor.getAvgEngineIterationTime().get());
-        healthMonitorDto.setAvgPriceRefreshMillis(healthMonitor.getAvgPriceRefreshMillis().get());
-        healthMonitorDto.setCurrentDexPriceAPICallTime(healthMonitor.getCurrentDexPriceAPICallTime().get());
-        healthMonitorDto.setCurrentDiffPercent(healthMonitor.getCurrentDiffPercent());
-        healthMonitorDto.setCurrentDexPriceAPISynchronousCallsAmount(healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().get());
-        healthMonitorDto.setIlliquidInstruments(healthMonitor.getIlliquidInstruments());
-        healthMonitorDto.setCurrentEngineIterationTime(healthMonitor.getCurrentEngineIterationTime().get());
-        healthMonitorDto.setCurrentPriceRefreshMillis(healthMonitor.getCurrentPriceRefreshMillis().get());
-        healthMonitorDto.setMaxDexPriceAPICallTime(healthMonitor.getMaxDexPriceAPICallTime().get());
-        healthMonitorDto.setMaxEngineIterationTime(healthMonitor.getMaxEngineIterationTime().get());
-        healthMonitorDto.setMaxPriceRefreshMillis(healthMonitor.getMaxPriceRefreshMillis().get());
-        healthMonitorDto.setMaxDexPriceAPISynchronousCallsAmount(healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().get());
-
-        return healthMonitorDto;
+        return dtoMapper.toDto(healthMonitor);
     }
 
     @GetMapping("/engine/status")
