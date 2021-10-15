@@ -127,6 +127,7 @@ public class BinarbEngine {
         long iterationMillis = stopWatch.stop();
         healthMonitor.getCurrentEngineIterationTime().set(iterationMillis);
         healthMonitor.getMaxEngineIterationTime().getAndAccumulate(iterationMillis, Math::max);
+        healthMonitor.getAvgEngineIterationTime().addAngGet(iterationMillis);
 
         checkIlliquidInstruments();
 

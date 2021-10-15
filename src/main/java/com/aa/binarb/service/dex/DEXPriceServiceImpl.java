@@ -75,12 +75,14 @@ public class DEXPriceServiceImpl implements DEXPriceService {
             final Map<String, Object> params = mapOf("token_id", tokenId, "currency", currency, "amount", String.valueOf(amount));
             try {
                 int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
-                healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().accumulateAndGet(currentSynchronousCallsAmount, Math::max);
-
                 StopWatch2 stopWatch = new StopWatch2();
                 response = restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, DexPriceResponse.class);
+                healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().accumulateAndGet(currentSynchronousCallsAmount, Math::max);
+                healthMonitor.getAvgDexPriceAPISynchronousCallsAmount().addAngGet(currentSynchronousCallsAmount);
+
                 healthMonitor.getCurrentDexPriceAPICallTime().set(stopWatch.stop());
                 healthMonitor.getMaxDexPriceAPICallTime().accumulateAndGet(stopWatch.stop(), Math::max);
+                healthMonitor.getAvgDexPriceAPICallTime().addAngGet(stopWatch.stop());
             } finally {
                 healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().decrementAndGet();
             }
@@ -89,8 +91,9 @@ public class DEXPriceServiceImpl implements DEXPriceService {
             // store statistics of price refresh frequency
             Date prevApiResponseTime = cache.get(cacheId) != null ? cache.get(cacheId).getApiResponseTime() : apiResponseTime;
             long priceRefreshMillis = apiResponseTime.getTime() - prevApiResponseTime.getTime();
-            healthMonitor.getMaxPriceRefreshMillis().accumulateAndGet(priceRefreshMillis, Math::max);
             healthMonitor.getCurrentPriceRefreshMillis().set(priceRefreshMillis);
+            healthMonitor.getMaxPriceRefreshMillis().accumulateAndGet(priceRefreshMillis, Math::max);
+            healthMonitor.getAvgPriceRefreshMillis().addAngGet(priceRefreshMillis);
 
             response.setApiResponseTime(apiResponseTime);
             response.setCache(false);

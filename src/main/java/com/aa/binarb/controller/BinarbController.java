@@ -47,6 +47,11 @@ public class BinarbController {
         return binarbEngine.isRunning() ? "Running" : "Stopped";
     }
 
+    @GetMapping("/reset-timing-stats")
+    public void resetTimingStats() {
+        healthMonitor.resetTimingStatistics();
+    }
+
     @GetMapping("/reloadable-values")
     public List<ReloadableValueDto> getReloadableValues() throws IllegalAccessException {
         return reloadablePropertiesService.getReloadableProperties();
