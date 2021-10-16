@@ -186,6 +186,16 @@ public class BinarbEngine {
         SwapPosition swapPosition = swapPositionRepository.getById(positionId);
 
         if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) {
+//  Temporarily commented. After the tests, will need to uncomment.
+
+//            Optional<SwapTransaction> entryTransaction = transactionRepository.findById(swapPosition.getEntryTransactionId());
+//            if (entryTransaction.isPresent() && entryTransaction.get().getStatus().isError()) {
+//                // Entry failed. It may have fail entry at need price or something else. Removing a position from active
+//                activePositions.remove(pair);
+//                return null;
+//            } else {
+//                return swapPosition;
+//            }
             return swapPosition;
         } else {
             Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
