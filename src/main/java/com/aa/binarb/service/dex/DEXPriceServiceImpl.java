@@ -112,6 +112,6 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     }
 
     private String getCacheId(String tokenId, String currency) {
-        return tokenId + currency;
+        return tokenId + "_" + currency;
     }
 }
