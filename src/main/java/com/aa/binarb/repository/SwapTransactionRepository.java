@@ -14,4 +14,5 @@ public interface SwapTransactionRepository extends MongoRepository<SwapTransacti
         return findById(id).orElseThrow(() -> new ObjectNotFoundException(String.format("SwapTransaction with id '%s' does not exists", id)));
     }
     List<SwapTransaction> findByStatus(TransactionStatus transactionStatus);
+    void deleteById(String id);
 }

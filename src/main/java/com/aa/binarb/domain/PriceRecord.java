@@ -25,4 +25,9 @@ public class PriceRecord {
     private Double benchmarkAsk;
     private double benchmarkBidSize;
     private Double benchmarkAskSize;
+
+    public double calculateAndGetDiffPercent() {
+        double diff = benchmarkBid - primaryDexAsk;
+        return 100.0 * diff / benchmarkBid;
+    }
 }

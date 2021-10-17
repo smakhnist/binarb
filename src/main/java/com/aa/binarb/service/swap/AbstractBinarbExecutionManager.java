@@ -17,6 +17,7 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,8 +60,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
             return false;
         }
 
-        double diffPercent = calculateDiffPercent(priceRecord);
-        healthMonitor.getCurrentDiffPercent().put(priceRecord.getInstrument(), diffPercent);
+        double diffPercent = priceRecord.calculateAndGetDiffPercent();
         return diffPercent >= ENTRY_DIFF_PERCENT;
     }
 
@@ -69,7 +69,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
-        String coinFrom = getCoinFrom(instrument.getPair());
+        String coinFrom = InstrumentUtil.getCoinFromPair(instrument.getPair());
         double tradeSize = getTradeSize(coinFrom);
         String entryTokenId = ENTRY_TOKENS.get(coinFrom);
 
@@ -99,11 +99,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @Override
     public abstract void closePosition(SwapPosition position, PriceRecord exitPriceRecord);
 
-    protected double calculateDiffPercent(PriceRecord priceRecord) {
-        double diff = priceRecord.getBenchmarkBid() - priceRecord.getPrimaryDexAsk();
-        return 100.0 * diff / priceRecord.getBenchmarkBid();
-    }
-
     protected double calculateMinAmountOut(double tradesize, double price, boolean isEntry) {
         double minAmountOut = isEntry ? tradesize / price : tradesize * price;
         minAmountOut = minAmountOut - (minAmountOut / 100) * SLIPPAGE_PERCENT;
@@ -116,15 +111,5 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
             throw new RuntimeException(String.format("Unable to get tradeSize for %s", coinName));
         }
         return tradeSize.doubleValue();
-    }
-
-    protected String getCoinFrom(String instrument) {
-        if (instrument.endsWith("BNB")) {
-            return "BNB";
-        } else if (instrument.endsWith("BUSD") || instrument.endsWith("USDT")) {
-            return "BUSD";
-        } else {
-            throw new RuntimeException(String.format("Unable to recognize entry token. Instrument: %s", instrument));
-        }
     }
 }

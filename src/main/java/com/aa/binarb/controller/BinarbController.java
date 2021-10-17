@@ -4,16 +4,21 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
 import com.aa.binarb.controller.dto.BinarbPositionsResponseDto;
+import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.ReloadableValueDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
+import com.aa.binarb.service.EngineStatus;
+import com.aa.binarb.service.swap.SwapPositionService;
 import com.aa.binarb.spring.property.ReloadablePropertiesService;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.service.BinarbEngine;
 import com.aa.binarb.service.support.HealthMonitor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,6 +33,7 @@ public class BinarbController {
     private final HealthMonitor healthMonitor;
     private final BinarbEngine binarbEngine;
     private final ReloadablePropertiesService reloadablePropertiesService;
+    private final SwapPositionService swapPositionService;
 
     @GetMapping("/positions")
     public BinarbPositionsResponseDto getPositions() throws InvocationTargetException, IllegalAccessException {
@@ -38,13 +44,13 @@ public class BinarbController {
     }
 
     @GetMapping("/health")
-    public HealthMonitor getHealth() {
-        return healthMonitor;
+    public HealthMonitorDto getHealth() {
+        return dtoMapper.toDto(healthMonitor);
     }
 
     @GetMapping("/engine/status")
-    public String engineStatus() {
-        return binarbEngine.isRunning() ? "Running" : "Stopped";
+    public EngineStatus engineStatus() {
+        return binarbEngine.getStatus();
     }
 
     @GetMapping("/reset-timing-stats")
@@ -55,6 +61,11 @@ public class BinarbController {
     @GetMapping("/reloadable-values")
     public List<ReloadableValueDto> getReloadableValues() throws IllegalAccessException {
         return reloadablePropertiesService.getReloadableProperties();
+    }
+
+    @DeleteMapping("/delete-position/{positionId}")
+    public void deletePosition(@PathVariable String positionId) {
+        swapPositionService.deleteById(positionId);
     }
 
     @PostMapping("/engine/start")
