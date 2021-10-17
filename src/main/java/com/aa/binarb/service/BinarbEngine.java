@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -59,6 +60,8 @@ public class BinarbEngine {
 
     private Map<String, String> activePositions;
     private List<Instrument> instruments;
+
+    private ExecutorService threadPoolExecutor;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     @PostConstruct
@@ -79,8 +82,11 @@ public class BinarbEngine {
 
     public void start() {
         instruments = instrumentRepository.findAll();
-        if (isRunning.getAndSet(true)) {
-            throw new UnsupportedOperationException("Engine is already running");
+        EngineStatus status = getStatus();
+        if (status != EngineStatus.STOPPED) {
+            throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
+        } else {
+            isRunning.set(true);
         }
         new Thread(() -> {
             while (isRunning.get()) {
@@ -91,17 +97,26 @@ public class BinarbEngine {
 
     public void stop() {
         isRunning.set(false);
+        threadPoolExecutor.shutdown();
     }
 
-    public boolean isRunning() {
-        return isRunning.get();
+    public EngineStatus getStatus() {
+        if (isRunning.get()){
+            return EngineStatus.RUNNING;
+        } else {
+            if (threadPoolExecutor != null && !threadPoolExecutor.isTerminated()){
+                return EngineStatus.STOP_PENDING;
+            } else {
+                return EngineStatus.STOPPED;
+            }
+        }
     }
 
     private void iterate() {
         log.info("Iteration started");
         StopWatch2 stopWatch = new StopWatch2();
 
-        Executor threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
+        threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
         CountDownLatch latch = new CountDownLatch(instruments.size());
         for (Instrument instrument : instruments) {
             SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
@@ -186,16 +201,17 @@ public class BinarbEngine {
         SwapPosition swapPosition = swapPositionRepository.getById(positionId);
 
         if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) {
-//  Temporarily commented. After the tests, will need to uncomment.
-
-//            Optional<SwapTransaction> entryTransaction = transactionRepository.findById(swapPosition.getEntryTransactionId());
-//            if (entryTransaction.isPresent() && entryTransaction.get().getStatus().isError()) {
-//                // Entry failed. It may have fail entry at need price or something else. Removing a position from active
-//                activePositions.remove(pair);
-//                return null;
-//            } else {
-//                return swapPosition;
-//            }
+            //  Temporarily commented. After the tests, will need to uncomment.
+            /*
+            Optional<SwapTransaction> entryTransaction = transactionRepository.findById(swapPosition.getEntryTransactionId());
+            if (entryTransaction.isPresent() && entryTransaction.get().getStatus().isError()) {
+                // Entry failed. It may have fail entry at need price or something else. Removing a position from active
+                activePositions.remove(pair);
+                return null;
+            } else {
+                return swapPosition;
+            }
+            */
             return swapPosition;
         } else {
             Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());

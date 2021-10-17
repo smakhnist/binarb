@@ -8,6 +8,7 @@ import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.ReloadableValueDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
+import com.aa.binarb.service.EngineStatus;
 import com.aa.binarb.service.swap.SwapPositionService;
 import com.aa.binarb.spring.property.ReloadablePropertiesService;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
@@ -48,8 +49,8 @@ public class BinarbController {
     }
 
     @GetMapping("/engine/status")
-    public String engineStatus() {
-        return binarbEngine.isRunning() ? "Running" : "Stopped";
+    public EngineStatus engineStatus() {
+        return binarbEngine.getStatus();
     }
 
     @GetMapping("/reset-timing-stats")
