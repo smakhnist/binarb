@@ -15,14 +15,15 @@ public class SwapPositionService {
 
     public void deleteById(String positionId) {
         SwapPosition swapPosition = swapPositionRepository.getById(positionId);
-        String entryPosId = swapPosition.getEntryTransactionId();
-        if (entryPosId != null) {
-            swapTransactionRepository.deleteById(entryPosId);
-        }
-        String exitPosId = swapPosition.getEntryTransactionId();
 
-        if (exitPosId != null) {
-            swapTransactionRepository.deleteById(exitPosId);
+        String entryTransactionId = swapPosition.getEntryTransactionId();
+        if (entryTransactionId != null) {
+            swapTransactionRepository.deleteById(entryTransactionId);
+        }
+
+        String exitTransactionId = swapPosition.getEntryTransactionId();
+        if (exitTransactionId != null) {
+            swapTransactionRepository.deleteById(exitTransactionId);
         }
         swapPositionRepository.deleteById(positionId);
     }
