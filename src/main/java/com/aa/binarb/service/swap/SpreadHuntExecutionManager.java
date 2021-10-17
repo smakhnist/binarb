@@ -13,11 +13,11 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.DEXPriceService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 
@@ -50,8 +50,9 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     }
 
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
+        double diffPercent = priceRecord.calculateAndGetDiffPercent();
         if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {
-            if (calculateDiffPercent(priceRecord) < EXIT_DIFF_PERCENT) {
+            if (diffPercent < EXIT_DIFF_PERCENT) {
                 return true;
             } else {
                 long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
@@ -77,7 +78,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         double exitAmountIn = entryTransaction.getActualAmountOut();
         Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
         if (bidPriceExitFloor == null) {
-            bidPriceExitFloor = dexPriceService.bidPrice(position.getTokenTo(), getCoinFrom(position.getInstrument())).getPrice();
+            bidPriceExitFloor = dexPriceService.bidPrice(position.getTokenTo(), InstrumentUtil.getCoinFromPair(position.getInstrument()), entryTransaction.getRequestedAmountIn()).getPrice();
         }
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false);
         SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),

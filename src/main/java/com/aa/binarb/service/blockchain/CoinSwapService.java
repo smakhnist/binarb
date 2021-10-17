@@ -77,7 +77,6 @@ public class CoinSwapService {
         perform(swapTransaction, entryTokenId, exitTokenId);
 
         return swapTransaction;
-
     }
 
     private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId) {

@@ -47,9 +47,10 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         Aggregation aggregation = Aggregation.newAggregation(
                 addFieldsOperation(),
                 buildLookup(),
-                Aggregation.match(new Criteria().orOperator(
-                        Criteria.where("exitTransaction.status").is(FINISHED),
-                        Criteria.where("entryTransaction.status").in(ERROR_STATUSES)
+                Aggregation.match(new Criteria()
+                        .orOperator(
+                                Criteria.where("exitTransaction.status").is(FINISHED),
+                                Criteria.where("entryTransaction.status").in(ERROR_STATUSES)
                         )
                 ),
                 Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))

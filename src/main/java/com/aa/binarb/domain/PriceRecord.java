@@ -13,10 +13,21 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PriceRecord {
     private String instrument;
+
     private Date primaryDexTime;
     private Double primaryDexBid;
     private double primaryDexAsk;
-    private double benchmarkBid;
-    private double benchmarkAsk;
+    private Double primaryDexBidSize;
+    private double primaryDexAskSize;
+
     private Date benchmarkTime;
+    private double benchmarkBid;
+    private Double benchmarkAsk;
+    private double benchmarkBidSize;
+    private Double benchmarkAskSize;
+
+    public double calculateAndGetDiffPercent() {
+        double diff = benchmarkBid - primaryDexAsk;
+        return 100.0 * diff / benchmarkBid;
+    }
 }
