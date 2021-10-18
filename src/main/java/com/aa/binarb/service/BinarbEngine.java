@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -166,6 +165,7 @@ public class BinarbEngine {
             }
         } else {
             if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
+                priceRecordSupplier.adjustOnEntrySignal(priceRecord, instrument);
                 log.info(String.format("got signal on %s", instrument.getPair()));
                 SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
                 activePositions.put(instrument.getPair(), newPosition.getId());
@@ -190,7 +190,6 @@ public class BinarbEngine {
                 }
             }
         }
-
     }
 
     private SwapPosition getActivePosition(String pair) {

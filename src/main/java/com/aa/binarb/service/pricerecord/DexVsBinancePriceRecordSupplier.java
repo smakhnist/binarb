@@ -40,7 +40,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         String pair = instrument.getPair();
         DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + pair);
 
-        String priceCurrency = instrument.getPair().endsWith("BNB") ? "BNB" : "BUSD";
+        String priceCurrency = instrument.getQuoteCurrency();
         double amount = getCurrencyAmount(priceCurrency);
 
         double primaryDexAskPrice = getPrimaryDexPrice(instrument, true, priceCurrency, amount);
@@ -69,6 +69,17 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .build();
     }
 
+    @Override
+    public void adjustOnEntrySignal(PriceRecord priceRecord, Instrument instrument) {
+        if (ASKS_ONLY && priceRecord.getPrimaryDexBid() == null) {
+            String priceCurrency = instrument.getQuoteCurrency();
+            double amount = getCurrencyAmount(priceCurrency);
+            DexPriceResponse dexPriceResponse = dexPriceService.bidPrice(instrument.getPrimaryDexTokenId(), priceCurrency, amount);
+            priceRecord.setPrimaryDexBid(dexPriceResponse.getPrice());
+            priceRecord.setPrimaryDexBidSize(amount);
+        }
+    }
+
     private double getPrimaryDexPrice(Instrument instrument, boolean isAskPrice, String priceCurrency, double amount) {
         String primaryDexTokenId = instrument.getPrimaryDexTokenId();
         DexPriceResponse dexPriceResponse;
@@ -82,7 +93,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             throw new RetrievePriceException(String.format("Unable to get price %s for %s. Error:%s, code:%s",
                     isAskPrice ? "ask" : "bid", instrument.getPrimaryDexTokenId(), dexPriceResponse.getReason(), dexPriceResponse.getError()));
         }
-
         return dexPriceResponse.getPrice();
     }
 

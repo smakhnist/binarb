@@ -2,6 +2,7 @@ package com.aa.binarb.domain;
 
 import java.util.Date;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,6 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PriceRecord {
+    @JsonIgnore
     private String instrument;
 
     private Date primaryDexTime;
