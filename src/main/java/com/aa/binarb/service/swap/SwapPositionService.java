@@ -1,12 +1,10 @@
 package com.aa.binarb.service.swap;
 
-import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.PriceRecorder;
-import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +15,6 @@ public class SwapPositionService {
     private final SwapPositionRepository swapPositionRepository;
     private final SwapTransactionRepository swapTransactionRepository;
     private final BinarbExecutionManager binarbExecutionManager;
-    private final PriceRecordSupplier priceRecordSupplier;
     private final PriceRecorder priceRecorder;
 
     public void deleteById(String positionId) {
