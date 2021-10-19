@@ -32,6 +32,8 @@ public class SwapPosition {
     private String exitTransactionId;
 
     @NotNull
+    private String instrumentId;
+    @NotNull
     private String instrument;
     @NotNull
     private String tokenFrom;

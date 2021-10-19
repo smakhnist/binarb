@@ -68,7 +68,7 @@ public class BinarbController {
         swapPositionService.deleteById(positionId);
     }
 
-    @GetMapping("/close-position/{positionId}")
+    @PostMapping("/close-position/{positionId}")
     public void closePosition(@PathVariable String positionId) {
         swapPositionService.closeById(positionId);
     }
