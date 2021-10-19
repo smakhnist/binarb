@@ -68,6 +68,11 @@ public class BinarbController {
         swapPositionService.deleteById(positionId);
     }
 
+    @PostMapping("/close-position/{positionId}")
+    public void closePosition(@PathVariable String positionId) {
+        swapPositionService.closeById(positionId);
+    }
+
     @PostMapping("/engine/start")
     public String startEngine() {
         binarbEngine.start();

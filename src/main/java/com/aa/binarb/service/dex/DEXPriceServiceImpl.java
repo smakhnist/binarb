@@ -48,16 +48,17 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     private final Map<String, DexPriceResponse> cache = new ConcurrentHashMap<>();
 
     public DexPriceResponse bidPrice(String tokenId, String currency, double amount) {
-        return getPrice(tokenId, currency, amount, BID_SERVICE_ENDPOINT);
+        String cacheId = getCacheId(tokenId, currency, false);
+        return getPrice(tokenId, currency, amount, BID_SERVICE_ENDPOINT, cacheId);
     }
 
     public DexPriceResponse askPrice(String tokenId, String currency, double amount) {
-        return getPrice(tokenId, currency, amount, ASK_SERVICE_ENDPOINT);
+        String cacheId = getCacheId(tokenId, currency, true);
+        return getPrice(tokenId, currency, amount, ASK_SERVICE_ENDPOINT, cacheId);
     }
 
-    private DexPriceResponse getPrice(String tokenId, String currency, double amount, String url) {
+    private DexPriceResponse getPrice(String tokenId, String currency, double amount, String url, String cacheId) {
         final Date requestTime = new Date();
-        String cacheId = getCacheId(tokenId, currency);
         boolean permitCall;
         synchronized (LOCK_OBJECT) {
             long diffMs = System.currentTimeMillis() - lastTimeApiRequest;
@@ -108,10 +109,11 @@ public class DEXPriceServiceImpl implements DEXPriceService {
     }
 
     public void removeCacheItem(String tokenId, String currency) {
-        cache.remove(getCacheId(tokenId, currency));
+        cache.remove(getCacheId(tokenId, currency, true));
+        cache.remove(getCacheId(tokenId, currency, false));
     }
 
-    private String getCacheId(String tokenId, String currency) {
-        return tokenId + "_" + currency;
+    private String getCacheId(String tokenId, String currency, boolean isAsk) {
+        return tokenId + "_" + currency + "_" + (isAsk ? "ask" : "bid");
     }
 }

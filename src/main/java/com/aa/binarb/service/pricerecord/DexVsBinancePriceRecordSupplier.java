@@ -46,12 +46,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         double primaryDexAskPrice = getPrimaryDexPrice(instrument, true, priceCurrency, amount);
 
         Double primaryDexBidPrice = null;
-        if (!ASKS_ONLY) {
+        if (!ASKS_ONLY || (System.currentTimeMillis() - Optional.ofNullable(lastSignalTime).orElse(0L)) / 1000 / 60 < READ_BID_MINUTES) {
             primaryDexBidPrice = getPrimaryDexPrice(instrument, false, priceCurrency, amount);
-        } else {
-            if ((System.currentTimeMillis() - Optional.ofNullable(lastSignalTime).orElse(0L)) / 1000 / 60 < READ_BID_MINUTES) {
-                primaryDexBidPrice = getPrimaryDexPrice(instrument, false, priceCurrency, amount);
-            }
         }
 
         return PriceRecord.builder()

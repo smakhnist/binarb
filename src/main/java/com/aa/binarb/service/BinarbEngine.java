@@ -97,7 +97,6 @@ public class BinarbEngine {
 
     public void stop() {
         isRunning.set(false);
-        threadPoolExecutor.shutdown();
     }
 
     public EngineStatus getStatus() {
@@ -142,6 +141,8 @@ public class BinarbEngine {
             }
         } catch (InterruptedException e) {
             log.error("Engine iteration interrupted for some reason", e);
+        } finally {
+            threadPoolExecutor.shutdown();
         }
 
         long iterationMillis = stopWatch.stop();
