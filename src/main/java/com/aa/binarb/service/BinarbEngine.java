@@ -2,6 +2,7 @@ package com.aa.binarb.service;
 
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -177,13 +178,22 @@ public class BinarbEngine {
 
     private void checkIlliquidInstruments() {
         Map<String, Long> illiquidInstruments = healthMonitor.getIlliquidInstruments();
-        illiquidInstruments.entrySet().removeIf(entry -> (System.currentTimeMillis() - entry.getValue()) / 60 / 1000 >= ILLIQUID_STOP_MINUTES);
+
+        for (Iterator<Map.Entry<String, Long>> iterator = illiquidInstruments.entrySet().iterator(); iterator.hasNext(); ) {
+            Map.Entry<String, Long> entry = iterator.next();
+            String pair = entry.getKey();
+            Long timeMarkedIlliquid = entry.getValue();
+            if ((System.currentTimeMillis() - timeMarkedIlliquid) / 60 / 1000 >= ILLIQUID_STOP_MINUTES){
+                healthMonitor.getCurrentDiffPercent().remove(pair);
+                iterator.remove();
+            }
+        }
 
         for (Instrument instrument : instruments) {
             String pair = instrument.getPair();
             if (!illiquidInstruments.containsKey(pair)) {
                 double diff = healthMonitor.getCurrentDiffPercent().getOrDefault(pair, Double.POSITIVE_INFINITY);
-                if (diff < ILLIQUID_DIFF) {
+                if (ILLIQUID_DIFF != null && diff < ILLIQUID_DIFF) {
                     log.info("Instrument {} put to illiquid. Current diff {}", pair, diff);
                     illiquidInstruments.putIfAbsent(pair, System.currentTimeMillis());
                     dexPriceService.removeCacheItem(instrument.getPrimaryDexTokenId(), InstrumentUtil.getCoinFromPair(pair));
