@@ -17,7 +17,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
-import com.aa.binarb.service.dexserver.callback.SubscribedCallback;
+import com.aa.binarb.service.dexserver.api.Pair;
+import com.aa.binarb.service.dexserver.api.SubscribeRequest;
+import com.aa.binarb.service.dexserver.api.SubscribedCallback;
+import com.aa.binarb.service.dexserver.api.UnsubscribeRequest;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import lombok.AllArgsConstructor;
@@ -64,25 +67,21 @@ public class DexPriceServerImpl {
     }
 
     public DexPriceResponse bidPrice(String tokenId, String currency, double amount) {
-        // todo kaniztra
-//        String cacheId = getCacheId(tokenId, currency, false);
-//        return getPrice(tokenId, currency, amount, BID_SERVICE_ENDPOINT, cacheId);
+        // todo get from cache
         return null;
     }
 
     public DexPriceResponse askPrice(String tokenId, String currency, double amount) {
-        // todo kaniztra
-//        String cacheId = getCacheId(tokenId, currency, true);
-//        return getPrice(tokenId, currency, amount, ASK_SERVICE_ENDPOINT, cacheId);
+        // todo get from cache
         return null;
     }
 
-    public void subscribe(String clientId, List<String> pairs, RequestType requestType, SubscribedCallback callback) {
+    public void subscribe(String clientId, List<Pair> pairs, RequestType requestType, SubscribedCallback callback) {
         subscribeRequests.putIfAbsent(clientId, new ArrayList<>());
         subscribeRequests.get(clientId).add(new SubscribeRequest(pairs, requestType, callback));
     }
 
-    public void unsubscribe(String clientId, List<String> pairs, RequestType requestType) {
+    public void unsubscribe(String clientId, List<Pair> pairs, RequestType requestType) {
         unsubscribeRequests.putIfAbsent(clientId, new ArrayList<>());
         unsubscribeRequests.get(clientId).add(new UnsubscribeRequest(pairs, requestType));
     }
@@ -143,8 +142,8 @@ public class DexPriceServerImpl {
             List<UnsubscribeRequest> clientRequests = entry.getValue();
             for (Iterator<UnsubscribeRequest> it = clientRequests.iterator(); it.hasNext(); ) {
                 UnsubscribeRequest request = it.next();
-                for (String pair : request.pairs) {
-                    for (Element element : getElementsByType(pair, request.requestType)){
+                for (Pair pair : request.getPairs()) {
+                    for (Element element : getElementsByType(pair, request.getRequestType())){
                         Set<String> currentClientIds = pairToClientIds.get(element);
                         if (currentClientIds != null) {
                             currentClientIds.remove(clientId);
@@ -161,7 +160,7 @@ public class DexPriceServerImpl {
         }
     }
 
-    private List<Element> getElementsByType(String pair, RequestType requestType) {
+    private List<Element> getElementsByType(Pair pair, RequestType requestType) {
         switch (requestType){
             case ASK:
                 return Collections.singletonList(new Element(pair, true));
@@ -180,12 +179,12 @@ public class DexPriceServerImpl {
             List<SubscribeRequest> clientRequests = entry.getValue();
 
             for (SubscribeRequest request : clientRequests) {
-                for (String pair : request.pairs) {
-                    for (Element element : getElementsByType(pair, request.requestType)) {
+                for (Pair pair : request.getPairs()) {
+                    for (Element element : getElementsByType(pair, request.getRequestType())) {
                         pairToClientIds.putIfAbsent(element, new HashSet<>());
                         Set<String> currentClients = pairToClientIds.get(element);
                         currentClients.add(clientId);
-                        request.registered = true;
+                        request.setRegistered(true);
                     }
                 }
             }
@@ -199,16 +198,16 @@ public class DexPriceServerImpl {
 
             for (Iterator<SubscribeRequest> it = clientRequests.iterator(); it.hasNext(); ) {
                 SubscribeRequest request = it.next();
-                if (request.registered) {
-                    Set<String> subscribedResponseList = new HashSet<>();
-                    for (String pair : request.pairs){
-                        List<Element> elements = getElementsByType(pair, request.requestType);
+                if (request.isRegistered()) {
+                    List<Pair> subscribedResponseList = new ArrayList<>();
+                    for (Pair pair : request.getPairs()){
+                        List<Element> elements = getElementsByType(pair, request.getRequestType());
                         boolean contains = elements.stream().allMatch(element -> cache.containsKey(element));
                         if (contains){
                             subscribedResponseList.add(pair);
                         }
                     }
-                    request.callback.onSubscribed(subscribedResponseList);
+                    request.getCallback().onSubscribed(subscribedResponseList);
                     it.remove(); // remove request
                 }
             }
@@ -216,28 +215,21 @@ public class DexPriceServerImpl {
     }
 
     @AllArgsConstructor
-    private static class UnsubscribeRequest {
-        private final List<String> pairs;
-        private final RequestType requestType;
-    }
-
-    private static class SubscribeRequest {
-        private final List<String> pairs;
-        private final RequestType requestType;
-        private final SubscribedCallback callback;
-        private boolean registered;
-
-        public SubscribeRequest(List<String> pairs, RequestType requestType, SubscribedCallback callback) {
-            this.pairs = pairs;
-            this.requestType = requestType;
-            this.callback = callback;
-        }
-    }
-
-    @AllArgsConstructor
     @EqualsAndHashCode
     private static class Element {
-        private final String pair;
+        private final String tokenId;
+        private final String currency;
         private final boolean isAsk;
+        private final double amount;
+        private final String name;
+
+        public Element(Pair pair, boolean isAsk) {
+            this.tokenId = pair.getTokenId();
+            this.currency = pair.getCurrency();
+            this.amount = pair.getAmount();
+            this.name = pair.getName();
+
+            this.isAsk = isAsk;
+        }
     }
 }
