@@ -1,5 +1,6 @@
 package com.aa.binarb.service.dexserver;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -23,17 +24,24 @@ import com.aa.binarb.service.dexserver.api.SubscribedCallback;
 import com.aa.binarb.service.dexserver.api.UnsubscribeRequest;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
+import io.github.resilience4j.ratelimiter.RateLimiter;
+import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Component;
+
 
 @Component
 @Slf4j
 @RequiredArgsConstructor
 public class DexPriceServerImpl {
     private final DexServerHealthMonitor healthMonitor;
+
+    private final DexPriceService dexPriceService;
 
     private final Map<Element, Set<String>> pairToClientIds = new ConcurrentHashMap<>(); // pair -> clientIds
 
@@ -48,13 +56,27 @@ public class DexPriceServerImpl {
     @ReloadableValue("${dex.price.server.thread.pool.size}")
     private Integer THREAD_POOL_SIZE;
 
+    @ReloadableValue("${dex.price.server.requests.per.second}")
+    private int MAX_REQUESTS_PER_SECOND;
+
+    private RateLimiter rateLimiter;
+
+
     public void start() {
+        RateLimiterConfig config = RateLimiterConfig.custom()
+                .limitRefreshPeriod(Duration.ofSeconds(1))
+                .limitForPeriod(MAX_REQUESTS_PER_SECOND)
+                .build();
+
+        rateLimiter = RateLimiter.of("dex_price", config);
+
         DexPriceServerStatus status = getStatus();
         if (status != DexPriceServerStatus.STOPPED) {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
         } else {
             isRunning.set(true);
         }
+
         new Thread(() -> {
             while (isRunning.get()) {
                 iterate();
@@ -66,14 +88,32 @@ public class DexPriceServerImpl {
         isRunning.set(false);
     }
 
-    public DexPriceResponse bidPrice(String tokenId, String currency, double amount) {
-        // todo get from cache
-        return null;
+    public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount) {
+        return bidPrice(name, tokenId, currency, amount, false);
     }
 
-    public DexPriceResponse askPrice(String tokenId, String currency, double amount) {
-        // todo get from cache
-        return null;
+    public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount) {
+        return askPrice(name, tokenId, currency, amount, false);
+    }
+
+    public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount, boolean directly) {
+        if (directly) {
+            return dexPriceService.getPrice(tokenId, currency, amount, false);
+        }else {
+            Pair pair = new Pair(name, tokenId, currency, amount);
+            Element element = getElementsByType(pair, RequestType.BID).get(0);
+            return cache.get(element);
+        }
+    }
+
+    public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount, boolean directly) {
+        if (directly) {
+            return dexPriceService.getPrice(tokenId, currency, amount, true);
+        }else {
+            Pair pair = new Pair(name, tokenId, currency, amount);
+            Element element = getElementsByType(pair, RequestType.ASK).get(0);
+            return cache.get(element);
+        }
     }
 
     public void subscribe(String clientId, List<Pair> pairs, RequestType requestType, SubscribedCallback callback) {
@@ -87,7 +127,14 @@ public class DexPriceServerImpl {
     }
 
     public void unsubscribeAll(String clientId) {
-        // todo
+        List<Pair> toUnsubscribe = new ArrayList<>();
+        for (Map.Entry<Element, Set<String>> entry : pairToClientIds.entrySet()) {
+            if (entry.getValue().contains(clientId)) {
+                Element element = entry.getKey();
+                toUnsubscribe.add(new Pair(null, element.getTokenId(), element.getCurrency(), element.getAmount()));
+            }
+        }
+        unsubscribe(clientId, toUnsubscribe, RequestType.BID_ASK);
     }
 
     public DexPriceServerStatus getStatus() {
@@ -102,6 +149,10 @@ public class DexPriceServerImpl {
         }
     }
 
+    public void removeCacheItem(Pair pair) {
+        cache.keySet().removeAll(getElementsByType(pair, RequestType.BID_ASK));
+    }
+
     private void iterate() {
         log.info("Iteration started");
         StopWatch2 stopWatch = new StopWatch2();
@@ -111,10 +162,19 @@ public class DexPriceServerImpl {
 
         threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
         CountDownLatch latch = new CountDownLatch(pairToClientIds.size());
-        for (Map.Entry<Element, Set<String>> entry : pairToClientIds.entrySet()) {
-            Element element = entry.getKey();
-            // todo kaniztra
-        }
+        threadPoolExecutor.execute(() -> {
+            try {
+                rateLimiter.acquirePermission();
+                for (Map.Entry<Element, Set<String>> entry : pairToClientIds.entrySet()) {
+                    Element element = entry.getKey();
+                    cache.put(element, dexPriceService.getPrice(element.getTokenId(), element.getCurrency(),
+                            element.getAmount(), element.isAsk()));
+                }
+            }finally {
+                latch.countDown();
+            }
+        });
+
 
         try {
             if (!latch.await(100, TimeUnit.SECONDS)) { // 100 sec
@@ -193,7 +253,6 @@ public class DexPriceServerImpl {
 
     private void performSubscriptionCallbacks() {
         for (Map.Entry<String, List<SubscribeRequest>> entry : subscribeRequests.entrySet()) {
-            String clientId = entry.getKey();
             List<SubscribeRequest> clientRequests = entry.getValue();
 
             for (Iterator<SubscribeRequest> it = clientRequests.iterator(); it.hasNext(); ) {
@@ -202,7 +261,7 @@ public class DexPriceServerImpl {
                     List<Pair> subscribedResponseList = new ArrayList<>();
                     for (Pair pair : request.getPairs()){
                         List<Element> elements = getElementsByType(pair, request.getRequestType());
-                        boolean contains = elements.stream().allMatch(element -> cache.containsKey(element));
+                        boolean contains = elements.stream().allMatch(cache::containsKey);
                         if (contains){
                             subscribedResponseList.add(pair);
                         }
@@ -215,7 +274,8 @@ public class DexPriceServerImpl {
     }
 
     @AllArgsConstructor
-    @EqualsAndHashCode
+    @EqualsAndHashCode(exclude = { "name" })
+    @Getter
     private static class Element {
         private final String tokenId;
         private final String currency;
