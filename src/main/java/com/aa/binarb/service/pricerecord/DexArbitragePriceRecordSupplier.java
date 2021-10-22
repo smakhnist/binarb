@@ -46,9 +46,4 @@ public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
         throw new NotImplementedException("todo");
     }
 
-    @Override
-    public boolean isReady(Instrument instrument, boolean isAsk) {
-        return false;
-    }
-
 }

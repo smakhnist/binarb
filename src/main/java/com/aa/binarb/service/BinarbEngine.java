@@ -43,7 +43,6 @@ public class BinarbEngine {
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
-    private final DexPriceServerImpl dexPriceServer;
 
     private Map<String, String> activePositions;
     private List<Instrument> instruments;
@@ -101,11 +100,7 @@ public class BinarbEngine {
         if (isRunning.get()){
             return EngineStatus.RUNNING;
         } else {
-            if (DexPriceServerStatus.STOPPED != dexPriceServer.getStatus()){
-                return EngineStatus.STOP_PENDING;
-            } else {
-                return EngineStatus.STOPPED;
-            }
+            return EngineStatus.STOPPED;
         }
     }
 
@@ -113,12 +108,16 @@ public class BinarbEngine {
         StopWatch2 stopWatch = new StopWatch2();
 
         for (Instrument instrument : instruments) {
-            if (isRunning.get()) {
-                SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
-                if (!healthMonitor.getIlliquidInstruments().containsKey(instrument.getPair()) ||
-                        activeSwapPosition != null) { // omit any illiquid instrument but not the case when there is an active position in progress
-                    processInstrument(instrument);
+            try {
+                if (isRunning.get()) {
+                    SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
+                    if (!healthMonitor.getIlliquidInstruments().containsKey(instrument.getPair()) ||
+                            activeSwapPosition != null) { // omit any illiquid instrument but not the case when there is an active position in progress
+                        processInstrument(instrument);
+                    }
                 }
+            } catch (Exception e) {
+                log.error("Exception during iterate binarb engine {}, {}", e.getMessage(), e.getStackTrace());
             }
         }
         long iterationMillis = stopWatch.stop();
@@ -130,27 +129,25 @@ public class BinarbEngine {
     }
 
     private void processInstrument(Instrument instrument) {
-        if (priceRecordSupplier.isReady(instrument, true)) {
-            SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
-            long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
-            PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
+        SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
+        long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
+        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
 
-            if (activeSwapPosition != null) {
-                if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
-                    log.info(String.format("got close condition for %s", instrument.getPair()));
-                    binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
-                }
-            } else {
-                if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
-                    priceRecordSupplier.onEntrySignal(priceRecord, instrument);
-                    log.info(String.format("got signal on %s", instrument.getPair()));
-                    SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
-                    activePositions.put(instrument.getPair(), newPosition.getId());
-                }
+        if (activeSwapPosition != null) {
+            if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
+                log.info(String.format("got close condition for %s", instrument.getPair()));
+                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
             }
-            priceRecorder.save(instrument.getPair(), priceRecord);
-            healthMonitor.getCurrentDiffPercent().put(priceRecord.getInstrument(), priceRecord.calculateAndGetDiffPercent());
+        } else {
+            if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
+                priceRecordSupplier.onEntrySignal(priceRecord, instrument);
+                log.info(String.format("got signal on %s", instrument.getPair()));
+                SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
+                activePositions.put(instrument.getPair(), newPosition.getId());
+            }
         }
+        priceRecorder.save(instrument.getPair(), priceRecord);
+        healthMonitor.getCurrentDiffPercent().put(priceRecord.getInstrument(), priceRecord.calculateAndGetDiffPercent());
     }
 
     private void checkIlliquidInstruments() {

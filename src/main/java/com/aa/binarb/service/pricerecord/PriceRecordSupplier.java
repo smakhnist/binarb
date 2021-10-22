@@ -18,8 +18,4 @@ public interface PriceRecordSupplier {
     void subscribeInstruments(List<Instrument> instruments);
 
     void unsubscribeInstruments(List<Instrument> instruments);
-
-    boolean isReady(Instrument instrument, boolean isAsk);
-
-
 }
