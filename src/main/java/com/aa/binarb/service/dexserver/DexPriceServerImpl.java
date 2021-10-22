@@ -295,7 +295,7 @@ public class DexPriceServerImpl {
     }
 
     @AllArgsConstructor
-    @EqualsAndHashCode(exclude = { "name" })
+    @EqualsAndHashCode(exclude = { "name", "pair" })
     @Getter
     private static class Element {
         private final String tokenId;
@@ -303,7 +303,7 @@ public class DexPriceServerImpl {
         private final boolean isAsk;
         private final double amount;
         private final String name;
-        private Pair pair;
+        private final Pair pair;
 
         public Element(Pair pair, boolean isAsk) {
             this.tokenId = pair.getTokenId();
