@@ -1,10 +1,8 @@
 package com.aa.binarb.service.pricerecord;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,8 +47,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private final DatabankService databankService;
     private final HealthMonitor healthMonitor;
 
-    private Set<Pair> subscribedBids = new HashSet<>();
-    private Set<Pair> subscribedAsks = new HashSet<>();
+    private final Set<Pair> subscribedBids = new HashSet<>();
+    private final Set<Pair> subscribedAsks = new HashSet<>();
 
     public PriceRecord buildPriceRecord(Instrument instrument, Long lastSignalTime) {
         String pairName = instrument.getPair();
@@ -88,8 +86,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     @Override
-    public void onStart(List<Instrument> instruments) {
-        dexPriceServer.start();
+    public void start(List<Instrument> instruments) {
         subscribeInstrumentsAsks(instruments);
         if (!ASKS_ONLY) {
             subscribeInstrumentsBids(instruments);
@@ -97,11 +94,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     @Override
-    public void onStop() {
+    public void stop() {
         dexPriceServer.unsubscribeAll(DEX_PRICE_CLIENT_ID);
         subscribedAsks.clear();
         subscribedBids.clear();
-        dexPriceServer.stop();
     }
 
     @Override
@@ -126,13 +122,17 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private void unsubscribeInstrumentsBids(List<Instrument> instruments) {
         List<Pair> pairs = instruments.stream().map(this::instrumentToPair).collect(Collectors.toList());
         dexPriceServer.unsubscribe(DEX_PRICE_CLIENT_ID, pairs, RequestType.BID);
-        subscribedBids.removeAll(pairs);
+        for (Pair pair : pairs) {
+            subscribedBids.remove(pair);
+        }
     }
 
     private void unsubscribeInstrumentsAsks(List<Instrument> instruments) {
         List<Pair> pairs = instruments.stream().map(this::instrumentToPair).collect(Collectors.toList());
         dexPriceServer.unsubscribe(DEX_PRICE_CLIENT_ID, pairs, RequestType.ASK);
-        subscribedAsks.removeAll(pairs);
+        for (Pair pair : pairs) {
+            subscribedAsks.remove(pair);
+        }
     }
 
     @Override
@@ -145,21 +145,15 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     private void subscribeInstrumentsBids(List<Instrument> instruments) {
         List<Pair> pairs = instruments.stream().map(this::instrumentToPair).collect(Collectors.toList());
-        SubscribedCallback subscribedCallback = subscribed -> {
-            subscribedBids.addAll(subscribed);
-        };
+        SubscribedCallback subscribedCallback = subscribed -> subscribedBids.addAll(subscribed);
         dexPriceServer.subscribe(DEX_PRICE_CLIENT_ID, pairs, RequestType.BID, subscribedCallback);
     }
 
     private void subscribeInstrumentsAsks(List<Instrument> instruments) {
         List<Pair> pairs = instruments.stream().map(this::instrumentToPair).collect(Collectors.toList());
-        SubscribedCallback subscribedCallback = subscribed -> {
-            subscribedBids.addAll(subscribed);
-        };
+        SubscribedCallback subscribedCallback = subscribed -> subscribedAsks.addAll(subscribed);
         dexPriceServer.subscribe(DEX_PRICE_CLIENT_ID, pairs, RequestType.ASK, subscribedCallback);
     }
-
-
 
     @Override
     public boolean isReady(Instrument instrument, boolean isAsk) {

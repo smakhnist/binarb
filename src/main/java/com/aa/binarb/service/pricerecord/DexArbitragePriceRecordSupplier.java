@@ -22,12 +22,12 @@ public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     @Override
-    public void onStart(List<Instrument> instruments) {
+    public void start(List<Instrument> instruments) {
         throw new NotImplementedException("todo");
     }
 
     @Override
-    public void onStop() {
+    public void stop() {
         throw new NotImplementedException("todo");
     }
 

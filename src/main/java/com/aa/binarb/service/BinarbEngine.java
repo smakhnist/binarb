@@ -80,7 +80,7 @@ public class BinarbEngine {
         } else {
             isRunning.set(true);
         }
-        priceRecordSupplier.onStart(instruments);
+        priceRecordSupplier.start(instruments);
         new Thread(() -> {
             while (isRunning.get()) {
                 iterate();
@@ -89,7 +89,7 @@ public class BinarbEngine {
     }
 
     public void stop() {
-        priceRecordSupplier.onStop();
+        priceRecordSupplier.stop();
         isRunning.set(false);
     }
 
@@ -109,10 +109,12 @@ public class BinarbEngine {
         StopWatch2 stopWatch = new StopWatch2();
 
         for (Instrument instrument : instruments) {
-            SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
-            if (!healthMonitor.getIlliquidInstruments().containsKey(instrument.getPair()) ||
-                    activeSwapPosition != null) { // omit any illiquid instrument but not the case when there is an active position in progress
-                processInstrument(instrument);
+            if (isRunning.get()) {
+                SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
+                if (!healthMonitor.getIlliquidInstruments().containsKey(instrument.getPair()) ||
+                        activeSwapPosition != null) { // omit any illiquid instrument but not the case when there is an active position in progress
+                    processInstrument(instrument);
+                }
             }
         }
         long iterationMillis = stopWatch.stop();

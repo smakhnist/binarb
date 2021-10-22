@@ -10,6 +10,7 @@ import com.aa.binarb.controller.dto.ReloadableValueDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.service.EngineStatus;
+import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.swap.SwapPositionService;
 import com.aa.binarb.spring.property.ReloadablePropertiesService;
@@ -35,6 +36,7 @@ public class BinarbController {
     private final HealthMonitor healthMonitor;
     private final DexServerHealthMonitor dexServerHealthMonitor;
     private final BinarbEngine binarbEngine;
+    private final DexPriceServerImpl dexPriceServer;
     private final ReloadablePropertiesService reloadablePropertiesService;
     private final SwapPositionService swapPositionService;
 
@@ -81,16 +83,21 @@ public class BinarbController {
         swapPositionService.closeById(positionId);
     }
 
-    @PostMapping("/engine/start")
-    public String startEngine() {
-        binarbEngine.start();
-        return "Started";
+    @PostMapping("/engine/restart")
+    public String restart() {
+        binarbEngine.stop();
+        dexPriceServer.stop(() -> {
+            dexPriceServer.start();
+            binarbEngine.start();
+        });
+        return "Restarted";
     }
 
     @PostMapping("/engine/stop")
     public String stopEngine() {
         binarbEngine.stop();
-        return "Stopped";
+        dexPriceServer.stop(() -> log.info("dexPriceServer has been stopped"));
+        return "Stopped executed";
     }
 
     @GetMapping("/echo")

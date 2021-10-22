@@ -31,7 +31,6 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.stereotype.Component;
 
 
@@ -60,7 +59,7 @@ public class DexPriceServerImpl {
     private int MAX_REQUESTS_PER_SECOND;
 
     private RateLimiter rateLimiter;
-
+    private Runnable onStopCallback;
 
     public void start() {
         RateLimiterConfig config = RateLimiterConfig.custom()
@@ -81,10 +80,26 @@ public class DexPriceServerImpl {
             while (isRunning.get()) {
                 iterate();
             }
+
+            if (!isRunning.get()) {
+                pairToClientIds.clear();
+                cache.clear();
+                unsubscribeRequests.clear();
+                subscribeRequests.clear();
+                healthMonitor.resetTimingStatistics();
+
+                if (onStopCallback != null) {
+                    onStopCallback.run();
+                }
+            }
         }).start();
     }
 
     public void stop() {
+    }
+
+    public void stop(Runnable onStop) {
+        onStopCallback = onStop;
         isRunning.set(false);
     }
 
@@ -129,9 +144,10 @@ public class DexPriceServerImpl {
     public void unsubscribeAll(String clientId) {
         List<Pair> toUnsubscribe = new ArrayList<>();
         for (Map.Entry<Element, Set<String>> entry : pairToClientIds.entrySet()) {
-            if (entry.getValue().contains(clientId)) {
-                Element element = entry.getKey();
-                toUnsubscribe.add(new Pair(null, element.getTokenId(), element.getCurrency(), element.getAmount()));
+            Element element = entry.getKey();
+            Set<String> clientIds = entry.getValue();
+            if (clientIds.contains(clientId)) {
+                toUnsubscribe.add(element.pair);
             }
         }
         unsubscribe(clientId, toUnsubscribe, RequestType.BID_ASK);
@@ -150,7 +166,10 @@ public class DexPriceServerImpl {
     }
 
     public void removeCacheItem(Pair pair) {
-        cache.keySet().removeAll(getElementsByType(pair, RequestType.BID_ASK));
+        Set<Element> elements = cache.keySet();
+        for (Element element : getElementsByType(pair, RequestType.BID_ASK)) {
+            elements.remove(element);
+        }
     }
 
     private void iterate() {
@@ -170,7 +189,7 @@ public class DexPriceServerImpl {
                     cache.put(element, dexPriceService.getPrice(element.getTokenId(), element.getCurrency(),
                             element.getAmount(), element.isAsk()));
                 }
-            }finally {
+            } finally {
                 latch.countDown();
             }
         });
@@ -186,7 +205,9 @@ public class DexPriceServerImpl {
             threadPoolExecutor.shutdown();
         }
 
-        performSubscriptionCallbacks();
+        if (isRunning.get()) {
+            performSubscriptionCallbacks();
+        }
 
         long iterationMillis = stopWatch.stop();
         healthMonitor.getCurrentDexServerIterationTime().set(iterationMillis);
@@ -282,12 +303,14 @@ public class DexPriceServerImpl {
         private final boolean isAsk;
         private final double amount;
         private final String name;
+        private Pair pair;
 
         public Element(Pair pair, boolean isAsk) {
             this.tokenId = pair.getTokenId();
             this.currency = pair.getCurrency();
             this.amount = pair.getAmount();
             this.name = pair.getName();
+            this.pair = pair;
 
             this.isAsk = isAsk;
         }

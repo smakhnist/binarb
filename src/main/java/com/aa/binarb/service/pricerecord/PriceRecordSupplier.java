@@ -9,9 +9,9 @@ import java.util.List;
 public interface PriceRecordSupplier {
     PriceRecord buildPriceRecord(Instrument instrument, Long lastSignalTime);
 
-    void onStart(List<Instrument> instruments);
+    void start(List<Instrument> instruments);
 
-    void onStop();
+    void stop();
 
     void onEntrySignal(PriceRecord priceRecord, Instrument instrument);
 
