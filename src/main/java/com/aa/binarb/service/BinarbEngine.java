@@ -85,11 +85,15 @@ public class BinarbEngine {
             while (isRunning.get()) {
                 iterate();
             }
+
+            if (!isRunning.get()) { // always true actually
+                priceRecordSupplier.stop();
+                healthMonitor.resetTimingStatistics();
+            }
         }).start();
     }
 
     public void stop() {
-        priceRecordSupplier.stop();
         isRunning.set(false);
     }
 

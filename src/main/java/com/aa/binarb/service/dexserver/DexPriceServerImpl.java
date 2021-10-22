@@ -81,7 +81,7 @@ public class DexPriceServerImpl {
                 iterate();
             }
 
-            if (!isRunning.get()) {
+            if (!isRunning.get()) { // always true actually
                 pairToClientIds.clear();
                 cache.clear();
                 unsubscribeRequests.clear();

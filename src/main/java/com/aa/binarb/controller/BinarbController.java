@@ -66,6 +66,7 @@ public class BinarbController {
     @GetMapping("/reset-timing-stats")
     public void resetTimingStats() {
         healthMonitor.resetTimingStatistics();
+        dexServerHealthMonitor.resetTimingStatistics();
     }
 
     @GetMapping("/reloadable-values")
