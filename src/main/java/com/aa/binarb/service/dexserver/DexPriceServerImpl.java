@@ -172,20 +172,22 @@ public class DexPriceServerImpl {
 
         threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
         CountDownLatch latch = new CountDownLatch(pairToClientIds.size());
-        threadPoolExecutor.execute(() -> {
-            rateLimiter.acquirePermission();
+
             for (Map.Entry<Element, Set<String>> entry : pairToClientIds.entrySet()) {
-                try {
-                    Element element = entry.getKey();
-                    cache.put(element, dexPriceService.getPrice(element.getTokenId(), element.getCurrency(),
-                            element.getAmount(), element.isAsk()));
-                } catch (Exception e) {
-                    log.error("Expection during get dex price: {}", e.getMessage(), e);
-                } finally{
-                    latch.countDown();
+                threadPoolExecutor.execute(() -> {
+                    try {
+                        rateLimiter.acquirePermission();
+                        Element element = entry.getKey();
+                        cache.put(element, dexPriceService.getPrice(element.getTokenId(), element.getCurrency(),
+                                element.getAmount(), element.isAsk()));
+                    } catch (Exception e) {
+                        log.error("Expection during get dex price: {}", e.getMessage(), e);
+                    } finally{
+                        latch.countDown();
                 }
+                });
         }
-        });
+
 
 
         try {
