@@ -14,7 +14,7 @@ import java.util.Map;
 public class DexServerHealthMonitorDto {
     private Long maxDexServerIterationTime;
     private Long currentDexServerIterationTime;
-    private Double avgDexServerEngineIterationTime;
+    private Double avgDexServerIterationTime;
 
     private Integer maxDexPriceAPISynchronousCallsAmount;
     private Integer currentDexPriceAPISynchronousCallsAmount ;

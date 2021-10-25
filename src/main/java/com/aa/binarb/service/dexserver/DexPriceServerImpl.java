@@ -99,16 +99,14 @@ public class DexPriceServerImpl {
     }
 
     public void stop(Runnable onStop) {
-        onStopCallback = onStop;
-        isRunning.set(false);
-    }
-
-    public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount) {
-        return bidPrice(name, tokenId, currency, amount, false);
-    }
-
-    public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount) {
-        return askPrice(name, tokenId, currency, amount, false);
+        if (isRunning.get()) {
+            onStopCallback = onStop;
+            isRunning.set(false);
+        }else {
+            if (onStop != null) {
+                onStop.run();
+            }
+        }
     }
 
     public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount, boolean directly) {
@@ -162,13 +160,6 @@ public class DexPriceServerImpl {
             } else {
                 return DexPriceServerStatus.STOPPED;
             }
-        }
-    }
-
-    public void removeCacheItem(Pair pair) {
-        Set<Element> elements = cache.keySet();
-        for (Element element : getElementsByType(pair, RequestType.BID_ASK)) {
-            elements.remove(element);
         }
     }
 
