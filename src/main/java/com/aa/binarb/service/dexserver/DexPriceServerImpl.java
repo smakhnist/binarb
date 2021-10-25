@@ -179,7 +179,9 @@ public class DexPriceServerImpl {
                     Element element = entry.getKey();
                     cache.put(element, dexPriceService.getPrice(element.getTokenId(), element.getCurrency(),
                             element.getAmount(), element.isAsk()));
-                } finally {
+                } catch (Exception e) {
+                    log.error("Expection during get dex price: {}", e.getMessage(), e);
+                } finally{
                     latch.countDown();
                 }
         }
