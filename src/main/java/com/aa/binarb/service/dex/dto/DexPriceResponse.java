@@ -11,7 +11,6 @@ import lombok.ToString;
 @ToString
 public class DexPriceResponse {
     Double price;
-    Date proxyResponseTime;
     Date apiResponseTime;
     Date requestTime;
     boolean isCache;

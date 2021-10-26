@@ -11,7 +11,7 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
-import com.aa.binarb.service.dex.DEXPriceService;
+import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -36,8 +36,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     private boolean IS_CONSIDER_SPREAD;
 
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                      CoinSwapService coinSwapService, DEXPriceService dexPriceService, HealthMonitor healthMonitor) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService, healthMonitor);
+                                      CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor) {
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor);
     }
 
     @Override
@@ -78,7 +78,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         double exitAmountIn = entryTransaction.getActualAmountOut();
         Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
         if (bidPriceExitFloor == null) {
-            bidPriceExitFloor = dexPriceService.bidPrice(position.getTokenTo(), InstrumentUtil.getCoinFromPair(position.getInstrument()), entryTransaction.getRequestedAmountIn()).getPrice();
+            bidPriceExitFloor = dexPriceServer.bidPrice(position.getInstrument(), position.getTokenTo(), InstrumentUtil.getCoinFromPair(position.getInstrument()), entryTransaction.getRequestedAmountIn(), true).getPrice();
         }
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false);
         SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),

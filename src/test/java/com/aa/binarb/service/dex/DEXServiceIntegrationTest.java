@@ -21,16 +21,6 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
     @Autowired
     DEXService dexService;
 
-    @Autowired
-    DEXPriceService dexPriceService;
-
-    @Test
-    @Disabled
-    public void testTokenPrice() {
-        DexPriceResponse pancakeResult = dexPriceService.bidPrice("0x857B222Fc79e1cBBf8Ca5f78CB133d1b7CF34BBd", "BUSD", 10000);
-        System.out.println(pancakeResult);
-    }
-
     @Test
     @Disabled
     public void testTokenInfo() {
@@ -50,9 +40,6 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
 
     @TestConfiguration
     static class StaticTestConfiguration {
-        @Bean
-        public DEXPriceServiceImpl dexPriceService() {return new DEXPriceServiceImpl(restCallerService(), healthMonitor());}
-
         @Bean
         public DEXServiceImpl dexService() {
             return new DEXServiceImpl(restCallerService());

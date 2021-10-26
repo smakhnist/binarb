@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.aa.binarb.controller.dto.DexServerHealthMonitorDto;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.dto.SwapTransactionDto;
@@ -14,6 +15,7 @@ import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.util.ReflectionUtil;
 import lombok.RequiredArgsConstructor;
@@ -60,23 +62,30 @@ public class DtoMapper {
         healthMonitorDto.setMaxEngineIterationTime(healthMonitor.getMaxEngineIterationTime().get());
         healthMonitorDto.setAvgEngineIterationTime(healthMonitor.getAvgEngineIterationTime().get());
 
-        // Dex Price Service statistics
-        healthMonitorDto.setCurrentDexPriceAPICallTime(healthMonitor.getCurrentDexPriceAPICallTime().get());
-        healthMonitorDto.setAvgDexPriceAPICallTime(healthMonitor.getAvgDexPriceAPICallTime().get());
-        healthMonitorDto.setMaxDexPriceAPICallTime(healthMonitor.getMaxDexPriceAPICallTime().get());
-
-        healthMonitorDto.setCurrentDexPriceAPISynchronousCallsAmount(healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().get());
-        healthMonitorDto.setMaxDexPriceAPISynchronousCallsAmount(healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().get());
-        healthMonitorDto.setAvgDexPriceAPISynchronousCallsAmount(healthMonitor.getAvgDexPriceAPISynchronousCallsAmount().get());
-
-        healthMonitorDto.setCurrentPriceRefreshMillis(healthMonitor.getCurrentPriceRefreshMillis().get());
-        healthMonitorDto.setMaxPriceRefreshMillis(healthMonitor.getMaxPriceRefreshMillis().get());
-        healthMonitorDto.setAvgPriceRefreshMillis(healthMonitor.getAvgPriceRefreshMillis().get());
-
         // instruments statistics
         healthMonitorDto.setCurrentDiffPercent(healthMonitor.getCurrentDiffPercent());
         healthMonitorDto.setIlliquidInstruments(healthMonitor.getIlliquidInstruments());
 
         return healthMonitorDto;
+    }
+
+    public DexServerHealthMonitorDto toDto(DexServerHealthMonitor dexServerHealthMonitor) {
+        DexServerHealthMonitorDto dexServerHealthMonitorDto = new DexServerHealthMonitorDto();
+        // Dex Price Server statistics
+
+        dexServerHealthMonitorDto.setAvgDexServerIterationTime(dexServerHealthMonitor.getAvgDexServerIterationTime().get());
+        dexServerHealthMonitorDto.setCurrentDexServerIterationTime(dexServerHealthMonitor.getCurrentDexServerIterationTime().get());
+        dexServerHealthMonitorDto.setMaxDexServerIterationTime(dexServerHealthMonitor.getMaxDexServerIterationTime().get());
+
+        dexServerHealthMonitorDto.setCurrentDexPriceAPICallTime(dexServerHealthMonitor.getCurrentDexPriceAPICallTime().get());
+        dexServerHealthMonitorDto.setAvgDexPriceAPICallTime(dexServerHealthMonitor.getAvgDexPriceAPICallTime().get());
+        dexServerHealthMonitorDto.setMaxDexPriceAPICallTime(dexServerHealthMonitor.getMaxDexPriceAPICallTime().get());
+
+        dexServerHealthMonitorDto.setCurrentDexPriceAPISynchronousCallsAmount(dexServerHealthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().get());
+        dexServerHealthMonitorDto.setMaxDexPriceAPISynchronousCallsAmount(dexServerHealthMonitor.getMaxDexPriceAPISynchronousCallsAmount().get());
+        dexServerHealthMonitorDto.setAvgDexPriceAPISynchronousCallsAmount(dexServerHealthMonitor.getAvgDexPriceAPISynchronousCallsAmount().get());
+
+        return dexServerHealthMonitorDto;
+
     }
 }
