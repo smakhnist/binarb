@@ -10,7 +10,7 @@ import com.aa.binarb.controller.dto.ReloadableValueDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.service.EngineStatus;
-import com.aa.binarb.service.dexserver.DexPriceServerImpl;
+import com.aa.binarb.service.dexserver.DexPriceServer;
 import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.swap.SwapPositionService;
 import com.aa.binarb.spring.property.ReloadablePropertiesService;
@@ -36,7 +36,7 @@ public class BinarbController {
     private final HealthMonitor healthMonitor;
     private final DexServerHealthMonitor dexServerHealthMonitor;
     private final BinarbEngine binarbEngine;
-    private final DexPriceServerImpl dexPriceServer;
+    private final DexPriceServer dexPriceServer;
     private final ReloadablePropertiesService reloadablePropertiesService;
     private final SwapPositionService swapPositionService;
 

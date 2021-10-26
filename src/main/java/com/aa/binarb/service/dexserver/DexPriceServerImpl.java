@@ -37,7 +37,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 @RequiredArgsConstructor
-public class DexPriceServerImpl {
+public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer {
     private final DexServerHealthMonitor healthMonitor;
 
     private final DexPriceService dexPriceService;
@@ -96,13 +96,14 @@ public class DexPriceServerImpl {
     }
 
     public void stop() {
+        stop(null);
     }
 
     public void stop(Runnable onStop) {
         if (isRunning.get()) {
             onStopCallback = onStop;
             isRunning.set(false);
-        }else {
+        } else {
             if (onStop != null) {
                 onStop.run();
             }
@@ -112,7 +113,7 @@ public class DexPriceServerImpl {
     public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount, boolean directly) {
         if (directly) {
             return dexPriceService.getPrice(tokenId, currency, amount, false);
-        }else {
+        } else {
             Pair pair = new Pair(name, tokenId, currency, amount);
             Element element = getElementsByType(pair, RequestType.BID).get(0);
             return cache.get(element);
@@ -122,7 +123,7 @@ public class DexPriceServerImpl {
     public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount, boolean directly) {
         if (directly) {
             return dexPriceService.getPrice(tokenId, currency, amount, true);
-        }else {
+        } else {
             Pair pair = new Pair(name, tokenId, currency, amount);
             Element element = getElementsByType(pair, RequestType.ASK).get(0);
             return cache.get(element);
@@ -151,11 +152,15 @@ public class DexPriceServerImpl {
         unsubscribe(clientId, toUnsubscribe, RequestType.BID_ASK);
     }
 
+    public boolean isSubscribed(String clientId, Pair pair, boolean isAsk) {
+        return pairToClientIds.getOrDefault(new Element(pair, isAsk), Collections.emptySet()).contains(clientId);
+    }
+
     public DexPriceServerStatus getStatus() {
-        if (isRunning.get()){
+        if (isRunning.get()) {
             return DexPriceServerStatus.RUNNING;
         } else {
-            if (threadPoolExecutor != null && !threadPoolExecutor.isTerminated()){
+            if (threadPoolExecutor != null && !threadPoolExecutor.isTerminated()) {
                 return DexPriceServerStatus.STOP_PENDING;
             } else {
                 return DexPriceServerStatus.STOPPED;
@@ -173,22 +178,20 @@ public class DexPriceServerImpl {
         threadPoolExecutor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
         CountDownLatch latch = new CountDownLatch(pairToClientIds.size());
 
-            for (Map.Entry<Element, Set<String>> entry : pairToClientIds.entrySet()) {
-                threadPoolExecutor.execute(() -> {
-                    try {
-                        rateLimiter.acquirePermission();
-                        Element element = entry.getKey();
-                        cache.put(element, dexPriceService.getPrice(element.getTokenId(), element.getCurrency(),
-                                element.getAmount(), element.isAsk()));
-                    } catch (Exception e) {
-                        log.error("Expection during get dex price: {}", e.getMessage(), e);
-                    } finally{
-                        latch.countDown();
+        for (Map.Entry<Element, Set<String>> entry : pairToClientIds.entrySet()) {
+            threadPoolExecutor.execute(() -> {
+                try {
+                    rateLimiter.acquirePermission();
+                    Element element = entry.getKey();
+                    cache.put(element, dexPriceService.getPrice(element.getTokenId(), element.getCurrency(),
+                            element.getAmount(), element.isAsk()));
+                } catch (Exception e) {
+                    log.error("Exception during get dex price: {}", e.getMessage(), e);
+                } finally {
+                    latch.countDown();
                 }
-                });
+            });
         }
-
-
 
         try {
             if (!latch.await(100, TimeUnit.SECONDS)) { // 100 sec
@@ -219,7 +222,7 @@ public class DexPriceServerImpl {
             for (Iterator<UnsubscribeRequest> it = clientRequests.iterator(); it.hasNext(); ) {
                 UnsubscribeRequest request = it.next();
                 for (Pair pair : request.getPairs()) {
-                    for (Element element : getElementsByType(pair, request.getRequestType())){
+                    for (Element element : getElementsByType(pair, request.getRequestType())) {
                         Set<String> currentClientIds = pairToClientIds.get(element);
                         if (currentClientIds != null) {
                             currentClientIds.remove(clientId);
@@ -237,7 +240,7 @@ public class DexPriceServerImpl {
     }
 
     private List<Element> getElementsByType(Pair pair, RequestType requestType) {
-        switch (requestType){
+        switch (requestType) {
             case ASK:
                 return Collections.singletonList(new Element(pair, true));
             case BID:
@@ -275,10 +278,10 @@ public class DexPriceServerImpl {
                 SubscribeRequest request = it.next();
                 if (request.isRegistered()) {
                     List<Pair> subscribedResponseList = new ArrayList<>();
-                    for (Pair pair : request.getPairs()){
+                    for (Pair pair : request.getPairs()) {
                         List<Element> elements = getElementsByType(pair, request.getRequestType());
                         boolean contains = elements.stream().allMatch(cache::containsKey);
-                        if (contains){
+                        if (contains) {
                             subscribedResponseList.add(pair);
                         }
                     }
@@ -290,7 +293,7 @@ public class DexPriceServerImpl {
     }
 
     @AllArgsConstructor
-    @EqualsAndHashCode(exclude = { "name", "pair" })
+    @EqualsAndHashCode(exclude = {"name", "pair"})
     @Getter
     private static class Element {
         private final String tokenId;
@@ -304,10 +307,10 @@ public class DexPriceServerImpl {
             this.tokenId = pair.getTokenId();
             this.currency = pair.getCurrency();
             this.amount = pair.getAmount();
+            this.isAsk = isAsk;
+
             this.name = pair.getName();
             this.pair = pair;
-
-            this.isAsk = isAsk;
         }
     }
 }
