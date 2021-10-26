@@ -1,6 +1,7 @@
 package com.aa.binarb.configuration;
 
 import com.aa.binarb.service.BinarbEngine;
+import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.ira.notifier.TelegramSender;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.impl.client.CloseableHttpClient;
@@ -69,6 +70,9 @@ public class ApplicationConfiguration {
 
     @EventListener(ApplicationReadyEvent.class)
     public void applicationReady(ApplicationReadyEvent event) {
+        DexPriceServerImpl dexPriceServer = event.getApplicationContext().getBean(DexPriceServerImpl.class);
+        dexPriceServer.start();
+
         BinarbEngine binarbEngine = event.getApplicationContext().getBean(BinarbEngine.class);
         binarbEngine.start();
     }

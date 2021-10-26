@@ -4,11 +4,14 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
 import com.aa.binarb.controller.dto.BinarbPositionsResponseDto;
+import com.aa.binarb.controller.dto.DexServerHealthMonitorDto;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.ReloadableValueDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.service.EngineStatus;
+import com.aa.binarb.service.dexserver.DexPriceServer;
+import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.swap.SwapPositionService;
 import com.aa.binarb.spring.property.ReloadablePropertiesService;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
@@ -31,7 +34,9 @@ public class BinarbController {
     private final DtoMapper dtoMapper;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final HealthMonitor healthMonitor;
+    private final DexServerHealthMonitor dexServerHealthMonitor;
     private final BinarbEngine binarbEngine;
+    private final DexPriceServer dexPriceServer;
     private final ReloadablePropertiesService reloadablePropertiesService;
     private final SwapPositionService swapPositionService;
 
@@ -48,6 +53,11 @@ public class BinarbController {
         return dtoMapper.toDto(healthMonitor);
     }
 
+    @GetMapping("/dex_price_health")
+    public DexServerHealthMonitorDto getDexPriceHealth() {
+        return dtoMapper.toDto(dexServerHealthMonitor);
+    }
+
     @GetMapping("/engine/status")
     public EngineStatus engineStatus() {
         return binarbEngine.getStatus();
@@ -56,6 +66,7 @@ public class BinarbController {
     @GetMapping("/reset-timing-stats")
     public void resetTimingStats() {
         healthMonitor.resetTimingStatistics();
+        dexServerHealthMonitor.resetTimingStatistics();
     }
 
     @GetMapping("/reloadable-values")
@@ -73,16 +84,21 @@ public class BinarbController {
         swapPositionService.closeById(positionId);
     }
 
-    @PostMapping("/engine/start")
-    public String startEngine() {
-        binarbEngine.start();
-        return "Started";
+    @PostMapping("/engine/restart")
+    public String restart() {
+        binarbEngine.stop();
+        dexPriceServer.stop(() -> {
+            dexPriceServer.start();
+            binarbEngine.start();
+        });
+        return "Restarted";
     }
 
     @PostMapping("/engine/stop")
     public String stopEngine() {
         binarbEngine.stop();
-        return "Stopped";
+        dexPriceServer.stop(() -> log.info("dexPriceServer has been stopped"));
+        return "Stopped executed";
     }
 
     @GetMapping("/echo")

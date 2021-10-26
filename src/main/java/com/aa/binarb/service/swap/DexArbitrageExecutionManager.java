@@ -7,11 +7,9 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
-import com.aa.binarb.service.dex.DEXPriceService;
+import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.support.HealthMonitor;
-import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.NotImplementedException;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 
@@ -20,8 +18,8 @@ import org.springframework.stereotype.Service;
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
 
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                        CoinSwapService coinSwapService, DEXPriceService dexPriceService, HealthMonitor healthMonitor) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceService, healthMonitor);
+                                        CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor) {
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor);
     }
 
     @Override

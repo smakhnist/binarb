@@ -17,6 +17,7 @@
         <maven.build.timestamp.format>yyMMdd-HHmm</maven.build.timestamp.format>
         <build.timestamp>${maven.build.timestamp}</build.timestamp>
         <web3j.version>5.0.0</web3j.version>
+        <resilience4j.version>1.7.1</resilience4j.version>
     </properties>
 
     <groupId>com.aa</groupId>
@@ -64,6 +65,12 @@
             <groupId>org.web3j</groupId>
             <artifactId>utils</artifactId>
             <version>${web3j.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-ratelimiter</artifactId>
+            <version>${resilience4j.version}</version>
         </dependency>
 
         <!-- test frameworks dependencies -->
