@@ -10,12 +10,12 @@
     </parent>
 
     <properties>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>1.8</maven.compiler.source>
-        <maven.compiler.target>1.8</maven.compiler.target>
+        <java.version>1.8</java.version>
 
         <maven.build.timestamp.format>yyMMdd-HHmm</maven.build.timestamp.format>
         <build.timestamp>${maven.build.timestamp}</build.timestamp>
+
+        <logback-ext-loggly.version>0.1.5</logback-ext-loggly.version>
         <web3j.version>5.0.0</web3j.version>
         <resilience4j.version>1.7.1</resilience4j.version>
     </properties>
@@ -29,6 +29,12 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.logback-extensions</groupId>
+            <artifactId>logback-ext-loggly</artifactId>
+            <version>${logback-ext-loggly.version}</version>
         </dependency>
 
         <dependency>
@@ -102,12 +108,4 @@
             </plugin>
         </plugins>
     </build>
-
-    <repositories>
-        <repository>
-            <id>mvnrepository.com</id>
-            <url>https://mvnrepository.com/artifact</url>
-        </repository>
-    </repositories>
-
 </project>

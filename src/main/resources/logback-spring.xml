@@ -1,0 +1,38 @@
+<configuration>
+    <property name="logback.default_pattern" value="%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n" />
+    <property name="logback.file">binarb.log</property>
+    <property name="logback.loggly.id" value="ad643fb2-3524-4bfa-800e-96ab6531a40f"/>
+    <property name="logback.loggly.tag" value="binarb"/>
+
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${logback.default_pattern}</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+        <file>${logback.file}</file>
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${logback.default_pattern}</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="LOGGLY-BATCH" class="ch.qos.logback.ext.loggly.LogglyBatchAppender">
+        <endpointUrl>https://logs-01.loggly.com/inputs/${logback.loggly.id}/tag/${logback.loggly.tag}</endpointUrl>
+        <pattern>${logback.default_pattern}</pattern>
+    </appender>
+
+    <springProfile name="local,default">
+        <root level="info">
+            <appender-ref ref="STDOUT"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="prod">
+        <root level="info">
+            <appender-ref ref="STDOUT"/>
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="LOGGLY-BATCH"/>
+        </root>
+    </springProfile>
+</configuration>
