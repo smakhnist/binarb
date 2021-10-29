@@ -1,0 +1,66 @@
+package com.aa.binarb.controller;
+
+import com.aa.binarb.controller.dto.DexServerHealthMonitorDto;
+import com.aa.binarb.controller.dto.HealthMonitorDto;
+import com.aa.binarb.controller.mapper.DtoMapper;
+import com.aa.binarb.service.BinarbEngine;
+import com.aa.binarb.service.EngineStatus;
+import com.aa.binarb.service.dexserver.DexPriceServer;
+import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
+import com.aa.binarb.service.support.HealthMonitor;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/admin")
+@Slf4j
+public class AdminController {
+    private final DtoMapper dtoMapper;
+    private final HealthMonitor healthMonitor;
+    private final DexServerHealthMonitor dexServerHealthMonitor;
+    private final BinarbEngine binarbEngine;
+    private final DexPriceServer dexPriceServer;
+
+    @GetMapping("/health")
+    public HealthMonitorDto getHealth() {
+        return dtoMapper.toDto(healthMonitor);
+    }
+
+    @GetMapping("/dex_price_health")
+    public DexServerHealthMonitorDto getDexPriceHealth() {
+        return dtoMapper.toDto(dexServerHealthMonitor);
+    }
+
+    @GetMapping("/engine/status")
+    public EngineStatus engineStatus() {
+        return binarbEngine.getStatus();
+    }
+
+    @PostMapping("/reset-timing-stats")
+    public void resetTimingStats() {
+        healthMonitor.resetTimingStatistics();
+        dexServerHealthMonitor.resetTimingStatistics();
+    }
+
+    @PostMapping("/engine/restart")
+    public String restart() {
+        binarbEngine.stop();
+        dexPriceServer.stop(() -> {
+            dexPriceServer.start();
+            binarbEngine.start();
+        });
+        return "Restarted";
+    }
+
+    @PostMapping("/engine/stop")
+    public String stopEngine() {
+        binarbEngine.stop();
+        dexPriceServer.stop(() -> log.info("dexPriceServer has been stopped"));
+        return "Stopped executed";
+    }
+}

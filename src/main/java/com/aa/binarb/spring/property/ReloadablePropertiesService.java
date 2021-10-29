@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import com.aa.binarb.controller.dto.ReloadableValueDto;
 import lombok.RequiredArgsConstructor;
@@ -30,5 +31,50 @@ public class ReloadablePropertiesService {
             }
         }
         return result;
+    }
+
+    public void setValue(String key, String value) throws IllegalAccessException {
+        List<ReloadableValueDto> actualProperties = getReloadableProperties();
+        Optional<ReloadableValueDto> reloadableValueDtoOptional = actualProperties.stream().filter(e -> e.getKey().equals(key)).findAny();
+        if (!reloadableValueDtoOptional.isPresent()) {
+            throw new IllegalArgumentException(String.format("@ReloadableValue with key '%s' does not exists", key));
+        }
+
+        Optional<Property> propertyOptional = propertyRepository.findOneByKey(key);
+        Property property;
+        if (propertyOptional.isPresent()){
+            property = propertyOptional.get();
+        } else {
+            property = new Property();
+            property.setKey(key);
+        }
+        ReloadableValueDto reloadableValueDto = reloadableValueDtoOptional.get();
+        property.setValue(castToDesiredClass(value, reloadableValueDto.getValue().getClass()));
+        propertyRepository.save(property);
+    }
+
+    private static Object castToDesiredClass(String value, Class<?> clazz) {
+        if (Boolean.class == clazz) {
+            return Boolean.parseBoolean(value);
+        }
+        if (Byte.class == clazz) {
+            return Byte.parseByte(value);
+        }
+        if (Short.class == clazz) {
+            return Short.parseShort(value);
+        }
+        if (Integer.class == clazz) {
+            return Integer.parseInt(value);
+        }
+        if (Long.class == clazz) {
+            return Long.parseLong(value);
+        }
+        if (Float.class == clazz) {
+            return Float.parseFloat(value);
+        }
+        if (Double.class == clazz) {
+            return Double.parseDouble(value);
+        }
+        return value;
     }
 }

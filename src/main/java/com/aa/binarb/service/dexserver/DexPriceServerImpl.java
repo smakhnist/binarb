@@ -169,7 +169,6 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
     }
 
     private void iterate() {
-        log.info("Iteration started");
         StopWatch2 stopWatch = new StopWatch2();
 
         performUnsubscriptionRequests();
@@ -211,8 +210,6 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
         healthMonitor.getCurrentDexServerIterationTime().set(iterationMillis);
         healthMonitor.getMaxDexServerIterationTime().getAndAccumulate(iterationMillis, Math::max);
         healthMonitor.getAvgDexServerIterationTime().addAngGet(iterationMillis);
-
-        log.info("Iteration finished in {}", iterationMillis);
     }
 
     private void performUnsubscriptionRequests() {
