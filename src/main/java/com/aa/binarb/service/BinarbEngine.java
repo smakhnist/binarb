@@ -117,7 +117,7 @@ public class BinarbEngine {
                     }
                 }
             } catch (Exception e) {
-                log.error("Exception during iterate binarb engine {}, {}", e.getMessage(), e.getStackTrace());
+                log.error("Exception during iterate binarb engine. Pair: {}.  {}, {}", instrument.getPair(), e.getMessage(), e.getStackTrace());
             }
         }
         long iterationMillis = stopWatch.stop();
