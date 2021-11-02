@@ -33,8 +33,7 @@ public class DexPriceService {
     private final AtomicInteger proxyPoolIndex = new AtomicInteger(0);
     private RateLimiter rateLimiter;
 
-    @PostConstruct
-    private void init() {
+    public void init() {
         String[] proxyList = DEX_PRICE_SERVICE_ENDPOINT_LIST.split(",");
         dexPriceProxyPool = new ArrayList<>(proxyList.length);
         for (String proxy : proxyList) {
@@ -61,7 +60,7 @@ public class DexPriceService {
             Date requestTime = new Date();
             int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
             StopWatch2 stopWatch = new StopWatch2();
-            if (bypassRateLimiter) {
+            if (!bypassRateLimiter) {
                 rateLimiter.acquirePermission();
             }
             int index = proxyPoolIndex.accumulateAndGet(1, (prev, x) -> prev < dexPriceProxyPool.size() - x ? prev + x : 0);

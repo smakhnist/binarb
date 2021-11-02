@@ -62,6 +62,8 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
             isRunning.set(true);
         }
 
+        dexPriceService.init();
+
         new Thread(() -> {
             while (isRunning.get()) {
                 iterate();
