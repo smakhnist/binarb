@@ -80,6 +80,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .primaryDexAskTime(primaryDexAskPrice.getApiResponseTime())
                 .primaryDexBidTime(primaryDexBidPrice != null ? primaryDexBidPrice.getApiResponseTime() : null)
                 .createdDate(new Date())
+                .requestPrimaryDexAskTime(primaryDexAskPrice.getRequestTime())
+                .requestPrimaryDexBidTime(primaryDexBidPrice != null ? primaryDexBidPrice.getRequestTime() : null)
                 .build();
     }
 

@@ -2,6 +2,7 @@ package com.aa.binarb.service.dexserver;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.PostConstruct;
@@ -57,6 +58,7 @@ public class DexPriceService {
 
     private DexPriceResponse getPrice(String tokenId, String currency, double amount, boolean isAsk, boolean bypassRateLimiter) {
         try {
+            Date requestTime = new Date();
             int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
             StopWatch2 stopWatch = new StopWatch2();
             if (bypassRateLimiter) {
@@ -65,6 +67,7 @@ public class DexPriceService {
             int index = proxyPoolIndex.accumulateAndGet(1, (prev, x) -> prev < dexPriceProxyPool.size() - x ? prev + x : 0);
             DexPriceProxy dexPriceProxy = dexPriceProxyPool.get(index);
             DexPriceResponse response = dexPriceProxy.getPrice(tokenId, currency, amount, isAsk);
+            response.setRequestTime(requestTime); // adjust requestTime by considering rate limiter
 
             healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().accumulateAndGet(currentSynchronousCallsAmount, Math::max);
             healthMonitor.getAvgDexPriceAPISynchronousCallsAmount().addAngGet(currentSynchronousCallsAmount);
