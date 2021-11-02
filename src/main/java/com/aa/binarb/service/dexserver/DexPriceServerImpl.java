@@ -1,6 +1,5 @@
 package com.aa.binarb.service.dexserver;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -24,8 +23,6 @@ import com.aa.binarb.service.dexserver.api.SubscribedCallback;
 import com.aa.binarb.service.dexserver.api.UnsubscribeRequest;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
-import io.github.resilience4j.ratelimiter.RateLimiter;
-import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -55,26 +52,17 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
     @ReloadableValue("${dex.price.server.thread.pool.size}")
     private Integer THREAD_POOL_SIZE;
 
-    @ReloadableValue("${dex.price.server.requests.per.second}")
-    private int MAX_REQUESTS_PER_SECOND;
-
-    private RateLimiter rateLimiter;
     private Runnable onStopCallback;
 
     public void start() {
-        RateLimiterConfig config = RateLimiterConfig.custom()
-                .limitRefreshPeriod(Duration.ofSeconds(1))
-                .limitForPeriod(MAX_REQUESTS_PER_SECOND)
-                .build();
-
-        rateLimiter = RateLimiter.of("dex_price", config);
-
         DexPriceServerStatus status = getStatus();
         if (status != DexPriceServerStatus.STOPPED) {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
         } else {
             isRunning.set(true);
         }
+
+        dexPriceService.init();
 
         new Thread(() -> {
             while (isRunning.get()) {
@@ -112,7 +100,7 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
 
     public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount, boolean directly) {
         if (directly) {
-            return dexPriceService.getPrice(tokenId, currency, amount, false);
+            return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, false);
         } else {
             Pair pair = new Pair(name, tokenId, currency, amount);
             Element element = getElementsByType(pair, RequestType.BID).get(0);
@@ -122,7 +110,7 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
 
     public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount, boolean directly) {
         if (directly) {
-            return dexPriceService.getPrice(tokenId, currency, amount, true);
+            return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, true);
         } else {
             Pair pair = new Pair(name, tokenId, currency, amount);
             Element element = getElementsByType(pair, RequestType.ASK).get(0);
@@ -180,7 +168,6 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
         for (Map.Entry<Element, Set<String>> entry : pairToClientIds.entrySet()) {
             threadPoolExecutor.execute(() -> {
                 try {
-                    rateLimiter.acquirePermission();
                     Element element = entry.getKey();
                     cache.put(element, dexPriceService.getPrice(element.getTokenId(), element.getCurrency(),
                             element.getAmount(), element.isAsk()));

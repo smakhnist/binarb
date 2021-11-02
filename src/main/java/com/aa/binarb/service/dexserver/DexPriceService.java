@@ -1,13 +1,18 @@
 package com.aa.binarb.service.dexserver;
 
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
+import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
+import io.github.resilience4j.ratelimiter.RateLimiter;
+import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -21,26 +26,47 @@ public class DexPriceService {
     @Value("${dex.price.service.endpoint.list}")
     private String DEX_PRICE_SERVICE_ENDPOINT_LIST;
 
+    @ReloadableValue("${dex.price.server.requests.per.second}")
+    private int MAX_REQUESTS_PER_SECOND;
+
     private List<DexPriceProxy> dexPriceProxyPool;
     private final AtomicInteger proxyPoolIndex = new AtomicInteger(0);
+    private RateLimiter rateLimiter;
 
-    @PostConstruct
-    private void init() {
+    public void init() {
         String[] proxyList = DEX_PRICE_SERVICE_ENDPOINT_LIST.split(",");
         dexPriceProxyPool = new ArrayList<>(proxyList.length);
         for (String proxy : proxyList) {
             dexPriceProxyPool.add(new DexPriceProxy(restCallerService, proxy));
         }
+
+        RateLimiterConfig config = RateLimiterConfig.custom()
+                .limitRefreshPeriod(Duration.ofSeconds(1))
+                .limitForPeriod((int)(0.99 * MAX_REQUESTS_PER_SECOND * proxyList.length)) // 0.99 multiplayer to give a very small gap for direct calls bypassing limiter
+                .build();
+        rateLimiter = RateLimiter.of("dex_price_limiter", config);
     }
 
     public DexPriceResponse getPrice(String tokenId, String currency, double amount, boolean isAsk) {
+        return getPrice(tokenId, currency, amount, isAsk, false);
+    }
+
+    public DexPriceResponse getPriceBypassLimiter(String tokenId, String currency, double amount, boolean isAsk) {
+        return getPrice(tokenId, currency, amount, isAsk, true);
+    }
+
+    private DexPriceResponse getPrice(String tokenId, String currency, double amount, boolean isAsk, boolean bypassRateLimiter) {
         try {
+            Date requestTime = new Date();
             int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
             StopWatch2 stopWatch = new StopWatch2();
-
+            if (!bypassRateLimiter) {
+                rateLimiter.acquirePermission();
+            }
             int index = proxyPoolIndex.accumulateAndGet(1, (prev, x) -> prev < dexPriceProxyPool.size() - x ? prev + x : 0);
             DexPriceProxy dexPriceProxy = dexPriceProxyPool.get(index);
             DexPriceResponse response = dexPriceProxy.getPrice(tokenId, currency, amount, isAsk);
+            response.setRequestTime(requestTime); // adjust requestTime by considering rate limiter
 
             healthMonitor.getMaxDexPriceAPISynchronousCallsAmount().accumulateAndGet(currentSynchronousCallsAmount, Math::max);
             healthMonitor.getAvgDexPriceAPISynchronousCallsAmount().addAngGet(currentSynchronousCallsAmount);

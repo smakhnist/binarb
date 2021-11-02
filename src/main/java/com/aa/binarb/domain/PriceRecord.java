@@ -15,12 +15,17 @@ import lombok.NoArgsConstructor;
 public class PriceRecord {
     @JsonIgnore
     private String instrument;
+    private Date createdDate;
 
-    private Date primaryDexTime;
+    private Date primaryDexAskTime;
+    private Date primaryDexBidTime;
     private Double primaryDexBid;
     private double primaryDexAsk;
     private Double primaryDexBidSize;
     private double primaryDexAskSize;
+
+    private Date requestPrimaryDexAskTime;
+    private Date requestPrimaryDexBidTime;
 
     private Date benchmarkTime;
     private double benchmarkBid;
