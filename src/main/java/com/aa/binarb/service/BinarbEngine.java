@@ -19,8 +19,6 @@ import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.dexserver.DexPriceServerImpl;
-import com.aa.binarb.service.dexserver.DexPriceServerStatus;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
@@ -117,7 +115,7 @@ public class BinarbEngine {
                     }
                 }
             } catch (Exception e) {
-                log.error("Exception during iterate binarb engine. Pair: {}.  {}, {}", instrument.getPair(), e.getMessage(), e.getStackTrace());
+                log.error("Exception during iterate binarb engine for Pair '{}'", instrument.getPair(), e);
             }
         }
         long iterationMillis = stopWatch.stop();
