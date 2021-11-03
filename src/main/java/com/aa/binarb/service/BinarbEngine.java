@@ -197,13 +197,14 @@ public class BinarbEngine {
             return;
         }
 
-        //  Temporarily commented. 
+        //  Temporarily commented.
 
 //        // if entry transaction has "execution_reverted" error
 //        if (!StringUtils.isEmpty(swapPosition.getEntryTransactionId())) {
 //            SwapTransaction entryTransaction = transactionRepository.getById(swapPosition.getEntryTransactionId());
 //            if (entryTransaction.getStatus().isError() && entryTransaction.getErrorReason().equalsIgnoreCase("execution_reverted")) {
 //                swapPositionService.deleteById(positionId);
+//                activePositions.remove(pair);
 //                return;
 //            }
 //        }
