@@ -85,6 +85,8 @@ public class DtoMapper {
         dexServerHealthMonitorDto.setMaxDexPriceAPISynchronousCallsAmount(dexServerHealthMonitor.getMaxDexPriceAPISynchronousCallsAmount().get());
         dexServerHealthMonitorDto.setAvgDexPriceAPISynchronousCallsAmount(dexServerHealthMonitor.getAvgDexPriceAPISynchronousCallsAmount().get());
 
+        dexServerHealthMonitorDto.setErrorResponseAmount(dexServerHealthMonitor.getErrorResponseAmount().get());
+
         return dexServerHealthMonitorDto;
 
     }

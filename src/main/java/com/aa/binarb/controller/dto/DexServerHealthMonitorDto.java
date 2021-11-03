@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -23,4 +24,6 @@ public class DexServerHealthMonitorDto {
     private Long currentDexPriceAPICallTime;
     private Long maxDexPriceAPICallTime;
     private Double avgDexPriceAPICallTime;
+
+    private Integer errorResponseAmount;
 }

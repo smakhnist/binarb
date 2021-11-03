@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
@@ -14,6 +13,7 @@ import com.aa.binarb.util.StopWatch2;
 import io.github.resilience4j.ratelimiter.RateLimiter;
 import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -74,7 +74,15 @@ public class DexPriceService {
             healthMonitor.getCurrentDexPriceAPICallTime().set(stopWatch.stop());
             healthMonitor.getMaxDexPriceAPICallTime().accumulateAndGet(stopWatch.stop(), Math::max);
             healthMonitor.getAvgDexPriceAPICallTime().addAngGet(stopWatch.stop());
+
+            if (StringUtils.isNotEmpty(response.getError())) {
+                healthMonitor.getErrorResponseAmount().incrementAndGet();
+            }
+
             return response;
+        } catch (Exception e){
+            healthMonitor.getErrorResponseAmount().incrementAndGet();
+            throw e;
         } finally {
             healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().decrementAndGet();
         }
