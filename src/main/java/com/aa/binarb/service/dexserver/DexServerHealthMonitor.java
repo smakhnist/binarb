@@ -27,6 +27,7 @@ public class DexServerHealthMonitor {
     private final AtomicInteger currentDexPriceAPISynchronousCallsAmount = new AtomicInteger();
     private final AtomicAverage avgDexPriceAPISynchronousCallsAmount = new AtomicAverage();
 
+    private final AtomicInteger errorResponseAmount = new AtomicInteger();
 
     public void resetTimingStatistics(){
         maxDexServerIterationTime.set(0);
@@ -40,5 +41,7 @@ public class DexServerHealthMonitor {
         currentDexPriceAPICallTime.set(0);
         maxDexPriceAPICallTime.set(0);
         avgDexPriceAPICallTime.reset();
+
+        errorResponseAmount.set(0);
     }
 }
