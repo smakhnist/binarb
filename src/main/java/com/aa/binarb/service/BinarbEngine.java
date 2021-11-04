@@ -15,7 +15,6 @@ import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
@@ -45,7 +44,7 @@ public class BinarbEngine {
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
 
-    private Map<String, String> activePositions;
+    private Map<String, String> activePositions; // instrument.pair -> positionId
     private List<Instrument> instruments;
 
     @ReloadableValue("${binarb.engine.illiquid.diff}")
@@ -176,25 +175,25 @@ public class BinarbEngine {
     }
 
     private SwapPosition getActivePosition(String pair) {
-        handleActivePositions(pair);
         String positionId = activePositions.get(pair);
-        return positionId != null ? swapPositionRepository.getById(positionId) : null;
+        if (positionId != null) {
+            handleActivePositions(pair, positionId);
+            return swapPositionRepository.findById(positionId).orElse(null);
+        } else {
+            return null;
+        }
     }
 
-    private void handleActivePositions(String pair) {
-        String positionId = activePositions.get(pair);
-        if (positionId == null) {
-            return;
-        }
-
+    private void handleActivePositions(String pair, String positionId) {
         SwapPosition swapPosition;
 
-        // if position was delete from db
-        try {
-            swapPosition = swapPositionRepository.getById(positionId);
-        }catch (ObjectNotFoundException e) {
+        // if position was deleted (by admin) from db
+        Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
+        if (!swapPositionOptional.isPresent()) {
             activePositions.remove(pair);
             return;
+        } else {
+            swapPosition = swapPositionOptional.get();
         }
 
         //  Temporarily commented.
