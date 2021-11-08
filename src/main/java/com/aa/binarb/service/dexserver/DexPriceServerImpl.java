@@ -141,7 +141,8 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
     }
 
     public boolean isSubscribed(String clientId, Pair pair, boolean isAsk) {
-        return pairToClientIds.getOrDefault(new Element(pair, isAsk), Collections.emptySet()).contains(clientId);
+        Element element = new Element(pair, isAsk);
+        return pairToClientIds.getOrDefault(element, Collections.emptySet()).contains(clientId) && cache.containsKey(element);
     }
 
     public DexPriceServerStatus getStatus() {

@@ -31,6 +31,8 @@ public class BscscanCoreInfoBuilder {
     @Value("${bscscan.transfer.event.topic.hash}")
     private String TRANSFER_EVENT_TOPIC;
 
+    private String TRANSFER_COMMISSIONS_RECEIVER = "0x0000000000000000000000000000000000000000000000000000000000000000";
+
     public TransactionCoreInfo build(GetTransactionByHashResult transactionByHashResult, GetTransactionReceiptResult transactionReceiptResult, double bnbUsdPrice) {
         TransactionCoreInfo transactionCoreInfo = TransactionCoreInfo.builder()
                 .gas(Numeric.decodeQuantity(transactionByHashResult.getGas()))
@@ -45,7 +47,9 @@ public class BscscanCoreInfoBuilder {
         transactionCoreInfo.setFeeUsd(fee * bnbUsdPrice);
 
         List<GetTransactionReceiptLog> transferTopics =
-                transactionReceiptResult.getLogs().stream().filter(getTransactionReceiptLog -> getTransactionReceiptLog.getTopics().contains(TRANSFER_EVENT_TOPIC))
+                transactionReceiptResult.getLogs().stream().filter(
+                        getTransactionReceiptLog -> getTransactionReceiptLog.getTopics().get(0).equals(TRANSFER_EVENT_TOPIC) &&
+                        !getTransactionReceiptLog.getTopics().get(2).equals(TRANSFER_COMMISSIONS_RECEIVER))
                         .collect(Collectors.toList());
 
         if (transferTopics.size() < 2) {

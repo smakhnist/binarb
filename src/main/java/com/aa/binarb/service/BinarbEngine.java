@@ -22,6 +22,7 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
+import com.aa.binarb.service.swap.SwapPositionService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
@@ -38,11 +39,12 @@ public class BinarbEngine {
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
+    private final SwapPositionService swapPositionService;
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
 
-    private Map<String, String> activePositions;
+    private Map<String, String> activePositions; // instrument.pair -> positionId
     private List<Instrument> instruments;
 
     @ReloadableValue("${binarb.engine.illiquid.diff}")
@@ -174,38 +176,48 @@ public class BinarbEngine {
 
     private SwapPosition getActivePosition(String pair) {
         String positionId = activePositions.get(pair);
-        if (positionId == null) {
+        if (positionId != null) {
+            handleActivePositions(pair, positionId);
+            return swapPositionRepository.findById(positionId).orElse(null);
+        } else {
             return null;
         }
-        SwapPosition swapPosition = swapPositionRepository.getById(positionId);
+    }
 
-        if (StringUtils.isEmpty(swapPosition.getExitTransactionId())) {
-            //  Temporarily commented. After the tests, will need to uncomment.
-            /*
-            Optional<SwapTransaction> entryTransaction = transactionRepository.findById(swapPosition.getEntryTransactionId());
-            if (entryTransaction.isPresent() && entryTransaction.get().getStatus().isError()) {
-                // Entry failed. It may have fail entry at need price or something else. Removing a position from active
-                activePositions.remove(pair);
-                return null;
-            } else {
-                return swapPosition;
-            }
-            */
-            return swapPosition;
+    private void handleActivePositions(String pair, String positionId) {
+        SwapPosition swapPosition;
+
+        // if position was deleted (by admin) from db
+        Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
+        if (!swapPositionOptional.isPresent()) {
+            activePositions.remove(pair);
+            return;
         } else {
+            swapPosition = swapPositionOptional.get();
+        }
+
+        //  Temporarily commented.
+
+//        // if entry transaction has "execution_reverted" error
+//        if (!StringUtils.isEmpty(swapPosition.getEntryTransactionId())) {
+//            SwapTransaction entryTransaction = transactionRepository.getById(swapPosition.getEntryTransactionId());
+//            if (entryTransaction.getStatus().isError() && entryTransaction.getErrorReason().equalsIgnoreCase("execution_reverted")) {
+//                swapPositionService.deleteById(positionId);
+//                activePositions.remove(pair);
+//                return;
+//            }
+//        }
+
+        if (!StringUtils.isEmpty(swapPosition.getExitTransactionId())) {
             Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
             if (exitTransactionOptional.isPresent()) {
                 SwapTransaction exitTransaction = exitTransactionOptional.get();
                 if (exitTransaction.getStatus().isAccomplished()) {
                     activePositions.remove(pair);
-                    return null;
-                } else {
-                    return swapPosition;
                 }
             } else { // unlikely it's possible scenario, but let's log
                 log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), pair);
                 activePositions.remove(pair);
-                return null;
             }
         }
     }
