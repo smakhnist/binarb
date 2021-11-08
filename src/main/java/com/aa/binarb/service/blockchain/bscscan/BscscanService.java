@@ -4,7 +4,6 @@ import java.util.Map;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.GetStatusResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
 import lombok.RequiredArgsConstructor;
@@ -29,16 +28,6 @@ public class BscscanService {
     private String APIKEY;
 
     private long lastCall = 0;
-
-    public GetStatusResponse getTransactionStatus(String txHash) {
-        ensureRateLimit();
-        Map<String, Object> parameters = mapOf(
-                "module", "transaction",
-                "action", "getstatus",
-                "txhash", txHash,
-                "apikey", APIKEY);
-        return restCallerService.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, GetStatusResponse.class);
-    }
 
     public GetTransactionByHashResponse getTransactionByHash(String txHash) {
         ensureRateLimit();

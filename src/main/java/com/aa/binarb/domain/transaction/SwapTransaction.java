@@ -50,8 +50,6 @@ public class SwapTransaction {
     private Date submittedDate;
     private Date finishDate;
 
-    private TransactionStatusApiResponse transactionStatusApiResponse;
-
     private TransactionDetailsApiResponse transactionDetailsApiResponse;
     private TransactionReceiptApiResponse transactionReceiptApiResponse;
     private TransactionCoreInfo transactionCoreInfo;
