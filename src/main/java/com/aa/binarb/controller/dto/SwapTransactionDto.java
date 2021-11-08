@@ -5,7 +5,6 @@ import java.util.Date;
 import com.aa.binarb.domain.transaction.TransactionDetailsApiResponse;
 import com.aa.binarb.domain.transaction.TransactionReceiptApiResponse;
 import com.aa.binarb.domain.transaction.TransactionStatus;
-import com.aa.binarb.domain.transaction.TransactionStatusApiResponse;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
@@ -38,8 +37,6 @@ public class SwapTransactionDto {
     private Date createdDate;
     private Date submittedDate;
     private Date finishDate;
-
-    private TransactionStatusApiResponse transactionStatusApiResponse;
 
     private TransactionDetailsApiResponse transactionDetailsApiResponse;
     private TransactionReceiptApiResponse transactionReceiptApiResponse;

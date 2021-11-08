@@ -7,7 +7,6 @@ import java.io.UncheckedIOException;
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.GetStatusResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
 import com.aa.ira.common.properties.ResourceLoadUtil;
@@ -26,12 +25,6 @@ public class BscscanServiceTest extends OffSpringBootTest {
 
     @Autowired
     private BscscanService bscscanService;
-
-    @Test
-    public void testGetTransactionStatus() {
-        GetStatusResponse response = bscscanService.getTransactionStatus(TEST_TX_HASH);
-        assertJsonEquals("/bscscan/getstatus.json", response);
-    }
 
     @Test
     public void testGetTransactionByHash() {
