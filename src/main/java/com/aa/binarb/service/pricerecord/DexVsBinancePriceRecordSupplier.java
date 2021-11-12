@@ -53,16 +53,13 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         String priceCurrency = instrument.getQuoteCurrency();
         double amount = getCurrencyAmount(priceCurrency);
 
-        DexPriceResponse primaryDexAskPrice = getPrimaryDexPrice(instrument, true, priceCurrency, amount, !isSubscribed(instrument, true));
+        DexPriceResponse primaryDexAskPrice = dexPriceServer.askPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), priceCurrency, amount);
 
-        DexPriceResponse primaryDexBidPrice = null;
-        if (isSubscribed(instrument, false)) {
-            primaryDexBidPrice = getPrimaryDexPrice(instrument, false, priceCurrency, amount, false);
-        }
+        DexPriceResponse primaryDexBidPrice = dexPriceServer.bidPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), priceCurrency, amount);
 
         long minutesAfterSignal = (System.currentTimeMillis() - Optional.ofNullable(lastSignalTime).orElse(0L)) / 1000 / 60;
 
-        if (ASKS_ONLY && isSubscribed(instrument, false) && minutesAfterSignal > READ_BID_MINUTES) {
+        if (ASKS_ONLY && minutesAfterSignal > READ_BID_MINUTES) {
             unsubscribeInstrumentsBids(Collections.singletonList(instrument));
         }
 
@@ -105,16 +102,14 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     @Override
     public void onEntrySignal(PriceRecord priceRecord, Instrument instrument) {
-        if (!isSubscribed(instrument, false)) {
-            String priceCurrency = instrument.getQuoteCurrency();
-            double amount = getCurrencyAmount(priceCurrency);
-            DexPriceResponse primaryDexPrice = getPrimaryDexPrice(instrument, false, priceCurrency, amount, true);
-            priceRecord.setPrimaryDexBid(primaryDexPrice.getPrice());
-            priceRecord.setPrimaryDexBidTime(primaryDexPrice.getApiResponseTime());
-            priceRecord.setPrimaryDexBidSize(amount);
+        String priceCurrency = instrument.getQuoteCurrency();
+        double amount = getCurrencyAmount(priceCurrency);
+        DexPriceResponse primaryDexPrice = dexPriceServer.bidPriceDirect(instrument.getPair(), instrument.getPrimaryDexTokenId(), priceCurrency, amount);
+        priceRecord.setPrimaryDexBid(primaryDexPrice.getPrice());
+        priceRecord.setPrimaryDexBidTime(primaryDexPrice.getApiResponseTime());
+        priceRecord.setPrimaryDexBidSize(amount);
 
-            subscribeInstrumentsBids(Collections.singletonList(instrument), null);
-        }
+        subscribeInstrumentsBids(Collections.singletonList(instrument), null);
     }
 
     @Override
@@ -161,28 +156,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         dexPriceServer.subscribe(DEX_PRICE_CLIENT_ID, pairs, RequestType.ASK, subscribedCallback);
     }
 
-    private boolean isSubscribed(Instrument instrument, boolean isAsk) {
-        return dexPriceServer.isSubscribed(DEX_PRICE_CLIENT_ID, instrumentToPair(instrument), isAsk);
-    }
-
     private Pair instrumentToPair(Instrument instrument) {
         return new Pair(instrument.getPair(), instrument.getPrimaryDexTokenId(), instrument.getQuoteCurrency(), getCurrencyAmount(instrument.getQuoteCurrency()));
-    }
-
-    private DexPriceResponse getPrimaryDexPrice(Instrument instrument, boolean isAskPrice, String priceCurrency, double amount, boolean directly) {
-        String primaryDexTokenId = instrument.getPrimaryDexTokenId();
-        DexPriceResponse dexPriceResponse;
-        if (isAskPrice) {
-            dexPriceResponse = dexPriceServer.askPrice(instrument.getPair(), primaryDexTokenId, priceCurrency, amount, directly);
-        } else {
-            dexPriceResponse = dexPriceServer.bidPrice(instrument.getPair(), primaryDexTokenId, priceCurrency, amount, directly);
-        }
-
-        if (!dexPriceResponse.getError().equals("0")) {
-            throw new RetrievePriceException(String.format("Unable to get price %s for %s. Error:%s, code:%s",
-                    isAskPrice ? "ask" : "bid", instrument.getPrimaryDexTokenId(), dexPriceResponse.getReason(), dexPriceResponse.getError()));
-        }
-        return dexPriceResponse;
     }
 
     private double getCurrencyAmount(String currency) {

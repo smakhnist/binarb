@@ -98,24 +98,36 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
         }
     }
 
-    public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount, boolean directly) {
-        if (directly) {
-            return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, false);
+    public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount) {
+        return getPrice(name, tokenId, currency, amount, false);
+    }
+
+    public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount) {
+        return getPrice(name, tokenId, currency, amount, true);
+    }
+
+    public DexPriceResponse getPrice(String name, String tokenId, String currency, double amount, boolean isAsk) {
+        Pair pair = new Pair(name, tokenId, currency, amount);
+        Element element = getElementsByType(pair, isAsk ? RequestType.ASK : RequestType.BID).get(0);
+        DexPriceResponse cacheResponse = cache.get(element);
+        if (cacheResponse == null) { // may be client having a pending subscription, but at same moment he already wants to request prices
+            // todo kafka log it if there is no clientId or pending subscription request!
+            DexPriceResponse dexPriceResponse = dexPriceService.getPrice(tokenId, currency, amount, isAsk);
+            // do not put in  cache! To dangerous.
+            return dexPriceResponse;
         } else {
-            Pair pair = new Pair(name, tokenId, currency, amount);
-            Element element = getElementsByType(pair, RequestType.BID).get(0);
-            return cache.get(element);
+            return cacheResponse;
         }
     }
 
-    public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount, boolean directly) {
-        if (directly) {
-            return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, true);
-        } else {
-            Pair pair = new Pair(name, tokenId, currency, amount);
-            Element element = getElementsByType(pair, RequestType.ASK).get(0);
-            return cache.get(element);
-        }
+    public DexPriceResponse askPriceDirect(String name, String tokenId, String currency, double amount) {
+        // todo kafka log it
+        return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, true);
+    }
+
+    public DexPriceResponse bidPriceDirect(String name, String tokenId, String currency, double amount) {
+        // todo kafka log it
+        return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, false);
     }
 
     public void subscribe(String clientId, List<Pair> pairs, RequestType requestType, SubscribedCallback callback) {

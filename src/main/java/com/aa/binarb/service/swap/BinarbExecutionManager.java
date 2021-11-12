@@ -5,7 +5,7 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 
 public interface BinarbExecutionManager {
-    boolean checkEntryPosition(PriceRecord priceRecord);
+    boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument);
 
     boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
 

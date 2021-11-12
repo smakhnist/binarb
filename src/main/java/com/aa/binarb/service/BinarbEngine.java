@@ -139,7 +139,7 @@ public class BinarbEngine {
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
             }
         } else {
-            if (binarbExecutionManager.checkEntryPosition(priceRecord)) {
+            if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument)) {
                 priceRecordSupplier.onEntrySignal(priceRecord, instrument);
                 log.info(String.format("got signal on %s", instrument.getPair()));
                 SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
