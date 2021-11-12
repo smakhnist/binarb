@@ -37,4 +37,9 @@ public class PriceRecord {
         double diff = benchmarkBid - primaryDexAsk;
         return 100.0 * diff / benchmarkBid;
     }
+
+    public double calculatePrimarySpreadPercent() {
+        double diff = primaryDexAsk - primaryDexBid;
+        return 100.0 * diff / primaryDexAsk;
+    }
 }

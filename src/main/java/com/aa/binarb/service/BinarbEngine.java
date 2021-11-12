@@ -22,7 +22,6 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
-import com.aa.binarb.service.swap.SwapPositionService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +38,6 @@ public class BinarbEngine {
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
-    private final SwapPositionService swapPositionService;
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;

@@ -1,9 +1,8 @@
 package com.aa.binarb.service.swap;
 
 import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
@@ -34,6 +33,7 @@ import org.springframework.stereotype.Service;
 @Conditional(StrategyType.SPREAD_HUNT_CONDITION.class)
 public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
+    public static final String CONSIDER_SPREAD_CLIENT_ID_PREFIX = "SpreadHuntConsiderSpreadBidSubscriptionFor";
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
@@ -43,7 +43,13 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Value("${binarb.entry.spread_hunt.consider.spread}")
     private boolean IS_CONSIDER_SPREAD;
 
-    private final Set<String> considerSpreadBidSubscriptions = new HashSet<>();
+    @Value("${binarb.entry.spread_hunt.entry.max.spread.percent}")
+    private double MAX_SPREAD_ON_ENTRY_PERCENT;
+
+    @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
+    protected Map<String, Number> AMOUNTS;
+
+    private final Map<String, String> considerSpreadBidSubscriptions = new HashMap<>(); // tokenId -> cliendId
 
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                       CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor) {
@@ -55,26 +61,47 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         boolean chekEntryPosition = super.checkEntryPosition(priceRecord, instrument);
         if (IS_CONSIDER_SPREAD) {
             if (chekEntryPosition) {
-                // subscribe
-                Pair pair = new Pair(instrument.getPair(), instrument.getPrimaryDexTokenId(), instrument.getQuoteCurrency(), priceRecord.getPrimaryDexAskSize());
-                dexPriceServer.subscribe("considerSpread_for_" + instrument.getPair(),
-                        Collections.singletonList(pair), RequestType.BID, null);
-                considerSpreadBidSubscriptions.add(instrument.getPrimaryDexTokenId());
-                DexPriceResponse dexPriceResponse = dexPriceServer.bidPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), instrument.getQuoteCurrency(),
-                        priceRecord.getPrimaryDexAskSize());
-                // todo
-                return true;
-            } else {
-                boolean removed = considerSpreadBidSubscriptions.remove(instrument.getPrimaryDexTokenId());
-                if (removed){
-                    // todo
-//                    dexPriceServer.unsubscribe();
+                final String clientId = CONSIDER_SPREAD_CLIENT_ID_PREFIX + "_" + instrument.getPair() + "_" + System.currentTimeMillis();
+                Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
+
+                if (!dexPriceServer.isSubscribed(clientId, pair, false)) {
+                    log.info("{} client initiated subscription in dexPriceServer", clientId);
+                    dexPriceServer.subscribe(clientId, Collections.singletonList(pair), RequestType.BID, null);
+                    considerSpreadBidSubscriptions.put(instrument.getPrimaryDexTokenId(), clientId);
                 }
+
+                DexPriceResponse bidPriceResponse = dexPriceServer.bidPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), instrument.getQuoteCurrency(),
+                        priceRecord.getPrimaryDexAskSize());
+
+                priceRecord.setPrimaryDexBid(bidPriceResponse.getPrice());
+                priceRecord.setPrimaryDexBidSize(priceRecord.getPrimaryDexAskSize());
+                priceRecord.setRequestPrimaryDexBidTime(bidPriceResponse.getRequestTime());
+                priceRecord.setPrimaryDexBidTime(bidPriceResponse.getApiResponseTime());
+
+                double primaryDexSpreadPercent = priceRecord.calculatePrimarySpreadPercent();
+                if (primaryDexSpreadPercent < MAX_SPREAD_ON_ENTRY_PERCENT){
+                    log.info("Spread for {} is {}. Initiating an entry trade", instrument.getPair(), primaryDexSpreadPercent);
+                    unsubscribeConsiderSpreadSubscription(instrument);
+                    return true;
+                } else {
+                    return false;
+                }
+            } else {
+                unsubscribeConsiderSpreadSubscription(instrument);
                 return false;
             }
 
         } else {
            return chekEntryPosition;
+        }
+    }
+
+    private void unsubscribeConsiderSpreadSubscription(Instrument instrument) {
+        String removedClientId = considerSpreadBidSubscriptions.remove(instrument.getPrimaryDexTokenId());
+        if (removedClientId != null) {
+            Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
+            dexPriceServer.unsubscribe(removedClientId, Collections.singletonList(pair), RequestType.BID);
+            log.info("{} client has been unsubscribed", removedClientId);
         }
     }
 

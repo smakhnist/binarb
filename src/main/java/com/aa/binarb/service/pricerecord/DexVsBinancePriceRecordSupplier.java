@@ -20,11 +20,14 @@ import com.aa.binarb.service.dexserver.RequestType;
 import com.aa.binarb.service.dexserver.api.Pair;
 import com.aa.binarb.service.dexserver.api.SubscribedCallback;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
+
+import static com.aa.binarb.service.util.InstrumentUtil.instrumentToPair;
 
 @Component
 @RequiredArgsConstructor
@@ -39,23 +42,25 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     @ReloadableValue("${binarb.price.read.bid.minutes}")
     private int READ_BID_MINUTES;
 
-    @ReloadableValue("#{${binarb.price.amounts}}")
+    @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
     protected Map<String, Number> AMOUNTS;
 
     private final DexPriceServerClient dexPriceServer;
     private final DatabankService databankService;
-    private final HealthMonitor healthMonitor;
 
     public PriceRecord buildPriceRecord(Instrument instrument, Long lastSignalTime) {
         String pairName = instrument.getPair();
         DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + pairName);
 
-        String priceCurrency = instrument.getQuoteCurrency();
-        double amount = getCurrencyAmount(priceCurrency);
+        String quoteCurrency = instrument.getQuoteCurrency();
+        double amount = InstrumentUtil.getAmount(instrument, AMOUNTS);
 
-        DexPriceResponse primaryDexAskPrice = dexPriceServer.askPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), priceCurrency, amount);
+        DexPriceResponse primaryDexAskPrice = dexPriceServer.askPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), quoteCurrency, amount);
 
-        DexPriceResponse primaryDexBidPrice = dexPriceServer.bidPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), priceCurrency, amount);
+        DexPriceResponse primaryDexBidPrice = null;
+        if (dexPriceServer.isSubscribed(DEX_PRICE_CLIENT_ID, instrumentToPair(instrument, amount), false)) {
+            primaryDexBidPrice = dexPriceServer.bidPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), quoteCurrency, amount);
+        }
 
         long minutesAfterSignal = (System.currentTimeMillis() - Optional.ofNullable(lastSignalTime).orElse(0L)) / 1000 / 60;
 
@@ -103,7 +108,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     @Override
     public void onEntrySignal(PriceRecord priceRecord, Instrument instrument) {
         String priceCurrency = instrument.getQuoteCurrency();
-        double amount = getCurrencyAmount(priceCurrency);
+        double amount = InstrumentUtil.getAmount(instrument, AMOUNTS);
         DexPriceResponse primaryDexPrice = dexPriceServer.bidPriceDirect(instrument.getPair(), instrument.getPrimaryDexTokenId(), priceCurrency, amount);
         priceRecord.setPrimaryDexBid(primaryDexPrice.getPrice());
         priceRecord.setPrimaryDexBidTime(primaryDexPrice.getApiResponseTime());
@@ -119,12 +124,12 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void unsubscribeInstrumentsBids(List<Instrument> instruments) {
-        List<Pair> pairs = instruments.stream().map(this::instrumentToPair).collect(Collectors.toList());
+        List<Pair> pairs = instruments.stream().map(i -> instrumentToPair(i, AMOUNTS)).collect(Collectors.toList());
         dexPriceServer.unsubscribe(DEX_PRICE_CLIENT_ID, pairs, RequestType.BID);
     }
 
     private void unsubscribeInstrumentsAsks(List<Instrument> instruments) {
-        List<Pair> pairs = instruments.stream().map(this::instrumentToPair).collect(Collectors.toList());
+        List<Pair> pairs = instruments.stream().map(i -> instrumentToPair(i, AMOUNTS)).collect(Collectors.toList());
         dexPriceServer.unsubscribe(DEX_PRICE_CLIENT_ID, pairs, RequestType.ASK);
     }
 
@@ -137,7 +142,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void subscribeInstrumentsBids(List<Instrument> instruments, Runnable onSubscribe) {
-        List<Pair> pairs = instruments.stream().map(this::instrumentToPair).collect(Collectors.toList());
+        List<Pair> pairs = instruments.stream().map(i -> instrumentToPair(i, AMOUNTS)).collect(Collectors.toList());
         SubscribedCallback subscribedCallback = subscribed -> {
             if (onSubscribe != null) {
                 onSubscribe.run();
@@ -147,24 +152,12 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void subscribeInstrumentsAsks(List<Instrument> instruments, Runnable onSubscribe) {
-        List<Pair> pairs = instruments.stream().map(this::instrumentToPair).collect(Collectors.toList());
+        List<Pair> pairs = instruments.stream().map(i -> instrumentToPair(i, AMOUNTS)).collect(Collectors.toList());
         SubscribedCallback subscribedCallback = subscribed -> {
             if (onSubscribe != null) {
                 onSubscribe.run();
             }
         };
         dexPriceServer.subscribe(DEX_PRICE_CLIENT_ID, pairs, RequestType.ASK, subscribedCallback);
-    }
-
-    private Pair instrumentToPair(Instrument instrument) {
-        return new Pair(instrument.getPair(), instrument.getPrimaryDexTokenId(), instrument.getQuoteCurrency(), getCurrencyAmount(instrument.getQuoteCurrency()));
-    }
-
-    private double getCurrencyAmount(String currency) {
-        Number amount = AMOUNTS.get(currency);
-        if (amount == null) {
-            throw new RuntimeException(String.format("Unable to get amount for %s", currency));
-        }
-        return amount.doubleValue();
     }
 }

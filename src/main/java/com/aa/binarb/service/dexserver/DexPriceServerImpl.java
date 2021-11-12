@@ -112,8 +112,9 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
         DexPriceResponse cacheResponse = cache.get(element);
         if (cacheResponse == null) { // may be client having a pending subscription, but at same moment he already wants to request prices
             // todo kafka log it if there is no clientId or pending subscription request!
+            log.info("Responding {} price for {} not from cache", isAsk ? "ask" : "bid", name);
             DexPriceResponse dexPriceResponse = dexPriceService.getPrice(tokenId, currency, amount, isAsk);
-            // do not put in  cache! To dangerous.
+            // do not put in  cache! Too dangerous.
             return dexPriceResponse;
         } else {
             return cacheResponse;
@@ -121,12 +122,10 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
     }
 
     public DexPriceResponse askPriceDirect(String name, String tokenId, String currency, double amount) {
-        // todo kafka log it
         return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, true);
     }
 
     public DexPriceResponse bidPriceDirect(String name, String tokenId, String currency, double amount) {
-        // todo kafka log it
         return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, false);
     }
 
@@ -154,7 +153,20 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
 
     public boolean isSubscribed(String clientId, Pair pair, boolean isAsk) {
         Element element = new Element(pair, isAsk);
-        return pairToClientIds.getOrDefault(element, Collections.emptySet()).contains(clientId) && cache.containsKey(element);
+        boolean isSubscribed = pairToClientIds.getOrDefault(element, Collections.emptySet()).contains(clientId);
+        if (!isSubscribed) {
+            List<SubscribeRequest> clientSubscribeRequests = subscribeRequests.getOrDefault(clientId, Collections.emptyList());
+            for (SubscribeRequest clientRequest : clientSubscribeRequests) {
+                boolean matchType = clientRequest.getRequestType() == RequestType.BID_ASK ||
+                        (isAsk) ? clientRequest.getRequestType() == RequestType.ASK : clientRequest.getRequestType() == RequestType.BID;
+                if (matchType && clientRequest.getPairs().contains(pair)) {
+                    return true;
+                }
+            }
+            return false;
+        } else {
+            return true;
+        }
     }
 
     public DexPriceServerStatus getStatus() {
