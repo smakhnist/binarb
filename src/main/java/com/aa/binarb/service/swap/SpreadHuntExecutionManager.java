@@ -43,8 +43,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Value("${binarb.entry.spread_hunt.consider.spread}")
     private boolean IS_CONSIDER_SPREAD;
 
-    @Value("${binarb.entry.spread_hunt.entry.max.spread.percent}")
-    private double MAX_SPREAD_ON_ENTRY_PERCENT;
+    @Value("${binarb.entry.spread_hunt.entry.max.spread.percent:#{null}}")
+    private Double MAX_SPREAD_ON_ENTRY_PERCENT;
 
     @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
     protected Map<String, Number> AMOUNTS;
@@ -64,10 +64,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 final String clientId = CONSIDER_SPREAD_CLIENT_ID_PREFIX + "_" + instrument.getPair() + "_" + System.currentTimeMillis();
                 Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
 
-                if (!dexPriceServer.isSubscribed(clientId, pair, false)) {
+                if (!considerSpreadBidSubscriptions.containsKey(instrument.getPair())) {
                     log.info("{} client initiated subscription in dexPriceServer", clientId);
                     dexPriceServer.subscribe(clientId, Collections.singletonList(pair), RequestType.BID, null);
-                    considerSpreadBidSubscriptions.put(instrument.getPrimaryDexTokenId(), clientId);
+                    considerSpreadBidSubscriptions.put(instrument.getPair(), clientId);
                 }
 
                 DexPriceResponse bidPriceResponse = dexPriceServer.bidPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), instrument.getQuoteCurrency(),
@@ -97,7 +97,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     }
 
     private void unsubscribeConsiderSpreadSubscription(Instrument instrument) {
-        String removedClientId = considerSpreadBidSubscriptions.remove(instrument.getPrimaryDexTokenId());
+        String removedClientId = considerSpreadBidSubscriptions.remove(instrument.getPair());
         if (removedClientId != null) {
             Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
             dexPriceServer.unsubscribe(removedClientId, Collections.singletonList(pair), RequestType.BID);

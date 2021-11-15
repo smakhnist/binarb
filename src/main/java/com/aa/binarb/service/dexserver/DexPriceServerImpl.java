@@ -294,7 +294,9 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
                             subscribedResponseList.add(pair);
                         }
                     }
-                    request.getCallback().onSubscribed(subscribedResponseList);
+                    if (request.getCallback() != null) {
+                        request.getCallback().onSubscribed(subscribedResponseList);
+                    }
                     it.remove(); // remove request
                 }
             }
