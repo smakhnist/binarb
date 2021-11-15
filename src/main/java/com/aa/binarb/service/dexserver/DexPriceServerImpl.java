@@ -98,24 +98,35 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
         }
     }
 
-    public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount, boolean directly) {
-        if (directly) {
-            return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, false);
+    public DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount) {
+        return getPrice(name, tokenId, currency, amount, false);
+    }
+
+    public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount) {
+        return getPrice(name, tokenId, currency, amount, true);
+    }
+
+    public DexPriceResponse getPrice(String name, String tokenId, String currency, double amount, boolean isAsk) {
+        Pair pair = new Pair(name, tokenId, currency, amount);
+        Element element = getElementsByType(pair, isAsk ? RequestType.ASK : RequestType.BID).get(0);
+        DexPriceResponse cacheResponse = cache.get(element);
+        if (cacheResponse == null) { // may be client having a pending subscription, but at same moment he already wants to request prices
+            // todo kafka log it if there is no clientId or pending subscription request!
+            log.info("Responding {} price for {} not from cache", isAsk ? "ask" : "bid", name);
+            DexPriceResponse dexPriceResponse = dexPriceService.getPrice(tokenId, currency, amount, isAsk);
+            // do not put in  cache! Too dangerous.
+            return dexPriceResponse;
         } else {
-            Pair pair = new Pair(name, tokenId, currency, amount);
-            Element element = getElementsByType(pair, RequestType.BID).get(0);
-            return cache.get(element);
+            return cacheResponse;
         }
     }
 
-    public DexPriceResponse askPrice(String name, String tokenId, String currency, double amount, boolean directly) {
-        if (directly) {
-            return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, true);
-        } else {
-            Pair pair = new Pair(name, tokenId, currency, amount);
-            Element element = getElementsByType(pair, RequestType.ASK).get(0);
-            return cache.get(element);
-        }
+    public DexPriceResponse askPriceDirect(String name, String tokenId, String currency, double amount) {
+        return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, true);
+    }
+
+    public DexPriceResponse bidPriceDirect(String name, String tokenId, String currency, double amount) {
+        return dexPriceService.getPriceBypassLimiter(tokenId, currency, amount, false);
     }
 
     public void subscribe(String clientId, List<Pair> pairs, RequestType requestType, SubscribedCallback callback) {
@@ -142,7 +153,20 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
 
     public boolean isSubscribed(String clientId, Pair pair, boolean isAsk) {
         Element element = new Element(pair, isAsk);
-        return pairToClientIds.getOrDefault(element, Collections.emptySet()).contains(clientId) && cache.containsKey(element);
+        boolean isSubscribed = pairToClientIds.getOrDefault(element, Collections.emptySet()).contains(clientId);
+        if (!isSubscribed) {
+            List<SubscribeRequest> clientSubscribeRequests = subscribeRequests.getOrDefault(clientId, Collections.emptyList());
+            for (SubscribeRequest clientRequest : clientSubscribeRequests) {
+                boolean matchType = clientRequest.getRequestType() == RequestType.BID_ASK ||
+                        (isAsk) ? clientRequest.getRequestType() == RequestType.ASK : clientRequest.getRequestType() == RequestType.BID;
+                if (matchType && clientRequest.getPairs().contains(pair)) {
+                    return true;
+                }
+            }
+            return false;
+        } else {
+            return true;
+        }
     }
 
     public DexPriceServerStatus getStatus() {
@@ -270,7 +294,9 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
                             subscribedResponseList.add(pair);
                         }
                     }
-                    request.getCallback().onSubscribed(subscribedResponseList);
+                    if (request.getCallback() != null) {
+                        request.getCallback().onSubscribed(subscribedResponseList);
+                    }
                     it.remove(); // remove request
                 }
             }

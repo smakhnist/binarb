@@ -1,5 +1,10 @@
 package com.aa.binarb.service.swap;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
@@ -11,12 +16,14 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
+import com.aa.binarb.service.dexserver.RequestType;
+import com.aa.binarb.service.dexserver.api.Pair;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
@@ -26,6 +33,7 @@ import org.springframework.stereotype.Service;
 @Conditional(StrategyType.SPREAD_HUNT_CONDITION.class)
 public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
+    public static final String CONSIDER_SPREAD_CLIENT_ID_PREFIX = "SpreadHuntConsiderSpreadBidSubscriptionFor";
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
@@ -35,17 +43,65 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Value("${binarb.entry.spread_hunt.consider.spread}")
     private boolean IS_CONSIDER_SPREAD;
 
+    @Value("${binarb.entry.spread_hunt.entry.max.spread.percent:#{null}}")
+    private Double MAX_SPREAD_ON_ENTRY_PERCENT;
+
+    @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
+    protected Map<String, Number> AMOUNTS;
+
+    private final Map<String, String> considerSpreadBidSubscriptions = new HashMap<>(); // tokenId -> cliendId
+
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                       CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor) {
         super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor);
     }
 
     @Override
-    public boolean checkEntryPosition(PriceRecord priceRecord) {
-        if (!IS_CONSIDER_SPREAD) {
-            return super.checkEntryPosition(priceRecord);
+    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+        boolean chekEntryPosition = super.checkEntryPosition(priceRecord, instrument);
+        if (IS_CONSIDER_SPREAD) {
+            if (chekEntryPosition) {
+                final String clientId = CONSIDER_SPREAD_CLIENT_ID_PREFIX + "_" + instrument.getPair() + "_" + System.currentTimeMillis();
+                Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
+
+                if (!considerSpreadBidSubscriptions.containsKey(instrument.getPair())) {
+                    log.info("{} client initiated subscription in dexPriceServer", clientId);
+                    dexPriceServer.subscribe(clientId, Collections.singletonList(pair), RequestType.BID, null);
+                    considerSpreadBidSubscriptions.put(instrument.getPair(), clientId);
+                }
+
+                DexPriceResponse bidPriceResponse = dexPriceServer.bidPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), instrument.getQuoteCurrency(),
+                        priceRecord.getPrimaryDexAskSize());
+
+                priceRecord.setPrimaryDexBid(bidPriceResponse.getPrice());
+                priceRecord.setPrimaryDexBidSize(priceRecord.getPrimaryDexAskSize());
+                priceRecord.setRequestPrimaryDexBidTime(bidPriceResponse.getRequestTime());
+                priceRecord.setPrimaryDexBidTime(bidPriceResponse.getApiResponseTime());
+
+                double primaryDexSpreadPercent = priceRecord.calculatePrimarySpreadPercent();
+                if (primaryDexSpreadPercent < MAX_SPREAD_ON_ENTRY_PERCENT){
+                    log.info("Spread for {} is {}. Initiating an entry trade", instrument.getPair(), primaryDexSpreadPercent);
+                    unsubscribeConsiderSpreadSubscription(instrument);
+                    return true;
+                } else {
+                    return false;
+                }
+            } else {
+                unsubscribeConsiderSpreadSubscription(instrument);
+                return false;
+            }
+
         } else {
-            throw new NotImplementedException("IS_CONSIDER_SPREAD isn't implemented yet");
+           return chekEntryPosition;
+        }
+    }
+
+    private void unsubscribeConsiderSpreadSubscription(Instrument instrument) {
+        String removedClientId = considerSpreadBidSubscriptions.remove(instrument.getPair());
+        if (removedClientId != null) {
+            Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
+            dexPriceServer.unsubscribe(removedClientId, Collections.singletonList(pair), RequestType.BID);
+            log.info("{} client has been unsubscribed", removedClientId);
         }
     }
 
@@ -78,7 +134,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         double exitAmountIn = entryTransaction.getActualAmountOut();
         Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
         if (bidPriceExitFloor == null) {
-            bidPriceExitFloor = dexPriceServer.bidPrice(position.getInstrument(), position.getTokenTo(), InstrumentUtil.getCoinFromPair(position.getInstrument()), entryTransaction.getRequestedAmountIn(), true).getPrice();
+            DexPriceResponse directBidResponse = dexPriceServer.bidPriceDirect(position.getInstrument(), position.getTokenTo(), InstrumentUtil.getCoinFromPair(position.getInstrument()), entryTransaction.getRequestedAmountIn());
+            bidPriceExitFloor = directBidResponse.getPrice();
         }
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false);
         SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),

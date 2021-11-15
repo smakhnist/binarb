@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 public class RecorderOnlyExecutionManager implements BinarbExecutionManager {
 
     @Override
-    public boolean checkEntryPosition(PriceRecord priceRecord) {
+    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
         return false;
     }
 

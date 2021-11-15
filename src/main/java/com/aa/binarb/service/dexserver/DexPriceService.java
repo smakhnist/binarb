@@ -75,7 +75,7 @@ public class DexPriceService {
             healthMonitor.getMaxDexPriceAPICallTime().accumulateAndGet(stopWatch.stop(), Math::max);
             healthMonitor.getAvgDexPriceAPICallTime().addAngGet(stopWatch.stop());
 
-            if (!response.getError().equals("0")) {
+            if (!"0".equals(response.getError())) {
                 healthMonitor.getErrorResponseAmount().incrementAndGet();
             }
 

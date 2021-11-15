@@ -15,7 +15,9 @@ public interface DexPriceServerClient {
 
     void unsubscribeAll(String clientId);
 
-    DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount, boolean directly);
+    DexPriceResponse askPrice(String name, String tokenId, String currency, double amount);
+    DexPriceResponse bidPrice(String name, String tokenId, String currency, double amount);
 
-    DexPriceResponse askPrice(String name, String tokenId, String currency, double amount, boolean directly);
+    DexPriceResponse askPriceDirect(String name, String tokenId, String currency, double amount);
+    DexPriceResponse bidPriceDirect(String name, String tokenId, String currency, double amount);
 }
