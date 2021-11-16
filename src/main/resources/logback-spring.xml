@@ -1,5 +1,5 @@
 <configuration>
-    <property name="logback.default_pattern" value="%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n" />
+    <property name="logback.default_pattern" value="%date{dd-MMM HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n" />
     <property name="logback.file" value="binarb.log"/>
     <property name="logback.loggly.id" value="ad643fb2-3524-4bfa-800e-96ab6531a40f"/>
     <property name="logback.loggly.tag" value="binarb"/>

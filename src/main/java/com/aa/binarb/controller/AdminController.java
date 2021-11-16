@@ -1,5 +1,8 @@
 package com.aa.binarb.controller;
 
+import java.util.Arrays;
+import java.util.Map;
+
 import com.aa.binarb.controller.dto.DexServerHealthMonitorDto;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
@@ -8,8 +11,11 @@ import com.aa.binarb.service.EngineStatus;
 import com.aa.binarb.service.dexserver.DexPriceServer;
 import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.util.CollectionUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.info.BuildProperties;
+import org.springframework.core.env.Environment;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +31,8 @@ public class AdminController {
     private final DexServerHealthMonitor dexServerHealthMonitor;
     private final BinarbEngine binarbEngine;
     private final DexPriceServer dexPriceServer;
+    private final Environment environment;
+    private final BuildProperties buildProperties;
 
     @GetMapping("/health")
     public HealthMonitorDto getHealth() {
@@ -62,5 +70,15 @@ public class AdminController {
         binarbEngine.stop();
         dexPriceServer.stop(() -> log.info("dexPriceServer has been stopped"));
         return "Stopped executed";
+    }
+
+    @GetMapping("/build-info")
+    public Map<String, String> getBuildInfo() {
+        return CollectionUtil.mapOf(
+                "spring.profiles.active", Arrays.toString(environment.getActiveProfiles()),
+                "version", buildProperties.getVersion(),
+                "buildNumber", buildProperties.get("buildNumber"),
+                "branchName", buildProperties.get("branchName")
+        );
     }
 }
