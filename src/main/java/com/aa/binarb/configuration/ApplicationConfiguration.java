@@ -1,5 +1,7 @@
 package com.aa.binarb.configuration;
 
+import java.util.Properties;
+
 import com.aa.binarb.service.BinarbEngine;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.ira.notifier.TelegramSender;
@@ -7,8 +9,10 @@ import org.apache.http.client.config.RequestConfig;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -59,6 +63,11 @@ public class ApplicationConfiguration {
     @Bean
     public LocalValidatorFactoryBean validator() {
         return new LocalValidatorFactoryBean();
+    }
+
+    @Bean @ConditionalOnMissingBean(BuildProperties.class) // to support run via IDE
+    BuildProperties buildProperties() {
+        return new BuildProperties(new Properties());
     }
 
     // to support spring scheduler
