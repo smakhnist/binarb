@@ -2,6 +2,7 @@ package com.aa.binarb.service.databank;
 
 
 import java.util.List;
+import java.util.Map;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
@@ -14,8 +15,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
-
-import static com.aa.binarb.util.CollectionUtil.mapOf;
 
 @Service
 @RequiredArgsConstructor
@@ -33,7 +32,7 @@ public class DatabankServiceImpl implements DatabankService {
     public DatabankQuote latest(String instrument) {
         String url = NetUtil.buildUrl(DATABANK_ENDPOINT, "latest", instrument);
 
-        String stringResponse = restCallerService.callForObject(url, HttpMethod.GET, new HttpHeaders(), mapOf("apikey", API_KEY, "limit", 1), String.class);
+        String stringResponse = restCallerService.callForObject(url, HttpMethod.GET, new HttpHeaders(), Map.of("apikey", API_KEY, "limit", 1), String.class);
         List<DatabankQuote> databankCurrentResponse;
         try {
             databankCurrentResponse = OBJECT_MAPPER.readValue(stringResponse, new TypeReference<List<DatabankQuote>>() {});

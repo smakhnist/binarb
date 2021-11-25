@@ -7,13 +7,14 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import io.github.resilience4j.ratelimiter.RateLimiter;
 import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Component;
 public class DexPriceService {
     private final DexServerHealthMonitor healthMonitor;
     private final RestCallerService restCallerService;
+    private final AuditService auditService;
 
     @Value("${dex.price.service.endpoint.list}")
     private String DEX_PRICE_SERVICE_ENDPOINT_LIST;
@@ -77,6 +79,8 @@ public class DexPriceService {
 
             if (!"0".equals(response.getError())) {
                 healthMonitor.getErrorResponseAmount().incrementAndGet();
+                auditService.audit(AuditType.DEX_PRICE_SERVICE_RESPONSE_ERROR,
+                                "DexPriceResponse with error", response);
             }
 
             return response;

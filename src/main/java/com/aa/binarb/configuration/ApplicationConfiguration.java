@@ -1,5 +1,7 @@
 package com.aa.binarb.configuration;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 
 import com.aa.binarb.service.BinarbEngine;
@@ -9,6 +11,9 @@ import org.apache.http.client.config.RequestConfig;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -21,6 +26,10 @@ import org.springframework.context.annotation.PropertySource;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.mongodb.core.mapping.event.ValidatingMongoEventListener;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.client.RestTemplate;
@@ -29,6 +38,8 @@ import org.springframework.web.client.RestTemplate;
 @PropertySource(value = {"classpath:application-common.properties"})
 @ComponentScan(basePackageClasses = {TelegramSender.class})
 public class ApplicationConfiguration {
+    @Value("${kafka.bootstrapAddress}")
+    private String kafkaBootstrapServer;
 
     @Bean // fast impl of asynchronous RestTemplate
     public RestTemplate restTemplate() {
@@ -68,6 +79,23 @@ public class ApplicationConfiguration {
     @Bean @ConditionalOnMissingBean(BuildProperties.class) // to support run via IDE
     BuildProperties buildProperties() {
         return new BuildProperties(new Properties());
+    }
+
+    @ConditionalOnProperty(name = "binarb.kafka.enable", havingValue = "true", matchIfMissing = true)
+    @Bean(name = "kafkaTemplate")
+    public KafkaTemplate<String, ?> kafkaTemplate() {
+        Map<String, Object> configProps = new HashMap<>();
+        configProps.put(
+                ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
+                kafkaBootstrapServer);
+        configProps.put(
+                ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG,
+                StringSerializer.class);
+        configProps.put(
+                ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG,
+                JsonSerializer.class);
+        ProducerFactory<String, ?> kafkaProducerFactory = new DefaultKafkaProducerFactory<>(configProps);
+        return new KafkaTemplate<>(kafkaProducerFactory);
     }
 
     // to support spring scheduler

@@ -13,8 +13,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
-import static com.aa.binarb.util.CollectionUtil.mapOf;
-
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +34,7 @@ public class DEXServiceImpl implements DEXService {
 
     public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, int deadlineSeconds, Integer gasLimit, Integer gasPrice) {
         String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "swap");
-        Map<String, Object> params = mapOf("token_from", tokenFrom,
+        Map<String, Object> params = Map.of("token_from", tokenFrom,
                                             "token_to", tokenTo,
                                             "amount", String.valueOf(amountIn),
                                             "deadline_seconds", String.valueOf(deadlineSeconds),

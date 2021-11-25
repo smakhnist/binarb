@@ -2,6 +2,7 @@ package com.aa.binarb.service.blockchain;
 
 import java.io.InputStream;
 import java.util.Date;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 import javax.annotation.PostConstruct;
@@ -28,7 +29,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
-import static com.aa.binarb.util.CollectionUtil.mapOf;
 import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 
 @Service
@@ -116,7 +116,7 @@ public class CoinSwapService {
     private void sendTGSwapTransactionInitiated(SwapTransaction transaction) {
         try (InputStream templateIS = ResourceLoadUtil.load("/template/position_transaction_initiated.txt")) {
             sendTG(TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
-                    mapOf(
+                    Map.of(
                             "transaction_type", transaction.getTransactionType().name(),
                             "instrument_name", transaction.getInstrumentName(),
                             "size", transaction.getRequestedAmountIn(),

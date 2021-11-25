@@ -12,8 +12,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
-import static com.aa.binarb.util.CollectionUtil.mapOf;
-
 @RequiredArgsConstructor
 @Service
 @Slf4j
@@ -31,7 +29,7 @@ public class BscscanService {
 
     public GetTransactionByHashResponse getTransactionByHash(String txHash) {
         ensureRateLimit();
-        Map<String, Object> parameters = mapOf(
+        Map<String, Object> parameters = Map.of(
                 "module", "proxy",
                 "action", "eth_getTransactionByHash",
                 "txhash", txHash,
@@ -42,7 +40,7 @@ public class BscscanService {
 
     public GetTransactionReceiptResponse getTransactionReceipt(String txHash) {
         ensureRateLimit();
-        Map<String, Object> parameters = mapOf(
+        Map<String, Object> parameters = Map.of(
                 "module", "proxy",
                 "action", "eth_getTransactionReceipt",
                 "txhash", txHash,
@@ -52,7 +50,7 @@ public class BscscanService {
 
     public BnbPricePriceResponse getBnbPrice() {
         ensureRateLimit();
-        Map<String, Object> parameters = mapOf(
+        Map<String, Object> parameters = Map.of(
                 "module", "stats",
                 "action", "bnbprice",
                 "apikey", APIKEY);

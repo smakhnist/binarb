@@ -3,6 +3,7 @@ package com.aa.binarb.service.blockchain;
 import java.io.InputStream;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
@@ -26,8 +27,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
-import static com.aa.binarb.util.CollectionUtil.mapOf;
 
 @Component
 @RequiredArgsConstructor
@@ -142,7 +141,7 @@ public class TransactionStatusManager {
         try (InputStream templateIS = ResourceLoadUtil.load("/template/transaction_status_success.txt")) {
             telegramSender.sendMessageAsync(TELEGRAM_CHANNEL,
                     TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
-                            mapOf(
+                            Map.of(
                                     "transaction_type", transaction.getTransactionType().name(),
                                     "instrument_name", transaction.getInstrumentName(),
                                     "tx_hash", transaction.getTransactionHash()
@@ -158,7 +157,7 @@ public class TransactionStatusManager {
         try (InputStream templateIS = ResourceLoadUtil.load("/template/transaction_status_failed.txt")) {
             telegramSender.sendMessageAsync(TELEGRAM_CHANNEL,
                     TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
-                            mapOf(
+                            Map.of(
                                     "transaction_type", transaction.getTransactionType().name(),
                                     "instrument_name", transaction.getInstrumentName(),
                                     "tx_hash", transaction.getTransactionHash()

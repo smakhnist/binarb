@@ -11,7 +11,6 @@ import com.aa.binarb.service.EngineStatus;
 import com.aa.binarb.service.dexserver.DexPriceServer;
 import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.util.CollectionUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.info.BuildProperties;
@@ -74,7 +73,7 @@ public class AdminController {
 
     @GetMapping("/build-info")
     public Map<String, String> getBuildInfo() {
-        return CollectionUtil.mapOf(
+        return Map.of(
                 "spring.profiles.active", Arrays.toString(environment.getActiveProfiles()),
                 "version", buildProperties.getVersion(),
                 "buildNumber", buildProperties.get("buildNumber"),
