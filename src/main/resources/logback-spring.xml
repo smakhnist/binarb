@@ -1,6 +1,6 @@
 <configuration>
     <property name="logback.default_pattern" value="%date{dd-MMM HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n" />
-    <property name="logback.file" value="binarb.log"/>
+    <property name="logback.file" value="binarb"/>
     <property name="logback.loggly.id" value="ad643fb2-3524-4bfa-800e-96ab6531a40f"/>
     <property name="logback.loggly.tag" value="binarb"/>
 
@@ -10,8 +10,16 @@
         </encoder>
     </appender>
 
-    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
-        <file>${logback.file}</file>
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>./logs/${logback.file}.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+            <fileNamePattern>./logs/${logback.file}%i.log</fileNamePattern>
+            <minIndex>1</minIndex>
+            <maxIndex>10</maxIndex>
+        </rollingPolicy>
+        <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy">
+            <maxFileSize>10MB</maxFileSize>
+        </triggeringPolicy>
         <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
             <pattern>${logback.default_pattern}</pattern>
         </encoder>
