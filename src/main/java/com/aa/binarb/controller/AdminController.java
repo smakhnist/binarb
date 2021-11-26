@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import static java.util.Objects.requireNonNullElse;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("binarb/admin")
@@ -75,9 +77,9 @@ public class AdminController {
     public Map<String, String> getBuildInfo() {
         return Map.of(
                 "spring.profiles.active", Arrays.toString(environment.getActiveProfiles()),
-                "version", buildProperties.getVersion(),
-                "buildNumber", buildProperties.get("buildNumber"),
-                "branchName", buildProperties.get("branchName")
+                "version", requireNonNullElse(buildProperties.getVersion(), "undefined"),
+                "buildNumber", requireNonNullElse(buildProperties.get("buildNumber"), "undefined"),
+                "branchName", requireNonNullElse(buildProperties.get("branchName"), "undefined")
         );
     }
 }
