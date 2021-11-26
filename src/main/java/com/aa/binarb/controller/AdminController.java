@@ -1,6 +1,7 @@
 package com.aa.binarb.controller;
 
 import java.util.Arrays;
+import java.util.Date;
 import java.util.Map;
 
 import com.aa.binarb.controller.dto.DexServerHealthMonitorDto;
@@ -11,6 +12,7 @@ import com.aa.binarb.service.EngineStatus;
 import com.aa.binarb.service.dexserver.DexPriceServer;
 import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.spring.BuildPropertiesUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.info.BuildProperties;
@@ -33,7 +35,7 @@ public class AdminController {
     private final BinarbEngine binarbEngine;
     private final DexPriceServer dexPriceServer;
     private final Environment environment;
-    private final BuildProperties buildProperties;
+    private final Date APPLICATION_START_DATE = new Date();
 
     @GetMapping("/health")
     public HealthMonitorDto getHealth() {
@@ -74,8 +76,10 @@ public class AdminController {
     }
 
     @GetMapping("/build-info")
-    public Map<String, String> getBuildInfo() {
+    public Map<String, Object> getBuildInfo() {
+        BuildProperties buildProperties = BuildPropertiesUtil.getBuildProperties();
         return Map.of(
+                "started-date", APPLICATION_START_DATE,
                 "spring.profiles.active", Arrays.toString(environment.getActiveProfiles()),
                 "version", requireNonNullElse(buildProperties.getVersion(), "undefined"),
                 "buildNumber", requireNonNullElse(buildProperties.get("buildNumber"), "undefined"),
