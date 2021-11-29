@@ -102,7 +102,6 @@
                             <goal>repackage</goal>
                         </goals>
                         <configuration>
-                            <classifier>spring-boot</classifier>
                             <mainClass>
                                 com.aa.binarb.BinarbApplication
                             </mainClass>
