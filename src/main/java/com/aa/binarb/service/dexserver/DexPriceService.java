@@ -85,7 +85,7 @@ public class DexPriceService {
 
             return response;
         } catch (Exception e){
-            auditService.audit(AuditType.DEX_PRICE_SERVICE_RESPONSE_ERROR, "Exception during request to dex price server", null, null, e);
+            auditService.audit(AuditType.DEX_PRICE_SERVICE_RESPONSE_ERROR, String.format("Exception during request to dex price server:\n %s\n:%s", e.getMessage(), e.getStackTrace()));
             healthMonitor.getErrorResponseAmount().incrementAndGet();
             throw e;
         } finally {
