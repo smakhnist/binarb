@@ -19,6 +19,8 @@ import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
@@ -41,6 +43,7 @@ public class BinarbEngine {
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
+    private final AuditService auditService;
 
     private Map<String, String> activePositions; // instrument.pair -> positionId
     private List<Instrument> instruments;
@@ -164,7 +167,7 @@ public class BinarbEngine {
             else {
                 double diff = healthMonitor.getCurrentDiffPercent().getOrDefault(pair, Double.POSITIVE_INFINITY);
                 if (ILLIQUID_DIFF != null && diff < ILLIQUID_DIFF) {
-                    log.info("Instrument {} put to illiquid. Current diff {}", pair, diff);
+                    auditService.audit(AuditType.ILLIQUID_INSTRUMENT, String.format("Instrument %s put to illiquid. Current diff %.2f", pair, diff), pair);
                     illiquidInstruments.putIfAbsent(pair, System.currentTimeMillis());
                     priceRecordSupplier.unsubscribeInstruments(Collections.singletonList(instrument));
                 }

@@ -10,9 +10,17 @@ public interface AuditService {
     }
 
     default void audit(AuditType auditType, String message, Object object){
+        audit(auditType, message, null, object, null);
+    }
+
+    default void audit(AuditType auditType, String message, String pair) {audit(auditType, message, pair, null, null);}
+
+    default void audit(AuditType auditType, String message, String pair, Object object, Exception exception) {
         Audit audit = Audit.builder().type(auditType)
                 .message(message)
+                .pair(pair)
                 .object(object)
+                .exception(exception)
                 .build();
         audit(audit);
     }

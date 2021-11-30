@@ -7,6 +7,7 @@ import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
+import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -18,8 +19,8 @@ import org.springframework.stereotype.Service;
 public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager {
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                       CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor);
+                                       CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor, AuditService auditService) {
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor, auditService);
     }
 
     @Override
