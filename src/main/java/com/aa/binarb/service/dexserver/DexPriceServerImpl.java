@@ -43,8 +43,8 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
 
     private final Map<Element, DexPriceResponse> cache = new ConcurrentHashMap<>(); // pair -> to response
 
-    private final Map<String, List<UnsubscribeRequest>> unsubscribeRequests = new HashMap<>(); // clientId -> List of pairs list
-    private final Map<String, List<SubscribeRequest>> subscribeRequests = new HashMap<>(); // clientId -> SubscribeRequest
+    private final Map<String, List<UnsubscribeRequest>> unsubscribeRequests = new ConcurrentHashMap<>(); // clientId -> List of pairs list
+    private final Map<String, List<SubscribeRequest>> subscribeRequests = new ConcurrentHashMap<>(); // clientId -> SubscribeRequest
 
     private ExecutorService threadPoolExecutor;
     private final AtomicBoolean isRunning = new AtomicBoolean();
