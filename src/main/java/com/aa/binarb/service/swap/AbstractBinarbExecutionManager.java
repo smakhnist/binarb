@@ -60,7 +60,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         long diffSeconds = (priceRecord.getPrimaryDexAskTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
         if (Math.abs(diffSeconds) > ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS) {
             auditService.audit(AuditType.PRICE_TIME_GAP,
-                    String.format("There is a significant time gap in quotes for instrument %s", priceRecord.getInstrument()),priceRecord.getInstrument());
+                    String.format("There is a significant time gap in quotes for instrument %s. Diff seconds: %s", priceRecord.getInstrument(), diffSeconds),priceRecord.getInstrument());
             return false;
         }
 
