@@ -136,7 +136,10 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
 
     public void unsubscribe(String clientId, List<Pair> pairs, RequestType requestType) {
         unsubscribeRequests.putIfAbsent(clientId, new ArrayList<>());
-        unsubscribeRequests.get(clientId).add(new UnsubscribeRequest(pairs, requestType));
+        List<UnsubscribeRequest> unsubscribeRequests = this.unsubscribeRequests.get(clientId);
+        synchronized (unsubscribeRequests) {
+            unsubscribeRequests.add(new UnsubscribeRequest(pairs, requestType));
+        }
     }
 
     public void unsubscribeAll(String clientId) {
@@ -228,22 +231,24 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
         for (Map.Entry<String, List<UnsubscribeRequest>> entry : unsubscribeRequests.entrySet()) {
             String clientId = entry.getKey();
             List<UnsubscribeRequest> clientRequests = entry.getValue();
-            for (Iterator<UnsubscribeRequest> it = clientRequests.iterator(); it.hasNext(); ) {
-                UnsubscribeRequest request = it.next();
-                for (Pair pair : request.getPairs()) {
-                    for (Element element : getElementsByType(pair, request.getRequestType())) {
-                        Set<String> currentClientIds = pairToClientIds.get(element);
-                        if (currentClientIds != null) {
-                            currentClientIds.remove(clientId);
+            synchronized (clientRequests) { // yes synchronized is mandatory, adding to list is performed in other threads
+                for (Iterator<UnsubscribeRequest> it = clientRequests.iterator(); it.hasNext(); ) {
+                    UnsubscribeRequest request = it.next();
+                    for (Pair pair : request.getPairs()) {
+                        for (Element element : getElementsByType(pair, request.getRequestType())) {
+                            Set<String> currentClientIds = pairToClientIds.get(element);
+                            if (currentClientIds != null) {
+                                currentClientIds.remove(clientId);
 
-                            if (currentClientIds.isEmpty()) { // remove element if it does not have any clients subscribed
-                                pairToClientIds.remove(element);
-                                cache.remove(element);
+                                if (currentClientIds.isEmpty()) { // remove element if it does not have any clients subscribed
+                                    pairToClientIds.remove(element);
+                                    cache.remove(element);
+                                }
                             }
                         }
                     }
+                    it.remove(); // remove handled request
                 }
-                it.remove(); // remove handled request
             }
         }
     }
