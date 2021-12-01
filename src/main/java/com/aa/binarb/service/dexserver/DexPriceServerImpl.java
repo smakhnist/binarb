@@ -130,12 +130,12 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
     }
 
     public void subscribe(String clientId, List<Pair> pairs, RequestType requestType, SubscribedCallback callback) {
-        subscribeRequests.putIfAbsent(clientId, new ArrayList<>());
+        subscribeRequests.putIfAbsent(clientId, Collections.synchronizedList(new ArrayList<>()));
         subscribeRequests.get(clientId).add(new SubscribeRequest(pairs, requestType, callback));
     }
 
     public void unsubscribe(String clientId, List<Pair> pairs, RequestType requestType) {
-        unsubscribeRequests.putIfAbsent(clientId, new ArrayList<>());
+        unsubscribeRequests.putIfAbsent(clientId, Collections.synchronizedList(new ArrayList<>()));
         unsubscribeRequests.get(clientId).add(new UnsubscribeRequest(pairs, requestType));
     }
 
