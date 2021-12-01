@@ -228,7 +228,7 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
         for (Map.Entry<String, List<UnsubscribeRequest>> entry : unsubscribeRequests.entrySet()) {
             String clientId = entry.getKey();
             List<UnsubscribeRequest> clientRequests = entry.getValue();
-            for (Iterator<UnsubscribeRequest> it = clientRequests.listIterator(); it.hasNext(); ) {
+            for (Iterator<UnsubscribeRequest> it = clientRequests.iterator(); it.hasNext(); ) {
                 UnsubscribeRequest request = it.next();
                 for (Pair pair : request.getPairs()) {
                     for (Element element : getElementsByType(pair, request.getRequestType())) {
