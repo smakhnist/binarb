@@ -43,8 +43,8 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
 
     private final Map<Element, DexPriceResponse> cache = new ConcurrentHashMap<>(); // pair -> to response
 
-    private final Map<String, List<UnsubscribeRequest>> unsubscribeRequests = new ConcurrentHashMap<>(); // clientId -> List of pairs list
-    private final Map<String, List<SubscribeRequest>> subscribeRequests = new ConcurrentHashMap<>(); // clientId -> SubscribeRequest
+    private final Map<String, List<UnsubscribeRequest>> unsubscribeRequests = new HashMap<>(); // clientId -> List of pairs list
+    private final Map<String, List<SubscribeRequest>> subscribeRequests = new HashMap<>(); // clientId -> SubscribeRequest
 
     private ExecutorService threadPoolExecutor;
     private final AtomicBoolean isRunning = new AtomicBoolean();
@@ -130,12 +130,12 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
     }
 
     public void subscribe(String clientId, List<Pair> pairs, RequestType requestType, SubscribedCallback callback) {
-        subscribeRequests.putIfAbsent(clientId, Collections.synchronizedList(new ArrayList<>()));
+        subscribeRequests.putIfAbsent(clientId, new ArrayList<>());
         subscribeRequests.get(clientId).add(new SubscribeRequest(pairs, requestType, callback));
     }
 
     public void unsubscribe(String clientId, List<Pair> pairs, RequestType requestType) {
-        unsubscribeRequests.putIfAbsent(clientId, Collections.synchronizedList(new ArrayList<>()));
+        unsubscribeRequests.putIfAbsent(clientId, new ArrayList<>());
         unsubscribeRequests.get(clientId).add(new UnsubscribeRequest(pairs, requestType));
     }
 
@@ -228,7 +228,7 @@ public class DexPriceServerImpl implements DexPriceServerClient, DexPriceServer 
         for (Map.Entry<String, List<UnsubscribeRequest>> entry : unsubscribeRequests.entrySet()) {
             String clientId = entry.getKey();
             List<UnsubscribeRequest> clientRequests = entry.getValue();
-            for (Iterator<UnsubscribeRequest> it = clientRequests.iterator(); it.hasNext(); ) {
+            for (Iterator<UnsubscribeRequest> it = clientRequests.listIterator(); it.hasNext(); ) {
                 UnsubscribeRequest request = it.next();
                 for (Pair pair : request.getPairs()) {
                     for (Element element : getElementsByType(pair, request.getRequestType())) {
