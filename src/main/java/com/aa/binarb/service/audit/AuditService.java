@@ -1,6 +1,6 @@
 package com.aa.binarb.service.audit;
 
-import java.io.Serializable;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 
 public interface AuditService {
     void audit(Audit audit);
@@ -10,9 +10,17 @@ public interface AuditService {
     }
 
     default void audit(AuditType auditType, String message, Object object){
+        audit(auditType, message, null, object, null);
+    }
+
+    default void audit(AuditType auditType, String message, String pair) {audit(auditType, message, pair, null, null);}
+
+    default void audit(AuditType auditType, String message, String pair, Object object, Exception exception) {
         Audit audit = Audit.builder().type(auditType)
                 .message(message)
+                .pair(pair)
                 .object(object)
+                .exception(exception != null ? ExceptionUtils.getStackTrace(exception) : null)
                 .build();
         audit(audit);
     }

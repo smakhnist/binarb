@@ -14,6 +14,8 @@ import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -51,12 +53,18 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final CoinSwapService coinSwapService;
     protected final DexPriceServerImpl dexPriceServer;
     protected final HealthMonitor healthMonitor;
+    protected final AuditService auditService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
         long diffSeconds = (priceRecord.getPrimaryDexAskTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
         if (Math.abs(diffSeconds) > ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS) {
-            log.warn("There is a significant time gap in quotes for instrument {}", priceRecord.getInstrument());
+            String message = String.format("There is a significant time gap in quotes for instrument %s. Diff seconds: %s. Dex time: %s, Benchmark time: %s",
+                    priceRecord.getInstrument(), diffSeconds,
+                    new Date(priceRecord.getPrimaryDexAskTime().getTime()),
+                    new Date(priceRecord.getBenchmarkTime().getTime()));
+
+            auditService.audit(AuditType.PRICE_TIME_GAP, message, priceRecord.getInstrument());
             return false;
         }
 

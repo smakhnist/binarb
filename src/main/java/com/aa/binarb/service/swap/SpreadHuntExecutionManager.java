@@ -15,6 +15,9 @@ import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionH
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
+import com.aa.binarb.service.audit.Audit;
+import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
@@ -51,9 +54,13 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     private final Map<String, String> considerSpreadBidSubscriptions = new HashMap<>(); // tokenId -> cliendId
 
-    public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                      CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor);
+    public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
+                                      SwapTransactionRepository swapTransactionRepository,
+                                      CoinSwapService coinSwapService,
+                                      DexPriceServerImpl dexPriceServer,
+                                      HealthMonitor healthMonitor, AuditService auditService) {
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer,
+                healthMonitor, auditService);
     }
 
     @Override
@@ -84,6 +91,9 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                     unsubscribeConsiderSpreadSubscription(instrument);
                     return true;
                 } else {
+                    auditService.audit(AuditType.SKIP_TRADE_BY_SPREAD,
+                            String.format("Skip signal by spread. Current spread:%.2f, max spread:%.2f", primaryDexSpreadPercent, MAX_SPREAD_ON_ENTRY_PERCENT),
+                            priceRecord.getInstrument());
                     return false;
                 }
             } else {
