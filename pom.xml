@@ -14,7 +14,7 @@
         <jenkins.buildNumber>undefined</jenkins.buildNumber>
         <jenkins.branchName>undefined</jenkins.branchName>
 
-        <logback-ext-loggly.version>0.1.5</logback-ext-loggly.version>
+        <aa-loggly.version>0.0.1</aa-loggly.version>
         <web3j.version>5.0.0</web3j.version>
         <resilience4j.version>1.7.1</resilience4j.version>
     </properties>
@@ -31,9 +31,9 @@
         </dependency>
 
         <dependency>
-            <groupId>org.logback-extensions</groupId>
-            <artifactId>logback-ext-loggly</artifactId>
-            <version>${logback-ext-loggly.version}</version>
+            <groupId>com.aa</groupId>
+            <artifactId>aa-loggly</artifactId>
+            <version>${aa-loggly.version}</version>
         </dependency>
 
         <dependency>
@@ -123,4 +123,12 @@
             </plugin>
         </plugins>
     </build>
+
+    <repositories>
+        <repository> <!-- aa-loggly dependency -->
+            <id>aa-artifactory</id>
+            <url>https://appliedalpha.jfrog.io/artifactory/default-maven-virtual</url>
+        </repository>
+    </repositories>
+
 </project>
