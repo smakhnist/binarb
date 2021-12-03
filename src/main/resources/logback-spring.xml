@@ -25,7 +25,13 @@
         </encoder>
     </appender>
 
-    <appender name="LOGGLY-BATCH" class="ch.qos.logback.ext.loggly.LogglyBatchAppender">
+    <appender name="LOGGLY-CAPACITY-CONTROL" class="com.aa.loggly.appender.LogglyCapacityControlAppender">
+        <enableCapacityControl>true</enableCapacityControl>
+        <amountControlParameter>1000</amountControlParameter>
+        <exceptionsAmountControlParameter>100</exceptionsAmountControlParameter>
+        <timeWindowMinutesParameter>1</timeWindowMinutesParameter>
+        <delayMinutesParameter>5</delayMinutesParameter>
+
         <endpointUrl>https://logs-01.loggly.com/inputs/${logback.loggly.id}/tag/${logback.loggly.tag}</endpointUrl>
         <pattern>${logback.default_pattern}</pattern>
     </appender>
@@ -40,7 +46,7 @@
         <root level="info">
             <appender-ref ref="STDOUT"/>
             <appender-ref ref="FILE"/>
-            <appender-ref ref="LOGGLY-BATCH"/>
+            <appender-ref ref="LOGGLY-CAPACITY-CONTROL"/>
         </root>
     </springProfile>
 </configuration>
