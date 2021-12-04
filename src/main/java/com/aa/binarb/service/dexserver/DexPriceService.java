@@ -80,7 +80,8 @@ public class DexPriceService {
             if (!"0".equals(response.getError())) {
                 healthMonitor.getErrorResponseAmount().incrementAndGet();
                 auditService.audit(AuditType.DEX_PRICE_SERVICE_RESPONSE_ERROR,
-                                "DexPriceResponse with error", response);
+                                String.format("DexPriceResponse with error. Endpoint: %s",
+                                        dexPriceProxy.getServiceEndpoint() ), response);
             }
 
             return response;
