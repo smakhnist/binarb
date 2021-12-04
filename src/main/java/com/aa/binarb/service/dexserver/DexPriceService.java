@@ -58,6 +58,9 @@ public class DexPriceService {
     }
 
     private DexPriceResponse getPrice(String tokenId, String currency, double amount, boolean isAsk, boolean bypassRateLimiter) {
+        int index = proxyPoolIndex.accumulateAndGet(1, (prev, x) -> prev < dexPriceProxyPool.size() - x ? prev + x : 0);
+        DexPriceProxy dexPriceProxy = dexPriceProxyPool.get(index);
+        String serviceEndpoint = dexPriceProxy.getServiceEndpoint();
         try {
             Date requestTime = new Date();
             int currentSynchronousCallsAmount = healthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().incrementAndGet();
@@ -65,8 +68,6 @@ public class DexPriceService {
             if (!bypassRateLimiter) {
                 rateLimiter.acquirePermission();
             }
-            int index = proxyPoolIndex.accumulateAndGet(1, (prev, x) -> prev < dexPriceProxyPool.size() - x ? prev + x : 0);
-            DexPriceProxy dexPriceProxy = dexPriceProxyPool.get(index);
             DexPriceResponse response = dexPriceProxy.getPrice(tokenId, currency, amount, isAsk);
             response.setRequestTime(requestTime); // adjust requestTime by considering rate limiter
 
@@ -81,12 +82,12 @@ public class DexPriceService {
                 healthMonitor.getErrorResponseAmount().incrementAndGet();
                 auditService.audit(AuditType.DEX_PRICE_SERVICE_RESPONSE_ERROR,
                                 String.format("DexPriceResponse with error. Endpoint: %s",
-                                        dexPriceProxy.getServiceEndpoint() ), response);
+                                        serviceEndpoint ), response);
             }
 
             return response;
         } catch (Exception e){
-            auditService.audit(AuditType.DEX_PRICE_SERVICE_RESPONSE_ERROR, "Exception during request to dex price server", null, null, e);
+            auditService.audit(AuditType.DEX_PRICE_SERVICE_RESPONSE_ERROR, String.format("Exception during request to dex price server %s", serviceEndpoint), null, null, e);
             healthMonitor.getErrorResponseAmount().incrementAndGet();
             throw e;
         } finally {
