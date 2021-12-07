@@ -12,11 +12,13 @@ import org.springframework.http.HttpMethod;
 class DexPriceProxy {
     private final RestCallerService restCallerService;
 
+    private final String serviceEndpoint;
     private final String bidServiceEndpoint;
     private final String askServiceEndpoint;
 
     public DexPriceProxy(RestCallerService restCallerService, String serviceEndpoint) {
         this.restCallerService = restCallerService;
+        this.serviceEndpoint = serviceEndpoint;
         this.bidServiceEndpoint = NetUtil.buildUrl(serviceEndpoint, "bid_price");
         this.askServiceEndpoint = NetUtil.buildUrl(serviceEndpoint, "ask_price");
     }
@@ -29,5 +31,9 @@ class DexPriceProxy {
         response.setRequestTime(requestTime);
         response.setApiResponseTime(new Date());
         return response;
+    }
+
+    public String getServiceEndpoint() {
+        return serviceEndpoint;
     }
 }

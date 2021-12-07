@@ -67,6 +67,7 @@ public class TransactionStatusManager {
                     }
             } catch (Exception e){
                 log.error("Error on processing transaction status. transaction_hash = '{}'", transactionHash, e);
+                swapTransaction.setErrorReason(String.format("Error during get info from bscscan: %s", e.getMessage()));
                 setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);
             }
         }
