@@ -44,8 +44,8 @@ public class SwapPosition {
     private PriceRecord entryPriceRecord;
     private PriceRecord exitPriceRecord;
 
-    private double entrySlippagePercent;
-    private double exitSlippagePercent;
+    private Double entrySlippagePercent;
+    private Double exitSlippagePercent;
 
     private PositionStatusChangeListener statusChangeListener;
 

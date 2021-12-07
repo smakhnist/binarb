@@ -8,7 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter
-@Setter
+@Setter // setters are used with reflections
 public class SwapPositionDto {
     private String id;
 
@@ -22,6 +22,9 @@ public class SwapPositionDto {
     private String instrument;
     private String tokenFrom;
     private String tokenTo;
+
+    private Double entrySlippagePercent;
+    private Double exitSlippagePercent;
 
     private PriceRecord entryPriceRecord;
     private PriceRecord exitPriceRecord;

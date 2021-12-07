@@ -130,7 +130,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
         position.setExitPriceRecord(exitPriceRecord);
         position.setStatusChangeListener(new SpreadHuntPositionStatusChangeListener());
-        position.setExitSlippagePercent(EXIT_DIFF_PERCENT);
+        position.setExitSlippagePercent(SLIPPAGE_PERCENT);
         swapPositionRepository.save(position);
 
         SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());

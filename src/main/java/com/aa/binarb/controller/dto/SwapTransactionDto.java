@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter
-@Setter
+@Setter // setters are used with reflections
 public class SwapTransactionDto {
     private String id;
     private String positionId;
