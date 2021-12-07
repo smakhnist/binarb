@@ -61,4 +61,10 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             }
         }
     }
+
+    @Override
+    protected double currentInOutSpreadPercent(PriceRecord priceRecord) {
+        double diff = priceRecord.getPrimaryDexAsk() - priceRecord.getBenchmarkBid();
+        return 100.0 * diff / priceRecord.getPrimaryDexAsk();
+    }
 }
