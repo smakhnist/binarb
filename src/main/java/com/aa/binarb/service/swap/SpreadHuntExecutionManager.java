@@ -15,7 +15,6 @@ import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionH
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
-import com.aa.binarb.service.audit.Audit;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
@@ -40,13 +39,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
-    @ReloadableValue("${binarb.exit.diff.percent}")
-    private double EXIT_DIFF_PERCENT;
-
-    @Value("${binarb.entry.spread_hunt.consider.spread}")
-    private boolean IS_CONSIDER_SPREAD;
-
-    @Value("${binarb.entry.spread_hunt.entry.max.spread.percent:#{null}}")
+    @ReloadableValue("${binarb.entry.spread_hunt.entry.max.spread.percent}")
     private Double MAX_SPREAD_ON_ENTRY_PERCENT;
 
     @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
@@ -66,7 +59,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
         boolean chekEntryPosition = super.checkEntryPosition(priceRecord, instrument);
-        if (IS_CONSIDER_SPREAD) {
+        if (MAX_SPREAD_ON_ENTRY_PERCENT != null) {
             if (chekEntryPosition) {
                 final String clientId = CONSIDER_SPREAD_CLIENT_ID_PREFIX + "_" + instrument.getPair() + "_" + System.currentTimeMillis();
                 Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
@@ -137,6 +130,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
         position.setExitPriceRecord(exitPriceRecord);
         position.setStatusChangeListener(new SpreadHuntPositionStatusChangeListener());
+        position.setExitSlippagePercent(EXIT_DIFF_PERCENT);
         swapPositionRepository.save(position);
 
         SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
@@ -147,7 +141,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             DexPriceResponse directBidResponse = dexPriceServer.bidPriceDirect(position.getInstrument(), position.getTokenTo(), InstrumentUtil.getCoinFromPair(position.getInstrument()), entryTransaction.getRequestedAmountIn());
             bidPriceExitFloor = directBidResponse.getPrice();
         }
-        double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false);
+        double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, SLIPPAGE_PERCENT);
         SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
                 position.getInstrument(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor, TransactionType.EXIT,
@@ -155,6 +149,11 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
         position.setExitTransactionId(exitTransaction.getId());
         swapPositionRepository.save(position);
+    }
+
+    @Override
+    protected double currentInOutSpreadPercent(PriceRecord priceRecord) {
+        return priceRecord.calculatePrimarySpreadPercent();
     }
 
     private static class SpreadHuntPositionStatusChangeListener implements PositionStatusChangeListener {

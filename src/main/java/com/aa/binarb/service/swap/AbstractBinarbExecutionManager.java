@@ -30,11 +30,17 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
 
-    @ReloadableValue("${binarb.trading.slippage.percent}")
-    protected Double SLIPPAGE_PERCENT;
-
     @ReloadableValue("${binarb.entry.diff.percent}")
     protected double ENTRY_DIFF_PERCENT;
+
+    @ReloadableValue("${binarb.exit.diff.percent}")
+    protected double EXIT_DIFF_PERCENT;
+
+    @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
+    protected double MIN_DESIRED_PROFIT_PERCENT;
+
+    @ReloadableValue("${binarb.trading.slippage.percent}")
+    protected Double SLIPPAGE_PERCENT; // slippage for exiting out of position
 
     @ReloadableValue("${binarb.entry.max.quote.time.diff.seconds}")
     protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
@@ -91,7 +97,12 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
-        double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true);
+
+        // lets calculate acceptable slippage percent. we want at minimum 1% in worst scenario
+        double acceptableSlippagePercent = entryPriceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - currentInOutSpreadPercent(entryPriceRecord) - MIN_DESIRED_PROFIT_PERCENT;
+        swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
+
+        double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, acceptableSlippagePercent);
         swapPositionRepository.save(swapPosition);
 
         SwapTransaction entryTransaction = coinSwapService.swap(swapPosition.getId(),
@@ -108,9 +119,11 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @Override
     public abstract void closePosition(SwapPosition position, PriceRecord exitPriceRecord);
 
-    protected double calculateMinAmountOut(double tradesize, double price, boolean isEntry) {
+    protected abstract double currentInOutSpreadPercent(PriceRecord priceRecord);
+
+    protected double calculateMinAmountOut(double tradesize, double price, boolean isEntry, double slippagePercent) {
         double minAmountOut = isEntry ? tradesize / price : tradesize * price;
-        minAmountOut = minAmountOut - (minAmountOut / 100) * SLIPPAGE_PERCENT;
+        minAmountOut = minAmountOut - (minAmountOut / 100) * slippagePercent;
         return minAmountOut;
     }
 
