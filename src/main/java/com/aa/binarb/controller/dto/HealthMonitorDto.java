@@ -19,6 +19,6 @@ public class HealthMonitorDto {
     private Double avgEngineIterationTime;
 
     private Map<String, Double> currentDiffPercent;
-
+    private Map<String, Double> currentPositiveDiffPercent;
     private Map<String, Long> illiquidInstruments;
 }
