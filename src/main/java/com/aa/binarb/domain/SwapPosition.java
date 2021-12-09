@@ -47,6 +47,9 @@ public class SwapPosition {
     private Double entrySlippagePercent;
     private Double exitSlippagePercent;
 
+    private Double pnl;
+    private Double pnlUsd;
+
     private PositionStatusChangeListener statusChangeListener;
 
     public void setStatusChangeListener(PositionStatusChangeListener statusChangeListener) {

@@ -151,11 +151,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         swapPositionRepository.save(position);
     }
 
-    @Override
-    protected double currentInOutSpreadPercent(PriceRecord priceRecord) {
-        return priceRecord.calculatePrimarySpreadPercent();
-    }
-
     private static class SpreadHuntPositionStatusChangeListener implements PositionStatusChangeListener {
         private static final long serialVersionUID = 119431464570454330L;
 
