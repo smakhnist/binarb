@@ -18,6 +18,9 @@ import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -62,8 +65,10 @@ public class SwapPositionService {
         return activePositions;
     }
 
-    public List<SwapPosition> getClosedPositions() {
-        List<SwapPosition> closedPositions = swapPositionCustomRepository.getClosedPositions();
+    public Page<SwapPosition> getClosedPositions(PageRequest pageRequest) {
+        Page<SwapPosition> closedPositionsPage = swapPositionCustomRepository.getClosedPositions(pageRequest);
+        List<SwapPosition> closedPositions = closedPositionsPage.getContent();
+
         List<String> closedPositionIds = closedPositions.stream().map(sp -> sp.getId()).collect(Collectors.toList());
         List<SwapTransaction> swapTransactions = swapTransactionRepository.findByPositionIdIn(closedPositionIds);
         Map<String, SwapTransaction> swapTransactionMap = swapTransactions.stream().collect(Collectors.toMap(SwapTransaction::getId, st -> st, (a, b) -> b));
@@ -79,7 +84,7 @@ public class SwapPositionService {
                 }
             }
         }
-        return closedPositions;
+        return closedPositionsPage;
     }
 
     public void deleteById(String positionId) {

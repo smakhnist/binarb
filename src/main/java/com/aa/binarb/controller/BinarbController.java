@@ -40,7 +40,7 @@ public class BinarbController {
 
     @GetMapping("/active-positions")
     public List<SwapPositionDto> getActivePositions() throws InvocationTargetException, IllegalAccessException {
-        return dtoMapper.toDtoList(swapPositionCustomRepository.getActivePositions());
+        return dtoMapper.toDtoList(swapPositionService.getActivePositions());
     }
 
     @GetMapping("/closed-positions")
