@@ -54,7 +54,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                       DexPriceServerImpl dexPriceServer,
                                       HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService) {
         super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer,
-                healthMonitor, auditService);
+                healthMonitor, auditService, databankService);
     }
 
     @Override
@@ -147,6 +147,12 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 position.getTokenTo(), position.getTokenFrom(),
                 position.getInstrument(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor, TransactionType.EXIT,
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
+
+        //better to set QuoteCurrencyUsd it in ChangePositionStatusTransactionHandler
+        String instrument = exitPriceRecord.getInstrument();
+        String quoteCurrency = Instrument.getQuoteCurrency(instrument);
+        Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
+        position.setQuoteCurrencyUsd(quoteCurrencyPrice);
 
         position.setExitTransactionId(exitTransaction.getId());
         swapPositionRepository.save(position);

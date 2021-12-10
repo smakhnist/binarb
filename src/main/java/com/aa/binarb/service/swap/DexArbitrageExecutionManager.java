@@ -21,7 +21,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
 
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                         CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor, auditService);
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor, auditService, databankService);
     }
 
     @Override

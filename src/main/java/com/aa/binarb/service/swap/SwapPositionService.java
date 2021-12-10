@@ -2,20 +2,18 @@ package com.aa.binarb.service.swap;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import lombok.RequiredArgsConstructor;
@@ -47,31 +45,41 @@ public class SwapPositionService {
         Map<String, Instrument> instrumentMap = instruments.stream().collect(Collectors.toMap(Instrument::getId, instrument -> instrument, (a, b) -> b));
 
         for (SwapPosition swapPosition : activePositions) {
-            if (PositionStatus.ACTIVE_POSITION_STATUSES_SET.contains(swapPosition.getPositionStatus())) {
+            if (swapPosition.getEntryTransactionId() != null) {
                 SwapTransaction entryTransaction = swapTransactionMap.get(swapPosition.getEntryTransactionId());
-                Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
-                PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, System.currentTimeMillis());
-                double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getActualAmountOut());
-                swapPosition.setPnl(pnl);
-                String quoteCurrency = instrument.getQuoteCurrency();
-                if (!isStableQuoteCurrency(quoteCurrency)) {
-                    String quoteCurrencyPair = quoteCurrency + "USDT";
-                    try {
-                        DatabankQuote databankQuote = databankService.latest(quoteCurrency + "USDT");
-                        swapPosition.setPnlUsd(databankQuote.getBid());
-                    } catch (Exception e) {
-                        log.error("Unable to retrieve quoteCurrencyPair {}", quoteCurrency, e);
+                if (entryTransaction.getStatus() == TransactionStatus.FINISHED) {
+                    Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
+                    PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, System.currentTimeMillis());
+                    double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getActualAmountOut());
+                    swapPosition.setPnl(pnl);
+                    Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());
+                    if (quoteCurrencyPrice != null) {
+                        swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
                     }
-                } else {
-                    swapPosition.setPnlUsd(pnl);
                 }
             }
         }
         return activePositions;
     }
 
-    private boolean isStableQuoteCurrency(String quoteCurrency) {
-        return Set.of("USD", "USDT", "BUSD").contains(quoteCurrency.toUpperCase());
+    public List<SwapPosition> getClosedPositions() {
+        List<SwapPosition> closedPositions = swapPositionCustomRepository.getClosedPositions();
+        List<String> closedPositionIds = closedPositions.stream().map(sp -> sp.getId()).collect(Collectors.toList());
+        List<SwapTransaction> swapTransactions = swapTransactionRepository.findByPositionIdIn(closedPositionIds);
+        Map<String, SwapTransaction> swapTransactionMap = swapTransactions.stream().collect(Collectors.toMap(SwapTransaction::getId, st -> st, (a, b) -> b));
+        for (SwapPosition swapPosition : closedPositions) {
+            if (swapPosition.getExitTransactionId() != null) {
+                SwapTransaction exitTransaction = swapTransactionMap.get(swapPosition.getExitTransactionId());
+                if (exitTransaction.getStatus() == TransactionStatus.FINISHED) {
+                    double pnl = exitTransaction.getExecutionPrice() * exitTransaction.getActualAmountOut();
+                    swapPosition.setPnl(pnl);
+                    if (swapPosition.getQuoteCurrencyUsd() != null) {
+                        swapPosition.setPnlUsd(pnl * swapPosition.getQuoteCurrencyUsd());
+                    }
+                }
+            }
+        }
+        return closedPositions;
     }
 
     public void deleteById(String positionId) {

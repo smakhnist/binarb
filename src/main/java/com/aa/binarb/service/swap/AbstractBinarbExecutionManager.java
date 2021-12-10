@@ -17,6 +17,7 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
@@ -63,6 +64,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final DexPriceServerImpl dexPriceServer;
     protected final HealthMonitor healthMonitor;
     protected final AuditService auditService;
+    protected final DatabankService databankService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
