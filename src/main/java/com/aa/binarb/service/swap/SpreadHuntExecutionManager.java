@@ -18,6 +18,7 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.dexserver.RequestType;
@@ -51,7 +52,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                       SwapTransactionRepository swapTransactionRepository,
                                       CoinSwapService coinSwapService,
                                       DexPriceServerImpl dexPriceServer,
-                                      HealthMonitor healthMonitor, AuditService auditService) {
+                                      HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService) {
         super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer,
                 healthMonitor, auditService);
     }

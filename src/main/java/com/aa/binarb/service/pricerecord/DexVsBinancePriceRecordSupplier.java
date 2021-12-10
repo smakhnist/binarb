@@ -19,7 +19,6 @@ import com.aa.binarb.service.dexserver.DexPriceServerClient;
 import com.aa.binarb.service.dexserver.RequestType;
 import com.aa.binarb.service.dexserver.api.Pair;
 import com.aa.binarb.service.dexserver.api.SubscribedCallback;
-import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
