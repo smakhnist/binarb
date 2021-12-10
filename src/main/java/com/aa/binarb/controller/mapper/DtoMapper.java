@@ -19,6 +19,8 @@ import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.util.ReflectionUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -54,6 +56,10 @@ public class DtoMapper {
         return new ArrayList<>(dtoMap.values());
     }
 
+    public Page<SwapPositionDto> toDtoPage(Page<SwapPosition> swapPositionPage) throws InvocationTargetException, IllegalAccessException {
+        return new PageImpl<>(toDtoList(swapPositionPage.getContent()), swapPositionPage.getPageable(), swapPositionPage.getTotalElements());
+    }
+
     public HealthMonitorDto toDto(HealthMonitor healthMonitor){
         HealthMonitorDto healthMonitorDto = new HealthMonitorDto();
 
@@ -65,6 +71,9 @@ public class DtoMapper {
         // instruments statistics
         healthMonitorDto.setCurrentDiffPercent(healthMonitor.getCurrentDiffPercent());
         healthMonitorDto.setIlliquidInstruments(healthMonitor.getIlliquidInstruments());
+
+        Map<String, Double> positiveDiffPercent = healthMonitor.getCurrentDiffPercent().entrySet().stream().filter(e -> e.getValue() > 0.0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
+        healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);
 
         return healthMonitorDto;
     }

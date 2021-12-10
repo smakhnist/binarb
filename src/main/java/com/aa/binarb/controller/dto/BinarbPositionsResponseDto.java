@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
+@Deprecated
 public class BinarbPositionsResponseDto {
     private List<SwapPositionDto> activePositions;
     private List<SwapPositionDto> closedPositions;
