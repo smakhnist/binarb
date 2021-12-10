@@ -19,7 +19,7 @@ public class DatabankServiceIntegrationTest extends OffSpringBootTest {
 
     @Test
     public void testCurrent() {
-        DatabankQuote databankQuote = databankService.latest("BINANCE:BTCUSDT");
+        DatabankQuote databankQuote = databankService.lastQuote("BTCSTBUSD");
         System.out.println(databankQuote);
         assertTrue(databankQuote.getAsk() > 0.0);
     }

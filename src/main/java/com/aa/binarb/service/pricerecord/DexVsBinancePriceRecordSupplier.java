@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
-import com.aa.binarb.exception.RetrievePriceException;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
@@ -19,7 +18,6 @@ import com.aa.binarb.service.dexserver.DexPriceServerClient;
 import com.aa.binarb.service.dexserver.RequestType;
 import com.aa.binarb.service.dexserver.api.Pair;
 import com.aa.binarb.service.dexserver.api.SubscribedCallback;
-import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +31,6 @@ import static com.aa.binarb.service.util.InstrumentUtil.instrumentToPair;
 @RequiredArgsConstructor
 @Conditional(StrategyType.SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER.class)
 public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
-    private static final String DATABANK_INSTRUMENT_PREFIX = "BINANCE:";
     private static final String DEX_PRICE_CLIENT_ID = "spread_hunt_" + System.currentTimeMillis();
 
     @Value("${binarb.price.get.asks.only}")
@@ -50,7 +47,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     public PriceRecord buildPriceRecord(Instrument instrument, Long lastSignalTime) {
         String pairName = instrument.getPair();
-        DatabankQuote databankQuote = databankService.latest(DATABANK_INSTRUMENT_PREFIX + pairName);
+        DatabankQuote databankQuote = databankService.lastQuote(pairName);
 
         String quoteCurrency = instrument.getQuoteCurrency();
         double amount = InstrumentUtil.getAmount(instrument, AMOUNTS);
