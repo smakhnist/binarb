@@ -1,8 +1,5 @@
 package com.aa.binarb.domain;
 
-import java.util.EnumSet;
-import java.util.Set;
-
 public enum PositionStatus {
     SWAP_INITIALIZED,
     SWAP_ERROR,
@@ -22,7 +19,4 @@ public enum PositionStatus {
     BINANCE_EXCHANGE_DONE,
 
     FINISHED;
-
-    public static EnumSet<PositionStatus>
-            ACTIVE_POSITION_STATUSES_SET = EnumSet.of(SWAP_PERFORMED, REVERSE_SWAP_INITIALIZED, BINANCE_DEPOSIT_INIT, BINANCE_DEPOSIT_FAILED, BINANCE_DEPOSIT_DONE, BINANCE_EXCHANGE_INIT);
 }
