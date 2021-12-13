@@ -14,8 +14,4 @@ public interface PriceRecordSupplier {
     void stop();
 
     void onEntrySignal(PriceRecord priceRecord, Instrument instrument);
-
-    void subscribeInstruments(List<Instrument> instruments);
-
-    void unsubscribeInstruments(List<Instrument> instruments);
 }

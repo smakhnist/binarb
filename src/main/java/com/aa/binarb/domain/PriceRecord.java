@@ -20,9 +20,9 @@ public class PriceRecord {
 
     private Date primaryDexAskTime;
     private Date primaryDexBidTime;
-    private Double primaryDexBid;
+    private double primaryDexBid;
     private double primaryDexAsk;
-    private Double primaryDexBidSize;
+    private double primaryDexBidSize;
     private double primaryDexAskSize;
 
     private Date requestPrimaryDexAskTime;
@@ -30,9 +30,9 @@ public class PriceRecord {
 
     private Date benchmarkTime;
     private double benchmarkBid;
-    private Double benchmarkAsk;
+    private double benchmarkAsk;
     private double benchmarkBidSize;
-    private Double benchmarkAskSize;
+    private double benchmarkAskSize;
 
     public double calculateAndGetDiffPercent() {
         double diff = benchmarkBid - primaryDexAsk;

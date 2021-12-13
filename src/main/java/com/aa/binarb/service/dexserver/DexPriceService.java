@@ -25,7 +25,7 @@ public class DexPriceService {
     private final RestCallerService restCallerService;
     private final AuditService auditService;
 
-    @Value("${dex.price.service.endpoint.list}")
+    @Value("${dex.price.service.endpoint.list}") // todo back to single endpoint
     private String DEX_PRICE_SERVICE_ENDPOINT_LIST;
 
     @ReloadableValue("${dex.price.server.requests.per.second}")
@@ -49,10 +49,15 @@ public class DexPriceService {
         rateLimiter = RateLimiter.of("dex_price_limiter", config);
     }
 
-    public DexPriceResponse getPrice(String tokenId, String currency, double amount, boolean isAsk) {
-        return getPrice(tokenId, currency, amount, isAsk, false);
+    public DexPriceResponse getAskPrice(String tokenId, String currency, double amount) {
+        return getPrice(tokenId, currency, amount, true, false);
     }
 
+    public DexPriceResponse getBidPrice(String tokenId, String currency, double amount) {
+        return getPrice(tokenId, currency, amount, false, false);
+    }
+
+    @Deprecated
     public DexPriceResponse getPriceBypassLimiter(String tokenId, String currency, double amount, boolean isAsk) {
         return getPrice(tokenId, currency, amount, isAsk, true);
     }

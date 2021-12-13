@@ -160,7 +160,6 @@ public class BinarbEngine {
                 Long timeMarkedIlliquid = illiquidInstruments.get(pair);
                 if ((System.currentTimeMillis() - timeMarkedIlliquid) / 60 / 1000 >= ILLIQUID_STOP_MINUTES){
                     healthMonitor.getCurrentDiffPercent().remove(pair);
-                    priceRecordSupplier.subscribeInstruments(Collections.singletonList(instrument));
                     illiquidInstruments.remove(pair);
                 }
             }
@@ -169,7 +168,6 @@ public class BinarbEngine {
                 if (ILLIQUID_DIFF != null && diff < ILLIQUID_DIFF) {
                     auditService.audit(AuditType.ILLIQUID_INSTRUMENT, String.format("Instrument %s put to illiquid. Current diff %.2f", pair, diff), pair);
                     illiquidInstruments.putIfAbsent(pair, System.currentTimeMillis());
-                    priceRecordSupplier.unsubscribeInstruments(Collections.singletonList(instrument));
                 }
             }
         }

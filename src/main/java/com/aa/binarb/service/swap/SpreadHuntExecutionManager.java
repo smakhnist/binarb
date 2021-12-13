@@ -19,12 +19,7 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.dex.dto.DexPriceResponse;
-import com.aa.binarb.service.dexserver.DexPriceServerImpl;
-import com.aa.binarb.service.dexserver.RequestType;
-import com.aa.binarb.service.dexserver.api.Pair;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +31,6 @@ import org.springframework.stereotype.Service;
 @Conditional(StrategyType.SPREAD_HUNT_CONDITION.class)
 public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
-    public static final String CONSIDER_SPREAD_CLIENT_ID_PREFIX = "SpreadHuntConsiderSpreadBidSubscriptionFor";
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
@@ -46,15 +40,11 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
     protected Map<String, Number> AMOUNTS;
 
-    private final Map<String, String> considerSpreadBidSubscriptions = new HashMap<>(); // tokenId -> cliendId
-
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,
                                       CoinSwapService coinSwapService,
-                                      DexPriceServerImpl dexPriceServer,
                                       HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer,
-                healthMonitor, auditService, databankService);
+        super(swapPositionRepository, swapTransactionRepository, coinSwapService, healthMonitor, auditService, databankService);
     }
 
     @Override
@@ -62,27 +52,9 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         boolean chekEntryPosition = super.checkEntryPosition(priceRecord, instrument);
         if (MAX_SPREAD_ON_ENTRY_PERCENT != null) {
             if (chekEntryPosition) {
-                final String clientId = CONSIDER_SPREAD_CLIENT_ID_PREFIX + "_" + instrument.getPair() + "_" + System.currentTimeMillis();
-                Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
-
-                if (!considerSpreadBidSubscriptions.containsKey(instrument.getPair())) {
-                    log.info("{} client initiated subscription in dexPriceServer", clientId);
-                    dexPriceServer.subscribe(clientId, Collections.singletonList(pair), RequestType.BID, null);
-                    considerSpreadBidSubscriptions.put(instrument.getPair(), clientId);
-                }
-
-                DexPriceResponse bidPriceResponse = dexPriceServer.bidPrice(instrument.getPair(), instrument.getPrimaryDexTokenId(), instrument.getQuoteCurrency(),
-                        priceRecord.getPrimaryDexAskSize());
-
-                priceRecord.setPrimaryDexBid(bidPriceResponse.getPrice());
-                priceRecord.setPrimaryDexBidSize(priceRecord.getPrimaryDexAskSize());
-                priceRecord.setRequestPrimaryDexBidTime(bidPriceResponse.getRequestTime());
-                priceRecord.setPrimaryDexBidTime(bidPriceResponse.getApiResponseTime());
-
                 double primaryDexSpreadPercent = priceRecord.calculatePrimarySpreadPercent();
                 if (primaryDexSpreadPercent < MAX_SPREAD_ON_ENTRY_PERCENT){
                     log.info("Spread for {} is {}. Initiating an entry trade", instrument.getPair(), primaryDexSpreadPercent);
-                    unsubscribeConsiderSpreadSubscription(instrument);
                     return true;
                 } else {
                     auditService.audit(AuditType.SKIP_TRADE_BY_SPREAD,
@@ -91,21 +63,11 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                     return false;
                 }
             } else {
-                unsubscribeConsiderSpreadSubscription(instrument);
                 return false;
             }
 
         } else {
            return chekEntryPosition;
-        }
-    }
-
-    private void unsubscribeConsiderSpreadSubscription(Instrument instrument) {
-        String removedClientId = considerSpreadBidSubscriptions.remove(instrument.getPair());
-        if (removedClientId != null) {
-            Pair pair = InstrumentUtil.instrumentToPair(instrument, AMOUNTS);
-            dexPriceServer.unsubscribe(removedClientId, Collections.singletonList(pair), RequestType.BID);
-            log.info("{} client has been unsubscribed", removedClientId);
         }
     }
 
@@ -137,11 +99,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
 
         double exitAmountIn = entryTransaction.getActualAmountOut();
-        Double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
-        if (bidPriceExitFloor == null) {
-            DexPriceResponse directBidResponse = dexPriceServer.bidPriceDirect(position.getInstrument(), position.getTokenTo(), InstrumentUtil.getCoinFromPair(position.getInstrument()), entryTransaction.getRequestedAmountIn());
-            bidPriceExitFloor = directBidResponse.getPrice();
-        }
+        double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, SLIPPAGE_PERCENT);
         SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
