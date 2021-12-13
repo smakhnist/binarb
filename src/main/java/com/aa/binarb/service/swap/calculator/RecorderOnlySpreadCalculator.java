@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 @Component
-@Conditional(StrategyType.SPREAD_HUNT_CONDITION.class)
+@Conditional(StrategyType.RECORDER_ONLY_CONDITION.class)
 public class RecorderOnlySpreadCalculator implements PnlAndSpreadCalculator {
     public double currentInOutSpreadPercent(PriceRecord priceRecord) {
         return 0.0;
