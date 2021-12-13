@@ -44,7 +44,7 @@ public class PriceRecord {
         return 100.0 * diff / primaryDexAsk;
     }
 
-    public boolean isChanged(PriceRecord prevRecord) {
+    public boolean hasChanged(PriceRecord prevRecord) {
         if (prevRecord == null){
             return true;
         } else {
