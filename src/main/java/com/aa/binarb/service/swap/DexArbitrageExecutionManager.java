@@ -10,6 +10,7 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
@@ -19,8 +20,8 @@ import org.springframework.stereotype.Service;
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
 
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                        CoinSwapService coinSwapService, HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, healthMonitor, auditService, databankService);
+                                        CoinSwapService coinSwapService, HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, coinSwapService, healthMonitor, auditService, databankService);
     }
 
     @Override

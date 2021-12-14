@@ -12,7 +12,7 @@ public class QuoteCurrencyHelper {
         if (!isStableQuoteCurrency(quoteCurrency)) {
             String quoteCurrencyPair = quoteCurrency + "USDT";
             try {
-                DatabankQuote quoteCurrencyUsdQuote = databankService.latest(quoteCurrency + "USDT");
+                DatabankQuote quoteCurrencyUsdQuote = databankService.lastQuote(quoteCurrency + "USDT");
                 return quoteCurrencyUsdQuote.getBid();
             } catch (Exception e) {
                 log.error("Unable to retrieve quoteCurrencyPair {}", quoteCurrency, e);

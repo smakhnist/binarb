@@ -1,7 +1,5 @@
 package com.aa.binarb.service.swap;
 
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 
 import com.aa.binarb.domain.Instrument;
@@ -20,6 +18,7 @@ import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,8 +42,9 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,
                                       CoinSwapService coinSwapService,
-                                      HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, healthMonitor, auditService, databankService);
+                                      HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService,
+                                      PnlAndSpreadCalculator pnlAndSpreadCalculator) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, coinSwapService, healthMonitor, auditService, databankService);
     }
 
     @Override
@@ -65,7 +65,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             } else {
                 return false;
             }
-
         } else {
            return chekEntryPosition;
         }

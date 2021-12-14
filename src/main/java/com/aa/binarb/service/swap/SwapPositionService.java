@@ -19,7 +19,6 @@ import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
@@ -53,6 +52,7 @@ public class SwapPositionService {
                 if (entryTransaction.getStatus() == TransactionStatus.FINISHED) {
                     Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
                     PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, System.currentTimeMillis());
+
                     double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getActualAmountOut());
                     swapPosition.setPnl(pnl);
                     Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());
