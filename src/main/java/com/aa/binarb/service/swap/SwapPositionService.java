@@ -53,11 +53,13 @@ public class SwapPositionService {
                 if (entryTransaction.getStatus() == TransactionStatus.FINISHED) {
                     Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
                     PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, System.currentTimeMillis());
-                    double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getActualAmountOut());
-                    swapPosition.setPnl(pnl);
-                    Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());
-                    if (quoteCurrencyPrice != null) {
-                        swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
+                    if (priceRecord.getPrimaryDexBid() != null) {
+                        double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getActualAmountOut());
+                        swapPosition.setPnl(pnl);
+                        Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());
+                        if (quoteCurrencyPrice != null) {
+                            swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
+                        }
                     }
                 }
             }

@@ -24,6 +24,7 @@ import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.dexserver.RequestType;
 import com.aa.binarb.service.dexserver.api.Pair;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
@@ -52,8 +53,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                       SwapTransactionRepository swapTransactionRepository,
                                       CoinSwapService coinSwapService,
                                       DexPriceServerImpl dexPriceServer,
-                                      HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer,
+                                      HealthMonitor healthMonitor, AuditService auditService,
+                                      DatabankService databankService,
+                                      PnlAndSpreadCalculator pnlAndSpreadCalculator) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer,
                 healthMonitor, auditService, databankService);
     }
 

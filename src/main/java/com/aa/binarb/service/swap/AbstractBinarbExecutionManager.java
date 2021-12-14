@@ -29,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public abstract class AbstractBinarbExecutionManager implements BinarbExecutionManager {
-    private PnlAndSpreadCalculator pnlAndSpreadCalculator;
+    private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
 
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;

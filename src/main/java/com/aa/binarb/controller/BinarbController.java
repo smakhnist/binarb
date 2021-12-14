@@ -44,8 +44,8 @@ public class BinarbController {
     }
 
     @GetMapping("/closed-positions")
-    public Page<SwapPositionDto> getActivePositions(@RequestParam int page, @RequestParam int size) throws InvocationTargetException, IllegalAccessException {
-        return dtoMapper.toDtoPage(swapPositionCustomRepository.getClosedPositions(PageRequest.of(page, size)));
+    public Page<SwapPositionDto> getClosedPositions(@RequestParam int page, @RequestParam int size) throws InvocationTargetException, IllegalAccessException {
+        return dtoMapper.toDtoPage(swapPositionService.getClosedPositions(PageRequest.of(page, size)));
     }
 
     @DeleteMapping("/delete-position/{positionId}")
