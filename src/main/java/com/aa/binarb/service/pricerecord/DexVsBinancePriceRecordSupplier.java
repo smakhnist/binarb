@@ -48,8 +48,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         DexPriceResponse primaryDexAskPrice = dexPriceService.getAskPrice(instrument.getPrimaryDexTokenId(), quoteCurrency, amount);
         DexPriceResponse primaryDexBidPrice = dexPriceService.getBidPrice(instrument.getPrimaryDexTokenId(), quoteCurrency, amount);
 
-        long minutesAfterSignal = (System.currentTimeMillis() - Optional.ofNullable(lastSignalTime).orElse(0L)) / 1000 / 60;
-
         return PriceRecord.builder()
                 .instrument(pairName)
                 .benchmarkAsk(databankQuote.getAsk())

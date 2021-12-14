@@ -19,6 +19,7 @@ import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
+import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -121,6 +122,24 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         @Override
         public void onStatusChange(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
             if (swapPosition.getPositionStatus() == PositionStatus.REVERSE_SWAP_PERFORMED) {
+
+                // setPnl
+                SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
+                SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
+                SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
+                double pnl = (exitTransaction.getExecutionPrice() - entryTransaction.getExecutionPrice()) * exitTransaction.getActualAmountOut();
+                swapPosition.setPnl(pnl);
+
+                // set quoteCurrencyUsd and pnlUsd
+                String instrument = swapPosition.getInstrument();
+                String quoteCurrency = Instrument.getQuoteCurrency(instrument);
+                DatabankService databankService = ApplicationContextProvider.get().getBean(DatabankService.class);
+                Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
+                if (quoteCurrencyPrice != null) {
+                    swapPosition.setQuoteCurrencyUsd(quoteCurrencyPrice);
+                    swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
+                }
+
                 swapPosition.setPositionStatus(PositionStatus.FINISHED);
                 swapPositionRepository.save(swapPosition);
             }

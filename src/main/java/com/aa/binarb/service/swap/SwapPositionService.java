@@ -38,11 +38,11 @@ public class SwapPositionService {
     public List<SwapPosition> getActivePositions() {
         List<SwapPosition> activePositions = swapPositionCustomRepository.getActivePositions();
 
-        List<String> activePositionIds = activePositions.stream().map(swapPosition -> swapPosition.getId()).collect(Collectors.toList());
+        List<String> activePositionIds = activePositions.stream().map(SwapPosition::getId).collect(Collectors.toList());
         List<SwapTransaction> swapTransactions = swapTransactionRepository.findByPositionIdIn(activePositionIds);
         Map<String, SwapTransaction> swapTransactionMap = swapTransactions.stream().collect(Collectors.toMap(SwapTransaction::getId, st -> st, (a, b) -> b));
 
-        List<String> instrumentIds = activePositions.stream().map(swapPosition -> swapPosition.getInstrumentId()).collect(Collectors.toList());
+        List<String> instrumentIds = activePositions.stream().map(SwapPosition::getInstrumentId).collect(Collectors.toList());
         List<Instrument> instruments = instrumentRepository.findByIdIn(instrumentIds);
         Map<String, Instrument> instrumentMap = instruments.stream().collect(Collectors.toMap(Instrument::getId, instrument -> instrument, (a, b) -> b));
 
@@ -66,25 +66,7 @@ public class SwapPositionService {
     }
 
     public Page<SwapPosition> getClosedPositions(PageRequest pageRequest) {
-        Page<SwapPosition> closedPositionsPage = swapPositionCustomRepository.getClosedPositions(pageRequest);
-        List<SwapPosition> closedPositions = closedPositionsPage.getContent();
-
-        List<String> closedPositionIds = closedPositions.stream().map(sp -> sp.getId()).collect(Collectors.toList());
-        List<SwapTransaction> swapTransactions = swapTransactionRepository.findByPositionIdIn(closedPositionIds);
-        Map<String, SwapTransaction> swapTransactionMap = swapTransactions.stream().collect(Collectors.toMap(SwapTransaction::getId, st -> st, (a, b) -> b));
-        for (SwapPosition swapPosition : closedPositions) {
-            if (swapPosition.getExitTransactionId() != null) {
-                SwapTransaction exitTransaction = swapTransactionMap.get(swapPosition.getExitTransactionId());
-                if (exitTransaction.getStatus() == TransactionStatus.FINISHED) {
-                    double pnl = exitTransaction.getExecutionPrice() * exitTransaction.getActualAmountOut();
-                    swapPosition.setPnl(pnl);
-                    if (swapPosition.getQuoteCurrencyUsd() != null) {
-                        swapPosition.setPnlUsd(pnl * swapPosition.getQuoteCurrencyUsd());
-                    }
-                }
-            }
-        }
-        return closedPositionsPage;
+        return swapPositionCustomRepository.getClosedPositions(pageRequest);
     }
 
     public void deleteById(String positionId) {

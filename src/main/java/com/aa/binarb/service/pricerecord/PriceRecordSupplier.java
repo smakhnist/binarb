@@ -2,7 +2,6 @@ package com.aa.binarb.service.pricerecord;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
-import com.aa.binarb.service.dexserver.api.SubscribedCallback;
 
 import java.util.List;
 
