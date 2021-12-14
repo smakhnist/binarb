@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-@Deprecated
+@Deprecated // after migration to dexrt
 public class DexPriceService {
     private final DexServerHealthMonitor healthMonitor;
     private final RestCallerService restCallerService;

@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @NoArgsConstructor
 @Getter
 @Setter
+@Deprecated // after migration to dexrt
 public class DexServerHealthMonitorDto {
     private Long maxDexServerIterationTime;
     private Long currentDexServerIterationTime;

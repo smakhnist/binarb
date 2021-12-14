@@ -3,7 +3,6 @@ package com.aa.binarb.controller;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
-import com.aa.binarb.controller.dto.BinarbPositionsResponseDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
@@ -28,15 +27,6 @@ public class BinarbController {
     private final DtoMapper dtoMapper;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final SwapPositionService swapPositionService;
-
-    @GetMapping("/positions")
-    @Deprecated
-    public BinarbPositionsResponseDto getPositions() throws InvocationTargetException, IllegalAccessException {
-        List<SwapPositionDto> activePositions = dtoMapper.toDtoList(swapPositionCustomRepository.getActivePositions());
-        List<SwapPositionDto> closedPositions = dtoMapper.toDtoList(swapPositionCustomRepository.getClosedPositions());
-
-        return new BinarbPositionsResponseDto(activePositions, closedPositions);
-    }
 
     @GetMapping("/active-positions")
     public List<SwapPositionDto> getActivePositions() throws InvocationTargetException, IllegalAccessException {

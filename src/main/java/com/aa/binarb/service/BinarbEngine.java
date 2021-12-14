@@ -49,9 +49,11 @@ public class BinarbEngine {
     private List<Instrument> instruments;
 
     @ReloadableValue("${binarb.engine.illiquid.diff}")
+    @Deprecated // after migration to dexrt
     private Integer ILLIQUID_DIFF;
 
     @ReloadableValue("${binarb.engine.illiquid.stop.minutes}")
+    @Deprecated // after migration to dexrt
     private Integer ILLIQUID_STOP_MINUTES;
 
     private final AtomicBoolean isRunning = new AtomicBoolean();
