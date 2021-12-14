@@ -28,4 +28,8 @@ public class SwapPositionDto {
 
     private PriceRecord entryPriceRecord;
     private PriceRecord exitPriceRecord;
+
+    private Double quoteCurrencyUsd;
+    private Double pnl;
+    private Double pnlUsd;
 }

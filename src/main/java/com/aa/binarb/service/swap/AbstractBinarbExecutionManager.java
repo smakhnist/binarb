@@ -17,8 +17,10 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public abstract class AbstractBinarbExecutionManager implements BinarbExecutionManager {
+    private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
+
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
 
@@ -60,6 +64,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final DexPriceServerImpl dexPriceServer;
     protected final HealthMonitor healthMonitor;
     protected final AuditService auditService;
+    protected final DatabankService databankService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
@@ -99,7 +104,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
 
         // lets calculate acceptable slippage percent. we want at minimum 1% in worst scenario
-        double acceptableSlippagePercent = entryPriceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - currentInOutSpreadPercent(entryPriceRecord) - MIN_DESIRED_PROFIT_PERCENT;
+        double acceptableSlippagePercent = entryPriceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord) - MIN_DESIRED_PROFIT_PERCENT;
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
         double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, acceptableSlippagePercent);
@@ -118,8 +123,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @Override
     public abstract void closePosition(SwapPosition position, PriceRecord exitPriceRecord);
-
-    protected abstract double currentInOutSpreadPercent(PriceRecord priceRecord);
 
     protected double calculateMinAmountOut(double tradesize, double price, boolean isEntry, double slippagePercent) {
         double minAmountOut = isEntry ? tradesize / price : tradesize * price;

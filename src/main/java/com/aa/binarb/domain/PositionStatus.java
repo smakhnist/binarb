@@ -18,5 +18,5 @@ public enum PositionStatus {
     BINANCE_EXCHANGE_FAILED,
     BINANCE_EXCHANGE_DONE,
 
-    FINISHED
+    FINISHED;
 }

@@ -8,8 +8,10 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.dexserver.DexPriceServerImpl;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
@@ -19,8 +21,8 @@ import org.springframework.stereotype.Service;
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
 
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                        CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor, AuditService auditService) {
-        super(swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor, auditService);
+                                        CoinSwapService coinSwapService, DexPriceServerImpl dexPriceServer, HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, coinSwapService, dexPriceServer, healthMonitor, auditService, databankService);
     }
 
     @Override
@@ -32,11 +34,5 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord) {
         // todo kaniztra. Reusing logic from SpreadHuntExecutionManager, but sending to exit dex floor with price exitPriceRecord.benchmarkBid
         throw new NotImplementedException("todo");
-    }
-
-    @Override
-    protected double currentInOutSpreadPercent(PriceRecord priceRecord) {
-        double diff = priceRecord.getPrimaryDexAsk() - priceRecord.getBenchmarkBid();
-        return 100.0 * diff / priceRecord.getPrimaryDexAsk();
     }
 }

@@ -21,7 +21,9 @@ public class PriceRecorder {
     public void save(String instrument, PriceRecord priceRecord) {
         lastPrices.put(instrument, priceRecord);
         // saving price record asynchronously
-        //executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrument)));
+        if (priceRecord.hasChanged(lastPrices.get(instrument))) {
+            executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrument)));
+        }
     }
 
     public PriceRecord getLatest(String instrument) {

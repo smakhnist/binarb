@@ -1,6 +1,7 @@
 package com.aa.binarb.domain;
 
 import java.util.Date;
+import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
@@ -41,5 +42,16 @@ public class PriceRecord {
     public double calculatePrimarySpreadPercent() {
         double diff = primaryDexAsk - primaryDexBid;
         return 100.0 * diff / primaryDexAsk;
+    }
+
+    public boolean hasChanged(PriceRecord prevRecord) {
+        if (prevRecord == null){
+            return true;
+        } else {
+            return !Objects.equals(prevRecord.getPrimaryDexBid(), primaryDexBid) ||
+                   !Objects.equals(prevRecord.getPrimaryDexAsk(), primaryDexAsk) ||
+                   !Objects.equals(prevRecord.getBenchmarkBid(), benchmarkBid) ||
+                   !Objects.equals(prevRecord.getBenchmarkAsk(), benchmarkAsk);
+        }
     }
 }
