@@ -4,7 +4,8 @@ import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
+import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
+import com.aa.binarb.service.blockchain.bscscan.dto.TransferCoreInfo;
 import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.DEXServiceImpl;
 import org.junit.jupiter.api.Disabled;
@@ -16,23 +17,40 @@ import org.springframework.web.client.RestTemplate;
 
 @Disabled
 public class BscscanIntegrationTest extends OffSpringBootTest {
-    private static final String TRANSACTION_HASH = "0x571a8694c486f2c4eb44f1402d16349c981bbd68323797c7b8a33409ad8dc240";
 
     @Autowired
     private BscscanService bscscanService;
 
     @Autowired
-    private BscscanCoreInfoBuilder bscscanCoreInfoBuilder;
+    private BscscanSwapCoreInfoBuilder bscscanSwapCoreInfoBuilder;
+
+    @Autowired
+    private BscscanTransferCoreInfoBuilder bscscanTransferCoreInfoBuilder;
 
     @Test
     @Disabled
-    public void test() {
-        GetTransactionByHashResponse transactionByHashResponse = bscscanService.getTransactionByHash(TRANSACTION_HASH);
-        GetTransactionReceiptResponse transactionReceiptResponse = bscscanService.getTransactionReceipt(TRANSACTION_HASH);
+    public void testSwap() {
+        String transactionHash = "0x7db1c43b0b50b20a2e03e5a49578da1bf36e98ad9f637f4f52513eaa8f560d20";
 
-        TransactionCoreInfo transactionCoreInfo = bscscanCoreInfoBuilder.build(transactionByHashResponse.getResult(), transactionReceiptResponse.getResult(), 0);
+        GetTransactionByHashResponse transactionByHashResponse = bscscanService.getTransactionByHash(transactionHash);
+        GetTransactionReceiptResponse transactionReceiptResponse = bscscanService.getTransactionReceipt(transactionHash);
 
-        System.out.println(transactionCoreInfo);
+        SwapCoreInfo swapCoreInfo = bscscanSwapCoreInfoBuilder.build(transactionByHashResponse.getResult(), transactionReceiptResponse.getResult(), 0);
+
+        System.out.println(swapCoreInfo);
+    }
+
+    @Test
+    @Disabled
+    public void testTransfer() {
+        String transactionHash = "0x14118d9dd09312ef1870ccb87892be91bee96e5811f8abfa349b779ceb3a6fea";
+
+        GetTransactionByHashResponse transactionByHashResponse = bscscanService.getTransactionByHash(transactionHash);
+        GetTransactionReceiptResponse transactionReceiptResponse = bscscanService.getTransactionReceipt(transactionHash);
+
+        TransferCoreInfo transferCoreInfo = bscscanTransferCoreInfoBuilder.build(transactionByHashResponse.getResult(), transactionReceiptResponse.getResult(), 0);
+
+        System.out.println(transferCoreInfo);
     }
 
     @TestConfiguration
@@ -41,7 +59,11 @@ public class BscscanIntegrationTest extends OffSpringBootTest {
         public DEXService dexService() {return new DEXServiceImpl(restCallerService());
         }
         @Bean
-        public BscscanCoreInfoBuilder bscscanCoreInfoBuilder() {return new BscscanCoreInfoBuilder(dexService());}
+        public BscscanSwapCoreInfoBuilder bscscanSwapCoreInfoBuilder() {return new BscscanSwapCoreInfoBuilder(dexService());}
+
+        @Bean
+        public BscscanTransferCoreInfoBuilder bscscanTransferCoreInfoBuilder() {return new BscscanTransferCoreInfoBuilder(dexService());}
+
         @Bean
         public BscscanService bscscanService() {
             return new BscscanService(restCallerService());

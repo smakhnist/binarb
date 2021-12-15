@@ -4,7 +4,7 @@ import java.util.Date;
 
 import javax.validation.constraints.NotNull;
 
-import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
+import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -52,7 +52,7 @@ public class SwapTransaction {
 
     private TransactionDetailsApiResponse transactionDetailsApiResponse;
     private TransactionReceiptApiResponse transactionReceiptApiResponse;
-    private TransactionCoreInfo transactionCoreInfo;
+    private SwapCoreInfo swapCoreInfo;
 
     private SwapResponse initiateSwapResponse;
 

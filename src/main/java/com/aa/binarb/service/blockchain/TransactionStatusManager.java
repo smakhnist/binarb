@@ -12,12 +12,12 @@ import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.exception.ExternalApiException;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.blockchain.bscscan.BscscanCoreInfoBuilder;
+import com.aa.binarb.service.blockchain.bscscan.BscscanSwapCoreInfoBuilder;
 import com.aa.binarb.service.blockchain.bscscan.BscscanService;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
+import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.aa.ira.common.template.TemplateUtils;
@@ -35,7 +35,7 @@ public class TransactionStatusManager {
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionRepository swapPositionRepository;
     private final BscscanService bscscanService;
-    private final BscscanCoreInfoBuilder bscscanCoreInfoBuilder;
+    private final BscscanSwapCoreInfoBuilder bscscanSwapCoreInfoBuilder;
     private final TelegramSender telegramSender;
 
     @Value("${binarb.telegram.receiver.channel}")
@@ -87,10 +87,10 @@ public class TransactionStatusManager {
 
     private void doOnTransactionFinish(SwapTransaction swapTransaction, GetTransactionReceiptResponse transactionReceiptResponse) {
         double bnbUsdPrice = getCurrentBnbUsdPrice();
-        TransactionCoreInfo transactionCoreInfo = populateTransactionCoreInfo(swapTransaction, transactionReceiptResponse, bnbUsdPrice);
+        SwapCoreInfo swapCoreInfo = populateTransactionCoreInfo(swapTransaction, transactionReceiptResponse, bnbUsdPrice);
 
-        double amountIn = transactionCoreInfo.getFromValue();
-        double amountOut = transactionCoreInfo.getToValue();
+        double amountIn = swapCoreInfo.getFromValue();
+        double amountOut = swapCoreInfo.getToValue();
         Double executionPrice = getExecutionPrice(swapTransaction, amountIn, amountOut);
 
         swapTransaction.setActualAmountOut(amountOut);
@@ -113,14 +113,14 @@ public class TransactionStatusManager {
         }
     }
 
-    private TransactionCoreInfo populateTransactionCoreInfo(SwapTransaction swapTransaction, GetTransactionReceiptResponse transactionReceiptResponse, double ethUsdPrice) {
+    private SwapCoreInfo populateTransactionCoreInfo(SwapTransaction swapTransaction, GetTransactionReceiptResponse transactionReceiptResponse, double ethUsdPrice) {
         GetTransactionByHashResponse transactionByHashResponse = bscscanService.getTransactionByHash(swapTransaction.getTransactionHash());
         swapTransaction.setTransactionDetailsApiResponse(transactionByHashResponse);
         swapTransaction.setTransactionReceiptApiResponse(transactionReceiptResponse);
 
-        TransactionCoreInfo transactionCoreInfo = bscscanCoreInfoBuilder.build(transactionByHashResponse.getResult(), transactionReceiptResponse.getResult(), ethUsdPrice);
-        swapTransaction.setTransactionCoreInfo(transactionCoreInfo);
-        return transactionCoreInfo;
+        SwapCoreInfo swapCoreInfo = bscscanSwapCoreInfoBuilder.build(transactionByHashResponse.getResult(), transactionReceiptResponse.getResult(), ethUsdPrice);
+        swapTransaction.setSwapCoreInfo(swapCoreInfo);
+        return swapCoreInfo;
     }
 
     private double getCurrentBnbUsdPrice() {

@@ -18,7 +18,7 @@ public class TransferServiceTest extends OffSpringBootTest {
     @Test
     public void transferTest() {
         TransferResponse transferResponse = transferService.transfer("0xDc883F2352c8ce9aecB88BEB68194830736d109c",
-                "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.1);
+                "0x3910db0600ea925f63c36ddb1351ab6e2c6eb102", 0.1);
 
         System.out.println(transferResponse);
     }
