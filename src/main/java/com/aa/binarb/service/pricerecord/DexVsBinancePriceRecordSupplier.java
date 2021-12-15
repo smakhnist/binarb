@@ -3,7 +3,6 @@ package com.aa.binarb.service.pricerecord;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
@@ -13,7 +12,6 @@ import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.dexserver.DexPriceService;
 import com.aa.binarb.service.util.InstrumentUtil;
-import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
@@ -23,14 +21,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Conditional(StrategyType.SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER.class)
 public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
-    private static final String DATABANK_INSTRUMENT_PREFIX = "BINANCE:";
-    private static final String DEX_PRICE_CLIENT_ID = "spread_hunt_" + System.currentTimeMillis();
-
-    @Value("${binarb.price.get.asks.only}")
-    private boolean ASKS_ONLY;
-
-    @ReloadableValue("${binarb.price.read.bid.minutes}")
-    private int READ_BID_MINUTES;
 
     @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
     protected Map<String, Number> AMOUNTS;
