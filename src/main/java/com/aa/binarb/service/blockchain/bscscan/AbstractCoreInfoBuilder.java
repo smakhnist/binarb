@@ -13,7 +13,7 @@ import java.math.RoundingMode;
 @RequiredArgsConstructor
 public abstract class AbstractCoreInfoBuilder {
     protected static final BigDecimal GAS_MULTIPLIER = new BigDecimal("0.000000001");
-    protected String TRANSFER_COMMISSIONS_RECEIVER = "0x0000000000000000000000000000000000000000000000000000000000000000";
+    protected static String TRANSFER_COMMISSIONS_RECEIVER = "0x0000000000000000000000000000000000000000000000000000000000000000";
 
     private final DEXService dexService;
 
