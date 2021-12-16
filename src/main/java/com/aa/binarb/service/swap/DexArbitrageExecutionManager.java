@@ -1,5 +1,6 @@
 package com.aa.binarb.service.swap;
 
+import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
@@ -7,7 +8,7 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
-import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
@@ -20,8 +21,8 @@ import org.springframework.stereotype.Service;
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
 
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                        CoinSwapService coinSwapService, HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, coinSwapService, healthMonitor, auditService, databankService);
+                                        BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, databankService);
     }
 
     @Override
@@ -30,7 +31,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
     }
 
     @Override
-    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord) {
+    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
         // todo kaniztra. Reusing logic from SpreadHuntExecutionManager, but sending to exit dex floor with price exitPriceRecord.benchmarkBid
         throw new NotImplementedException("todo");
     }

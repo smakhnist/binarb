@@ -34,7 +34,7 @@ import static org.apache.commons.lang3.ObjectUtils.defaultIfNull;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class CoinSwapService {
+public class BlockchainSwapService {
 
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionRepository swapPositionRepository;

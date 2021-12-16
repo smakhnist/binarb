@@ -13,7 +13,7 @@ import org.springframework.web.client.RestTemplate;
 @Disabled
 public class TransferServiceTest extends OffSpringBootTest {
     @Autowired
-    TransferService transferService;
+    BlockchainTransferService transferService;
 
     @Test
     public void transferTest() {
@@ -26,8 +26,8 @@ public class TransferServiceTest extends OffSpringBootTest {
     @TestConfiguration
     static class StaticTestConfiguration {
         @Bean
-        public TransferService transferService() {
-            return new TransferService(restCallerService());
+        public BlockchainTransferService transferService() {
+            return new BlockchainTransferService(restCallerService());
         }
 
         @Bean

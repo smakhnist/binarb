@@ -102,6 +102,6 @@ public class SwapPositionService {
         PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, System.currentTimeMillis());
 
         // todo nice to synchronize with engine's closePosition() call
-        binarbExecutionManager.closePosition(swapPosition, priceRecord);
+        binarbExecutionManager.closePosition(swapPosition, priceRecord, instrument);
     }
 }

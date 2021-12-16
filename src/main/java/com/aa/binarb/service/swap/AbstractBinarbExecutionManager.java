@@ -16,12 +16,10 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
-import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.dexserver.DexPriceService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
-import com.aa.binarb.service.util.InstrumentUtil;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,7 +58,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
-    protected final CoinSwapService coinSwapService;
+    protected final BlockchainSwapService blockchainSwapService;
     protected final HealthMonitor healthMonitor;
     protected final AuditService auditService;
     protected final DatabankService databankService;
@@ -87,7 +85,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
-        String coinFrom = InstrumentUtil.getCoinFromPair(instrument.getPair());
+        String coinFrom = instrument.getQuoteCurrency();
         double tradeSize = getTradeSize(coinFrom);
         String entryTokenId = ENTRY_TOKENS.get(coinFrom);
 
@@ -109,7 +107,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, acceptableSlippagePercent);
         swapPositionRepository.save(swapPosition);
 
-        SwapTransaction entryTransaction = coinSwapService.swap(swapPosition.getId(),
+        SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
                 instrument.getPair(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
@@ -121,7 +119,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     }
 
     @Override
-    public abstract void closePosition(SwapPosition position, PriceRecord exitPriceRecord);
+    public abstract void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument);
 
     protected double calculateMinAmountOut(double tradesize, double price, boolean isEntry, double slippagePercent) {
         double minAmountOut = isEntry ? tradesize / price : tradesize * price;

@@ -27,7 +27,7 @@ public class RecorderOnlyExecutionManager implements BinarbExecutionManager {
     }
 
     @Override
-    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord) {
+    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
 
     }
 }

@@ -1,7 +1,6 @@
 package com.aa.binarb.service;
 
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,14 +46,6 @@ public class BinarbEngine {
 
     private Map<String, String> activePositions; // instrument.pair -> positionId
     private List<Instrument> instruments;
-
-    @ReloadableValue("${binarb.engine.illiquid.diff}")
-    @Deprecated // after migration to dexrt
-    private Integer ILLIQUID_DIFF;
-
-    @ReloadableValue("${binarb.engine.illiquid.stop.minutes}")
-    @Deprecated // after migration to dexrt
-    private Integer ILLIQUID_STOP_MINUTES;
 
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
@@ -113,11 +104,7 @@ public class BinarbEngine {
         for (Instrument instrument : instruments) {
             try {
                 if (isRunning.get()) {
-                    SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
-                    if (!healthMonitor.getIlliquidInstruments().containsKey(instrument.getPair()) ||
-                            activeSwapPosition != null) { // omit any illiquid instrument but not the case when there is an active position in progress
-                        processInstrument(instrument);
-                    }
+                    processInstrument(instrument);
                 }
             } catch (Exception e) {
                 log.error("Exception during iterate binarb engine for Pair '{}'", instrument.getPair(), e);
@@ -127,8 +114,6 @@ public class BinarbEngine {
         healthMonitor.getCurrentEngineIterationTime().set(iterationMillis);
         healthMonitor.getMaxEngineIterationTime().getAndAccumulate(iterationMillis, Math::max);
         healthMonitor.getAvgEngineIterationTime().addAngGet(iterationMillis);
-
-        checkIlliquidInstruments();
     }
 
     private void processInstrument(Instrument instrument) {
@@ -139,7 +124,7 @@ public class BinarbEngine {
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
                 log.info(String.format("got close condition for %s", instrument.getPair()));
-                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord);
+                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord, instrument);
             }
         } else {
             if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument)) {
@@ -151,28 +136,6 @@ public class BinarbEngine {
         }
         priceRecorder.save(instrument.getPair(), priceRecord);
         healthMonitor.getCurrentDiffPercent().put(priceRecord.getInstrument(), priceRecord.calculateAndGetDiffPercent());
-    }
-
-    private void checkIlliquidInstruments() {
-        Map<String, Long> illiquidInstruments = healthMonitor.getIlliquidInstruments();
-
-        for (Instrument instrument : instruments) {
-            String pair = instrument.getPair();
-            if (illiquidInstruments.containsKey(pair)) {
-                Long timeMarkedIlliquid = illiquidInstruments.get(pair);
-                if ((System.currentTimeMillis() - timeMarkedIlliquid) / 60 / 1000 >= ILLIQUID_STOP_MINUTES){
-                    healthMonitor.getCurrentDiffPercent().remove(pair);
-                    illiquidInstruments.remove(pair);
-                }
-            }
-            else {
-                double diff = healthMonitor.getCurrentDiffPercent().getOrDefault(pair, Double.POSITIVE_INFINITY);
-                if (ILLIQUID_DIFF != null && diff < ILLIQUID_DIFF) {
-                    auditService.audit(AuditType.ILLIQUID_INSTRUMENT, String.format("Instrument %s put to illiquid. Current diff %.2f", pair, diff), pair);
-                    illiquidInstruments.putIfAbsent(pair, System.currentTimeMillis());
-                }
-            }
-        }
     }
 
     private SwapPosition getActivePosition(String pair) {
@@ -190,7 +153,7 @@ public class BinarbEngine {
 
         // if position was deleted (by admin) from db
         Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
-        if (!swapPositionOptional.isPresent()) {
+        if (swapPositionOptional.isEmpty()) {
             activePositions.remove(pair);
             return;
         } else {

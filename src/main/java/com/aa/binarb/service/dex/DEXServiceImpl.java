@@ -26,8 +26,7 @@ public class DEXServiceImpl implements DEXService {
     public TokenInfoResponse tokenInfo(String tokenId) {
         String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "token_info");
 
-        Map<String, Object> params = new HashMap<>();
-        params.put("token_id", tokenId);
+        Map<String, Object> params = Map.of("token_id", tokenId);
 
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, TokenInfoResponse.class);
     }

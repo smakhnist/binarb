@@ -14,9 +14,15 @@ public class Instrument {
     private String pair;
 
     private String primaryDexTokenId;
-    private String benchmarkDexTokenId; // for dex vs dex
 
-    private static final Set<String> SUPPORTED_QUOTE_CURRENCIES = Set.of("BNB", "BUSD"); // later USDT, BTC, ETH
+    // for binance_exit
+    private String binanceBaseCoinTokenId;
+    private String binanceQuoteCoinTokenId; // quote currency {BTC, ETH, USDT, BUSD, BNB} token Id
+
+    // for 'dex_arbitrage' only!
+    private String benchmarkDexTokenId;
+
+    private static final Set<String> SUPPORTED_QUOTE_CURRENCIES = Set.of("BNB", "BUSD", "USDT", "BTC", "ETH");
 
     @JsonIgnore
     public String getQuoteCurrency() {
@@ -24,12 +30,11 @@ public class Instrument {
     }
 
     public static String getQuoteCurrency(String pair){
-        if (pair.endsWith("BNB")) {
-            return "BNB";
-        } else if (pair.endsWith("BUSD") || pair.endsWith("USDT")) {
-            return "BUSD";
-        } else {
-            throw new IllegalStateException(String.format("Unsupported quote currency for pair %s", pair));
+        for (String quoteCurrency : SUPPORTED_QUOTE_CURRENCIES) {
+            if (pair.endsWith(quoteCurrency)) {
+                return quoteCurrency;
+            }
         }
+        throw new IllegalArgumentException(String.format("Unsupported quote currency for pair %s", pair));
     }
 }

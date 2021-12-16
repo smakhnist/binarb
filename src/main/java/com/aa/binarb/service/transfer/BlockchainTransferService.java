@@ -15,7 +15,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public class TransferService {
+public class BlockchainTransferService {
     private final RestCallerService restCallerService;
 
     @Value("${transfer.service.endpoint}")

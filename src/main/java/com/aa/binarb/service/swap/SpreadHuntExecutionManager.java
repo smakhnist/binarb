@@ -15,7 +15,7 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
-import com.aa.binarb.service.blockchain.CoinSwapService;
+import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
@@ -42,10 +42,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,
-                                      CoinSwapService coinSwapService,
+                                      BlockchainSwapService blockchainSwapService,
                                       HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService,
                                       PnlAndSpreadCalculator pnlAndSpreadCalculator) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, coinSwapService, healthMonitor, auditService, databankService);
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, databankService);
     }
 
     @Override
@@ -85,7 +85,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         }
     }
 
-    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord) {
+    public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
         if (position.getExitTransactionId() != null) {
             throw new IllegalStateException("You're trying to close position for which exit transaction has been started");
         }
@@ -101,14 +101,13 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         double exitAmountIn = entryTransaction.getActualAmountOut();
         double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, SLIPPAGE_PERCENT);
-        SwapTransaction exitTransaction = coinSwapService.swap(position.getId(),
+        SwapTransaction exitTransaction = blockchainSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
                 position.getInstrument(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor, TransactionType.EXIT,
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
 
         //better to set QuoteCurrencyUsd it in ChangePositionStatusTransactionHandler
-        String instrument = exitPriceRecord.getInstrument();
-        String quoteCurrency = Instrument.getQuoteCurrency(instrument);
+        String quoteCurrency = instrument.getQuoteCurrency();
         Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
         position.setQuoteCurrencyUsd(quoteCurrencyPrice);
 
@@ -131,8 +130,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 swapPosition.setPnl(pnl);
 
                 // set quoteCurrencyUsd and pnlUsd
-                String instrument = swapPosition.getInstrument();
-                String quoteCurrency = Instrument.getQuoteCurrency(instrument);
+                String pair = swapPosition.getInstrument();
+                String quoteCurrency = Instrument.getQuoteCurrency(pair);
                 DatabankService databankService = ApplicationContextProvider.get().getBean(DatabankService.class);
                 Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
                 if (quoteCurrencyPrice != null) {

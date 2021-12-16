@@ -11,5 +11,5 @@ public interface BinarbExecutionManager {
 
     SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord);
 
-    void closePosition(SwapPosition position, PriceRecord exitPriceRecord);
+    void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument);
 }

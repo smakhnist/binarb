@@ -70,7 +70,6 @@ public class DtoMapper {
 
         // instruments statistics
         healthMonitorDto.setCurrentDiffPercent(healthMonitor.getCurrentDiffPercent());
-        healthMonitorDto.setIlliquidInstruments(healthMonitor.getIlliquidInstruments());
 
         Map<String, Double> positiveDiffPercent = healthMonitor.getCurrentDiffPercent().entrySet().stream().filter(e -> e.getValue() > 0.0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);

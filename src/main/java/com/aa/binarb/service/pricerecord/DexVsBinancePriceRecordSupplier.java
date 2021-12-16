@@ -11,7 +11,6 @@ import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.dexserver.DexPriceService;
-import com.aa.binarb.service.util.InstrumentUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
@@ -23,7 +22,7 @@ import org.springframework.stereotype.Component;
 public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
-    protected Map<String, Number> AMOUNTS;
+    private Map<String, Number> AMOUNTS;
 
     private final DatabankService databankService;
     private final DexPriceService dexPriceService;
@@ -33,7 +32,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         DatabankQuote databankQuote = databankService.lastQuote(pairName);
 
         String quoteCurrency = instrument.getQuoteCurrency();
-        double amount = InstrumentUtil.getAmount(instrument, AMOUNTS);
+        double amount = getAmount(instrument);
 
         DexPriceResponse primaryDexAskPrice = dexPriceService.getAskPrice(instrument.getPrimaryDexTokenId(), quoteCurrency, amount);
         DexPriceResponse primaryDexBidPrice = dexPriceService.getBidPrice(instrument.getPrimaryDexTokenId(), quoteCurrency, amount);
@@ -69,5 +68,14 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     @Override
     public void onEntrySignal(PriceRecord priceRecord, Instrument instrument) {
+    }
+
+    public double getAmount(Instrument instrument) {
+        String quoteCurrency = instrument.getQuoteCurrency();
+        Number amount = AMOUNTS.get(quoteCurrency);
+        if (amount == null) {
+            throw new RuntimeException(String.format("Unable to get amount for %s", quoteCurrency));
+        }
+        return amount.doubleValue();
     }
 }
