@@ -7,7 +7,7 @@ import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
+import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.DEXServiceImpl;
 import com.aa.binarb.service.dex.dto.TokenInfo;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
@@ -22,9 +22,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestTemplate;
 
-public class BscscanCoreInfoBuilderTest extends OffSpringBootTest {
+public class BscscanSwapCoreInfoBuilderTest extends OffSpringBootTest {
     @Autowired
-    private BscscanCoreInfoBuilder bscscanCoreInfoBuilder;
+    private BscscanSwapCoreInfoBuilder bscscanSwapCoreInfoBuilder;
 
     @MockBean
     DEXServiceImpl pancakeService;
@@ -44,26 +44,26 @@ public class BscscanCoreInfoBuilderTest extends OffSpringBootTest {
         GetTransactionByHashResponse transactionByHashResponse = objectMapper.readValue(ResourceLoadUtil.load("/bscscan/eth_getTransactionByHash.json"), GetTransactionByHashResponse.class);
         GetTransactionReceiptResponse transactionReceiptResponse = objectMapper.readValue(ResourceLoadUtil.load("/bscscan/eth_getTransactionReceipt.json"), GetTransactionReceiptResponse.class);
 
-        TransactionCoreInfo transactionCoreInfo = bscscanCoreInfoBuilder.build(transactionByHashResponse.getResult(), transactionReceiptResponse.getResult(), BNB_USD_PRICE);
+        SwapCoreInfo swapCoreInfo = bscscanSwapCoreInfoBuilder.build(transactionByHashResponse.getResult(), transactionReceiptResponse.getResult(), BNB_USD_PRICE);
 
-        Assertions.assertEquals(new BigInteger("5000000000"), transactionCoreInfo.getGasPrice());
-        Assertions.assertEquals(new BigInteger("600000"), transactionCoreInfo.getGas());
-        Assertions.assertEquals(new BigInteger("107164"), transactionCoreInfo.getGasUsed());
-        Assertions.assertEquals(0.00053, transactionCoreInfo.getFee(), 0.00001);
-        Assertions.assertEquals(1.0543, transactionCoreInfo.getFeeUsd(), 0.0001);
+        Assertions.assertEquals(new BigInteger("5000000000"), swapCoreInfo.getGasPrice());
+        Assertions.assertEquals(new BigInteger("600000"), swapCoreInfo.getGas());
+        Assertions.assertEquals(new BigInteger("107164"), swapCoreInfo.getGasUsed());
+        Assertions.assertEquals(0.00053, swapCoreInfo.getFee(), 0.00001);
+        Assertions.assertEquals(1.0543, swapCoreInfo.getFeeUsd(), 0.0001);
 
 
-        Assertions.assertEquals("WBNB", transactionCoreInfo.getFromSymbol());
-        Assertions.assertEquals("BUSD", transactionCoreInfo.getToSymbol());
-        Assertions.assertEquals(0.01, transactionCoreInfo.getFromValue());
-        Assertions.assertEquals(3.4609301, transactionCoreInfo.getToValue(), 0.000001);
+        Assertions.assertEquals("WBNB", swapCoreInfo.getFromSymbol());
+        Assertions.assertEquals("BUSD", swapCoreInfo.getToSymbol());
+        Assertions.assertEquals(0.01, swapCoreInfo.getFromValue());
+        Assertions.assertEquals(3.4609301, swapCoreInfo.getToValue(), 0.000001);
     }
 
     @TestConfiguration
     static class StaticTestConfiguration {
         @Bean
-        public BscscanCoreInfoBuilder bscscanCoreInfoBuilder() {
-            return new BscscanCoreInfoBuilder(pancakeService());
+        public BscscanSwapCoreInfoBuilder bscscanCoreInfoBuilder() {
+            return new BscscanSwapCoreInfoBuilder(pancakeService());
         }
 
         @Bean

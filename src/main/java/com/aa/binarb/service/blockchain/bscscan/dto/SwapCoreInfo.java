@@ -13,7 +13,7 @@ import lombok.ToString;
 @AllArgsConstructor
 @Builder
 @ToString
-public class TransactionCoreInfo {
+public class SwapCoreInfo {
     private Double fee;
     private Double feeUsd;
 

@@ -6,7 +6,7 @@ import com.aa.binarb.domain.transaction.TransactionDetailsApiResponse;
 import com.aa.binarb.domain.transaction.TransactionReceiptApiResponse;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
-import com.aa.binarb.service.blockchain.bscscan.dto.TransactionCoreInfo;
+import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import lombok.Getter;
 import lombok.Setter;
@@ -40,7 +40,7 @@ public class SwapTransactionDto {
 
     private TransactionDetailsApiResponse transactionDetailsApiResponse;
     private TransactionReceiptApiResponse transactionReceiptApiResponse;
-    private TransactionCoreInfo transactionCoreInfo;
+    private SwapCoreInfo swapCoreInfo;
 
     private SwapResponse initiateSwapResponse;
     private String errorReason;

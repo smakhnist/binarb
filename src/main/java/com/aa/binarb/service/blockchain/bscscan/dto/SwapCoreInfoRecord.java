@@ -13,7 +13,7 @@ import lombok.ToString;
 @Builder
 @AllArgsConstructor
 @ToString
-public class TransactionCoreInfoRecord {
+public class SwapCoreInfoRecord {
     private String symbol;
     private String address;
     private String dataHashed;
