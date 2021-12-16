@@ -12,10 +12,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Getter
 public class DexServerHealthMonitor {
-    // engine iterations
-    private final AtomicLong maxDexServerIterationTime = new AtomicLong();
-    private final AtomicLong currentDexServerIterationTime = new AtomicLong();
-    private final AtomicAverage avgDexServerIterationTime = new AtomicAverage();
 
     private final AtomicLong currentDexPriceAPICallTime = new AtomicLong();
     private final AtomicLong maxDexPriceAPICallTime = new AtomicLong();
@@ -30,9 +26,6 @@ public class DexServerHealthMonitor {
     private final AtomicInteger errorResponseAmount = new AtomicInteger();
 
     public void resetTimingStatistics(){
-        maxDexServerIterationTime.set(0);
-        currentDexServerIterationTime.set(0);
-        avgDexServerIterationTime.reset();
 
         maxDexPriceAPISynchronousCallsAmount.set(0);
         currentDexPriceAPISynchronousCallsAmount.set(0);

@@ -9,8 +9,5 @@ import org.springframework.data.domain.Pageable;
 public interface SwapPositionCustomRepository {
     List<SwapPosition> getActivePositions();
 
-    @Deprecated
-    List<SwapPosition> getClosedPositions();
-
     Page<SwapPosition> getClosedPositions(Pageable pageable);
 }

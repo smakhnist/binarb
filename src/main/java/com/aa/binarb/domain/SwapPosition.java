@@ -12,12 +12,14 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.annotation.Id;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Slf4j
 public class SwapPosition {
     @Id
     private String id;
@@ -64,7 +66,12 @@ public class SwapPosition {
     public void setPositionStatus(PositionStatus positionStatus) {
         this.positionStatus = positionStatus;
         if (statusChangeListener != null){
-            statusChangeListener.onStatusChange(this, ApplicationContextProvider.get().getBean(SwapPositionRepository.class));
+            try {
+                statusChangeListener.onStatusChange(this, ApplicationContextProvider.get().getBean(SwapPositionRepository.class));
+            } catch (Exception e){
+                log.error("Error in PositionStatusChangeListener.onStatusChange:",  e);
+                throw e;
+            }
         }
     }
 }

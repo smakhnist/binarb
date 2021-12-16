@@ -82,10 +82,6 @@ public class DtoMapper {
         DexServerHealthMonitorDto dexServerHealthMonitorDto = new DexServerHealthMonitorDto();
         // Dex Price Server statistics
 
-        dexServerHealthMonitorDto.setAvgDexServerIterationTime(dexServerHealthMonitor.getAvgDexServerIterationTime().get());
-        dexServerHealthMonitorDto.setCurrentDexServerIterationTime(dexServerHealthMonitor.getCurrentDexServerIterationTime().get());
-        dexServerHealthMonitorDto.setMaxDexServerIterationTime(dexServerHealthMonitor.getMaxDexServerIterationTime().get());
-
         dexServerHealthMonitorDto.setCurrentDexPriceAPICallTime(dexServerHealthMonitor.getCurrentDexPriceAPICallTime().get());
         dexServerHealthMonitorDto.setAvgDexPriceAPICallTime(dexServerHealthMonitor.getAvgDexPriceAPICallTime().get());
         dexServerHealthMonitorDto.setMaxDexPriceAPICallTime(dexServerHealthMonitor.getMaxDexPriceAPICallTime().get());

@@ -18,7 +18,7 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.CoinSwapService;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.dexserver.DexPriceServerImpl;
+import com.aa.binarb.service.dexserver.DexPriceService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.service.util.InstrumentUtil;
@@ -61,7 +61,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final CoinSwapService coinSwapService;
-    protected final DexPriceServerImpl dexPriceServer;
     protected final HealthMonitor healthMonitor;
     protected final AuditService auditService;
     protected final DatabankService databankService;

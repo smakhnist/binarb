@@ -43,18 +43,6 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         return aggregate.getMappedResults();
     }
 
-    @Override
-    @Deprecated
-    public List<SwapPosition> getClosedPositions() {
-        Aggregation aggregation = Aggregation.newAggregation(
-                buildLookup(),
-                Aggregation.match(Criteria.where("positionStatus").is(PositionStatus.FINISHED)),
-                Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
-        );
-        AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
-        return aggregate.getMappedResults();
-    }
-
     public Page<SwapPosition> getClosedPositions(Pageable pageable) {
         Criteria criteria = Criteria.where("positionStatus").is(PositionStatus.FINISHED);
         Query countQuery = new Query();
@@ -73,6 +61,7 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         return new PageImpl<>(aggregate.getMappedResults(), pageable, count);
     }
 
+    // todo kaniztra we need it?
     private LookupOperation buildLookup() {
         return LookupOperation.newLookup()
                 .from("swapTransaction")

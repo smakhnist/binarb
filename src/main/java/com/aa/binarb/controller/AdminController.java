@@ -9,7 +9,6 @@ import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.service.BinarbEngine;
 import com.aa.binarb.service.EngineStatus;
-import com.aa.binarb.service.dexserver.DexPriceServer;
 import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.BuildPropertiesUtil;
@@ -33,7 +32,6 @@ public class AdminController {
     private final HealthMonitor healthMonitor;
     private final DexServerHealthMonitor dexServerHealthMonitor;
     private final BinarbEngine binarbEngine;
-    private final DexPriceServer dexPriceServer;
     private final Environment environment;
     private final Date APPLICATION_START_DATE = new Date();
 
@@ -61,17 +59,14 @@ public class AdminController {
     @PostMapping("/engine/restart")
     public String restart() {
         binarbEngine.stop();
-        dexPriceServer.stop(() -> {
-            dexPriceServer.start();
-            binarbEngine.start();
-        });
+        // may be pause
+        binarbEngine.start();
         return "Restarted";
     }
 
     @PostMapping("/engine/stop")
     public String stopEngine() {
         binarbEngine.stop();
-        dexPriceServer.stop(() -> log.info("dexPriceServer has been stopped"));
         return "Stopped executed";
     }
 
