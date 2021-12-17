@@ -94,7 +94,7 @@ public class BlockchainSwapService {
                     swapTransaction.setTransactionHash(swapResponse.getTransactionHash());
                     swapTransaction.setSubmittedDate(new Date());
                     swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
-                    sendTGSwapTransactionInitiated(swapTransaction);
+                    sendTGTransactionInitiated(swapTransaction);
                 } else {
                     String errorReason = swapResponse.getReason();
                     swapTransaction.setErrorReason(errorReason);
@@ -113,14 +113,13 @@ public class BlockchainSwapService {
         });
     }
 
-    private void sendTGSwapTransactionInitiated(SwapTransaction transaction) {
-        try (InputStream templateIS = ResourceLoadUtil.load("/template/position_transaction_initiated.txt")) {
+    private void sendTGTransactionInitiated(SwapTransaction transaction) {
+        try (InputStream templateIS = ResourceLoadUtil.load("/template/transaction_initiated.txt")) {
             sendTG(TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
                     Map.of(
                             "transaction_type", transaction.getTransactionType().name(),
                             "instrument_name", transaction.getInstrumentName(),
-                            "size", transaction.getRequestedAmountIn(),
-                            "tx_hash", transaction.getTransactionHash()
+                            "size", transaction.getRequestedAmountIn()
                     )
             ));
         } catch (Exception e) {

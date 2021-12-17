@@ -50,6 +50,6 @@ public class BinarbController {
 
     @GetMapping("/echo")
     public String echo() {
-        return "echo";
+        return "echo from binarb";
     }
 }

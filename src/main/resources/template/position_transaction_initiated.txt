@@ -1,2 +1,0 @@
-${transaction_type} transaction for ${instrument_name} of size ${size} has been initiated
-transaction hash: ${tx_hash}

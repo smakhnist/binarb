@@ -4,8 +4,11 @@ import java.util.Date;
 
 import javax.validation.constraints.NotNull;
 
+import com.aa.binarb.controller.integration.pureexecution.ExchangeRequest;
+import com.aa.binarb.controller.integration.pureexecution.ExchangeResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
+import com.aa.binarb.service.transfer.dto.TransferResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -55,6 +58,11 @@ public class SwapTransaction {
     private SwapCoreInfo swapCoreInfo;
 
     private SwapResponse initiateSwapResponse;
+    private TransferResponse initiateTransferResponse; // for TransactionType.TRANSFER
+
+    // for BINANCE_CEX_EXECUTION
+    private ExchangeRequest binanceExchangeRequest;
+    private ExchangeResponse binanceExchangeResponse;
 
     private String errorReason;
 
