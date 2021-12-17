@@ -1,11 +1,11 @@
 package com.aa.binarb.service.dex;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
+import com.aa.binarb.service.transfer.dto.TransferResponse;
 import com.aa.binarb.util.NetUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,6 +41,18 @@ public class DEXServiceImpl implements DEXService {
                                             "gas_limit",String.valueOf(gasLimit),
                                             "gas_price",String.valueOf(gasPrice));
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, SwapResponse.class);
+    }
+    
+    public TransferResponse transfer(String recipient, String tokenId, double amount, Integer gasLimit, Integer gasPrice) {
+        String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "transfer");
+
+        Map<String, Object> params = Map.of("recipient", recipient,
+                                            "token_id", tokenId,
+                                            "amount", String.valueOf(amount),
+                                            "gas_limit", String.valueOf(gasLimit),
+                                            "gas_price", String.valueOf(gasPrice));
+
+        return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, TransferResponse.class);
     }
 
 }

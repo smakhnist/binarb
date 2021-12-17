@@ -15,10 +15,10 @@ import com.aa.binarb.service.dex.dto.TokenInfo;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.web3j.utils.Numeric;
 
-@Service
+@Component
 @Slf4j
 public class BscscanSwapCoreInfoBuilder extends AbstractCoreInfoBuilder{
     @Value("${bscscan.swap.transfer.event.topic.hash}")

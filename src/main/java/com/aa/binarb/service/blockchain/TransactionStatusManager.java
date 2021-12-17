@@ -104,7 +104,7 @@ public class TransactionStatusManager {
             case ENTRY:
                 return amountIn / amountOut;
             case EXIT:
-            case BINANCE_DEPOSIT:
+            case TRANSFER:
                 return amountOut / amountIn;
             default:
                 log.error("Unsupported transactionType {}", transactionType);
@@ -144,8 +144,7 @@ public class TransactionStatusManager {
                     TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
                             Map.of(
                                     "transaction_type", transaction.getTransactionType().name(),
-                                    "instrument_name", transaction.getInstrumentName(),
-                                    "tx_hash", transaction.getTransactionHash()
+                                    "instrument_name", transaction.getInstrumentName()
                                     // todo: actual size, execution_price and fees
                             )
                     ));
@@ -160,8 +159,7 @@ public class TransactionStatusManager {
                     TemplateUtils.parseTemplate(IOUtils.toString(templateIS),
                             Map.of(
                                     "transaction_type", transaction.getTransactionType().name(),
-                                    "instrument_name", transaction.getInstrumentName(),
-                                    "tx_hash", transaction.getTransactionHash()
+                                    "instrument_name", transaction.getInstrumentName()
                             )
                     ));
         } catch (Exception e) {

@@ -3,5 +3,6 @@ package com.aa.binarb.domain.transaction;
 public enum TransactionType {
     ENTRY,
     EXIT,
-    BINANCE_DEPOSIT
+    TRANSFER,
+    BINANCE_CEX_EXECUTION
 }

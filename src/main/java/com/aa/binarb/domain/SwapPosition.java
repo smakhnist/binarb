@@ -33,6 +33,9 @@ public class SwapPosition {
     private String entryTransactionId;
     private String exitTransactionId;
 
+    // for Binance exit
+    private String binanceDepositTransactionId;
+
     @NotNull
     private String instrumentId;
     @NotNull

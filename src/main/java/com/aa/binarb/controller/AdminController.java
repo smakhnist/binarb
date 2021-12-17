@@ -25,7 +25,7 @@ import static java.util.Objects.requireNonNullElse;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("binarb/admin")
+@RequestMapping("/binarb/admin")
 @Slf4j
 public class AdminController {
     private final DtoMapper dtoMapper;
