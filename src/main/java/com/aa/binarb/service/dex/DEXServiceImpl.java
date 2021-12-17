@@ -42,8 +42,7 @@ public class DEXServiceImpl implements DEXService {
                                             "gas_price",String.valueOf(gasPrice));
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, SwapResponse.class);
     }
-
-    // todo? int deadlineSeconds
+    
     public TransferResponse transfer(String recipient, String tokenId, double amount, Integer gasLimit, Integer gasPrice) {
         String url = NetUtil.buildUrl(SERVICE_ENDPOINT, "transfer");
 
