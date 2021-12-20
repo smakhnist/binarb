@@ -19,11 +19,9 @@ import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
-import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
-import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -117,9 +115,12 @@ public class BinarbEngine {
     }
 
     private void processInstrument(Instrument instrument) {
+        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
+        if (priceRecord == null) { // awaiting dexrt respond at least a single quote record
+            return;
+        }
+
         SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
-        long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
-        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
 
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {

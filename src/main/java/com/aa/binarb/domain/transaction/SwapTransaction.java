@@ -4,8 +4,8 @@ import java.util.Date;
 
 import javax.validation.constraints.NotNull;
 
-import com.aa.binarb.controller.integration.pureexecution.ExchangeRequest;
-import com.aa.binarb.controller.integration.pureexecution.ExchangeResponse;
+import com.aa.ira.pure.execution.api.ExchangeRequest;
+import com.aa.ira.pure.execution.api.ExchangeResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.transfer.dto.TransferResponse;
