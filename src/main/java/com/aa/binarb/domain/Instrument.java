@@ -30,7 +30,7 @@ public class Instrument {
     }
 
     public static String getQuoteCurrency(String pair){
-        for (String quoteCurrency : ConfigurationConstants.QUOTE_CURRENCY_TOKENS.keySet()) {
+        for (String quoteCurrency : ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES) {
             if (pair.endsWith(quoteCurrency)) {
                 return quoteCurrency;
             }
