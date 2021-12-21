@@ -105,7 +105,7 @@ public class BlockchainTransferService {
                     sendTG(String.format("Unable to initiate transfer transaction. Error reason: %s", errorReason));
                 }
             } catch (Throwable throwable) {
-                log.error("Error calling DEX transfer for {}, transactionId = '{}'", entryTokenId, transferTransaction.getId());
+                log.error("Error calling DEX transfer for {}, transactionId = '{}'", entryTokenId, transferTransaction.getId(), throwable);
                 transferTransaction.setErrorReason(throwable.getMessage());
                 transferTransaction.setStatus(TransactionStatus.INTERNAL_ERROR);
                 transferTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, transferTransaction);
