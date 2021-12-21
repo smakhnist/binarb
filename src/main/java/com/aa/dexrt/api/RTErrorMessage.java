@@ -1,17 +1,19 @@
 package com.aa.dexrt.api;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Getter
-public class RTErrorMessage implements RTMessage {
-    public static final String ERROR_MESSAGE_TYPE = "error";
-
-    @JsonProperty("messageType")
-    private String messageType;
+@NoArgsConstructor
+@ToString
+public class RTErrorMessage extends RTMessage {
 
     @JsonProperty(value = "message")
     private String errorMessage;
+
+    public RTErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
 }

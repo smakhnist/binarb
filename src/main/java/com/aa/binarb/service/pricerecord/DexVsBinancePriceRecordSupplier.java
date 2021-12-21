@@ -95,24 +95,23 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
                 @Override
                 public void handleTextMessage(WebSocketSession session, TextMessage message) {
+                    String payload = message.getPayload();
                     try {
-                        String payload = message.getPayload();
-                        Map<String, Object> rtMessage = OBJECT_MAPPER.readValue(payload, Map.class);
-                        String messageType = (String)rtMessage.get("messageType");
-                        if (DexOfferRT.QUOTE_MESSAGE_TYPE.equals(messageType)) {
-                            DexOfferRT dexOffer = OBJECT_MAPPER.convertValue(rtMessage, DexOfferRT.class);
-                            dexOfferRTMap.put(dexOffer.getPair(), dexOffer);
-                        } else if (RTErrorMessage.ERROR_MESSAGE_TYPE.equals(messageType)) {
-                            RTErrorMessage rtErrorMessage = OBJECT_MAPPER.convertValue(rtMessage, RTErrorMessage.class);
+                        RTMessage rtMessage = OBJECT_MAPPER.readValue(payload, RTMessage.class);
+                        if (rtMessage instanceof DexOfferRT) {
+                            DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
+                            dexOfferRTMap.put(dexOfferRT.getPair(), dexOfferRT);
+                        } else if (rtMessage instanceof RTErrorMessage) {
+                            RTErrorMessage rtErrorMessage = (RTErrorMessage) rtMessage;
                             log.error("Dexrt error: {}", rtErrorMessage.getErrorMessage());
-                        } else if (RTWelcomeMessage.WELCOME_MESSAGE_TYPE.equals(messageType)) {
-                            RTWelcomeMessage rtWelcomeMessage = OBJECT_MAPPER.convertValue(rtMessage, RTWelcomeMessage.class);
-                            log.info("Welcome response from dexrt server: {} ", rtWelcomeMessage.getWelcomeInfo());
+                        } else if (rtMessage instanceof RTWelcomeMessage) {
+                            RTWelcomeMessage rtWelcomeMessage = (RTWelcomeMessage) rtMessage;
+                            log.info("Welcome response from dexrt server: {}", rtWelcomeMessage.getWelcomeInfo());
                         } else {
                             log.error("Unexpected dexrt message: {}", payload);
                         }
                     } catch (Exception e) {
-                        log.error("handleTextMessage error:", e);
+                        log.error("handleTextMessage error. Payload: '{}':", payload, e);
                     }
                 }
             }, dexrtEndpoint).get();
