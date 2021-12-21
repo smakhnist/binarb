@@ -103,7 +103,7 @@ public class BlockchainSwapService {
                     sendTG(String.format("Unable to initiate swap transaction. Error reason: %s", errorReason));
                 }
             } catch (Throwable throwable) {
-                log.error("Error calling DEX swap for {}, transactionId = '{}'", entryTokenId, swapTransaction.getId());
+                log.error("Error calling DEX swap for {}, transactionId = '{}'", entryTokenId, swapTransaction.getId(), throwable);
                 swapTransaction.setErrorReason(throwable.getMessage());
                 swapTransaction.setStatus(TransactionStatus.INTERNAL_ERROR);
                 swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
