@@ -4,12 +4,10 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.Map;
 
-import com.aa.binarb.controller.dto.DexServerHealthMonitorDto;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.service.BinarbEngine;
 import com.aa.binarb.service.EngineStatus;
-import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.BuildPropertiesUtil;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +28,6 @@ import static java.util.Objects.requireNonNullElse;
 public class AdminController {
     private final DtoMapper dtoMapper;
     private final HealthMonitor healthMonitor;
-    private final DexServerHealthMonitor dexServerHealthMonitor;
     private final BinarbEngine binarbEngine;
     private final Environment environment;
     private final Date APPLICATION_START_DATE = new Date();
@@ -38,11 +35,6 @@ public class AdminController {
     @GetMapping("/health")
     public HealthMonitorDto getHealth() {
         return dtoMapper.toDto(healthMonitor);
-    }
-
-    @GetMapping("/dex_price_health")
-    public DexServerHealthMonitorDto getDexPriceHealth() {
-        return dtoMapper.toDto(dexServerHealthMonitor);
     }
 
     @GetMapping("/engine/status")
@@ -53,7 +45,6 @@ public class AdminController {
     @PostMapping("/reset-timing-stats")
     public void resetTimingStats() {
         healthMonitor.resetTimingStatistics();
-        dexServerHealthMonitor.resetTimingStatistics();
     }
 
     @PostMapping("/engine/restart")

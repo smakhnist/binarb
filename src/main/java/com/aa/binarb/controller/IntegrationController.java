@@ -3,8 +3,8 @@ package com.aa.binarb.controller;
 
 import java.util.Date;
 
-import com.aa.binarb.controller.integration.pureexecution.ExchangeResponse;
-import com.aa.binarb.controller.integration.pureexecution.OrderStatus;
+import com.aa.ira.pure.execution.api.ExchangeResponse;
+import com.aa.ira.pure.execution.api.OrderStatus;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
@@ -13,8 +13,6 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.Mapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;

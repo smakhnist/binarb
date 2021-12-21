@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.aa.binarb.controller.dto.DexServerHealthMonitorDto;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.dto.SwapTransactionDto;
@@ -15,7 +14,6 @@ import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.dexserver.DexServerHealthMonitor;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.util.ReflectionUtil;
 import lombok.RequiredArgsConstructor;
@@ -75,23 +73,5 @@ public class DtoMapper {
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);
 
         return healthMonitorDto;
-    }
-
-    public DexServerHealthMonitorDto toDto(DexServerHealthMonitor dexServerHealthMonitor) {
-        DexServerHealthMonitorDto dexServerHealthMonitorDto = new DexServerHealthMonitorDto();
-        // Dex Price Server statistics
-
-        dexServerHealthMonitorDto.setCurrentDexPriceAPICallTime(dexServerHealthMonitor.getCurrentDexPriceAPICallTime().get());
-        dexServerHealthMonitorDto.setAvgDexPriceAPICallTime(dexServerHealthMonitor.getAvgDexPriceAPICallTime().get());
-        dexServerHealthMonitorDto.setMaxDexPriceAPICallTime(dexServerHealthMonitor.getMaxDexPriceAPICallTime().get());
-
-        dexServerHealthMonitorDto.setCurrentDexPriceAPISynchronousCallsAmount(dexServerHealthMonitor.getCurrentDexPriceAPISynchronousCallsAmount().get());
-        dexServerHealthMonitorDto.setMaxDexPriceAPISynchronousCallsAmount(dexServerHealthMonitor.getMaxDexPriceAPISynchronousCallsAmount().get());
-        dexServerHealthMonitorDto.setAvgDexPriceAPISynchronousCallsAmount(dexServerHealthMonitor.getAvgDexPriceAPISynchronousCallsAmount().get());
-
-        dexServerHealthMonitorDto.setErrorResponseAmount(dexServerHealthMonitor.getErrorResponseAmount().get());
-
-        return dexServerHealthMonitorDto;
-
     }
 }

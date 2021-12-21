@@ -6,7 +6,7 @@ import com.aa.binarb.domain.PriceRecord;
 import java.util.List;
 
 public interface PriceRecordSupplier {
-    PriceRecord buildPriceRecord(Instrument instrument, Long lastSignalTime);
+    PriceRecord buildPriceRecord(Instrument instrument);
 
     void start(List<Instrument> instruments);
 

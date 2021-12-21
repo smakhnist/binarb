@@ -51,7 +51,7 @@ public class SwapPositionService {
                 SwapTransaction entryTransaction = swapTransactionMap.get(swapPosition.getEntryTransactionId());
                 if (entryTransaction.getStatus() == TransactionStatus.FINISHED) {
                     Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
-                    PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, System.currentTimeMillis());
+                    PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
 
                     double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getActualAmountOut());
                     swapPosition.setPnl(pnl);
@@ -99,7 +99,7 @@ public class SwapPositionService {
         }
 
         Instrument instrument = instrumentRepository.getById(swapPosition.getInstrumentId());
-        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, System.currentTimeMillis());
+        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
 
         // todo nice to synchronize with engine's closePosition() call
         binarbExecutionManager.closePosition(swapPosition, priceRecord, instrument);

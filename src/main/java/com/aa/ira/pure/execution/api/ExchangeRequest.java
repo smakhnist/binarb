@@ -1,4 +1,4 @@
-package com.aa.binarb.controller.integration.pureexecution;
+package com.aa.ira.pure.execution.api;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;

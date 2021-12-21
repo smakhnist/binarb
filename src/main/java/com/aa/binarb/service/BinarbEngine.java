@@ -1,7 +1,9 @@
 package com.aa.binarb.service;
 
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -10,6 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
+import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
@@ -19,11 +22,9 @@ import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
-import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
-import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,15 +45,27 @@ public class BinarbEngine {
     private final HealthMonitor healthMonitor;
     private final AuditService auditService;
 
-    private Map<String, String> activePositions; // instrument.pair -> positionId
+    private final Map<String, String> activePositions = new HashMap<>(); // instrument.pair -> positionId
     private List<Instrument> instruments;
 
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     @PostConstruct
     private void init() {
-        activePositions = new HashMap<>();
         List<Instrument> instruments = instrumentRepository.findAll();
+        List<String> filteredOut = new ArrayList<>();
+        for (Iterator<Instrument> iterator = instruments.iterator(); iterator.hasNext(); ) {
+            Instrument i = iterator.next();
+            boolean filteredOutBool = ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES.stream().noneMatch(quoteCurrency -> i.getPair().endsWith(quoteCurrency));
+            if (filteredOutBool) {
+                filteredOut.add(i.getPair());
+                iterator.remove();
+            }
+        }
+        if (!filteredOut.isEmpty()) {
+            log.info("following pairs will be excluded due to not consistent with SUPPORTED_QUOTE_CURRENCIES list {}", filteredOut);
+        }
+
         Set<String> supportedPairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
 
         List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
@@ -117,9 +130,12 @@ public class BinarbEngine {
     }
 
     private void processInstrument(Instrument instrument) {
+        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
+        if (priceRecord == null) { // awaiting dexrt respond at least a single quote record
+            return;
+        }
+
         SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
-        long activePositionEntryTime = activeSwapPosition != null ? activeSwapPosition.getCreatedDate().getTime() : 0L;
-        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, activePositionEntryTime);
 
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {

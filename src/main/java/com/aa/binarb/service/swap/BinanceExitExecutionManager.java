@@ -2,9 +2,9 @@ package com.aa.binarb.service.swap;
 
 import java.util.Objects;
 
-import com.aa.binarb.controller.integration.pureexecution.ExchangeRequest;
-import com.aa.binarb.controller.integration.pureexecution.ExchangeResponse;
-import com.aa.binarb.controller.integration.pureexecution.OrderSide;
+import com.aa.ira.pure.execution.api.ExchangeRequest;
+import com.aa.ira.pure.execution.api.ExchangeResponse;
+import com.aa.ira.pure.execution.api.OrderSide;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;

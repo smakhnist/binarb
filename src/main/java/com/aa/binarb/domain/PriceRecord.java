@@ -18,15 +18,11 @@ public class PriceRecord {
     private String instrument;
     private Date createdDate;
 
-    private Date primaryDexAskTime;
-    private Date primaryDexBidTime;
+    private Date primaryDexTime;
     private double primaryDexBid;
     private double primaryDexAsk;
     private double primaryDexBidSize;
     private double primaryDexAskSize;
-
-    private Date requestPrimaryDexAskTime;
-    private Date requestPrimaryDexBidTime;
 
     private Date benchmarkTime;
     private double benchmarkBid;
