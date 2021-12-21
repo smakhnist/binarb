@@ -6,17 +6,21 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.Objects;
 
+import com.aa.binarb.configuration.ConfigurationConstants;
+import com.aa.binarb.domain.DexName;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
-import com.aa.dexrt.api.ClientRequestVO;
 import com.aa.dexrt.api.DexOfferRT;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import com.aa.dexrt.api.RTErrorMessage;
+import com.aa.dexrt.api.RTMessage;
+import com.aa.dexrt.api.RTWelcomeMessage;
+import com.aa.dexrt.api.request.DexrtRequest;
+import com.aa.dexrt.api.request.InstrumentRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -85,26 +89,49 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             session = wsClient.doHandshake(new TextWebSocketHandler() {
                 @Override
                 public void afterConnectionEstablished(WebSocketSession session) {
-                    log.info("DexRT connection established. SessionId: {}: ", session.getId());
+                    log.info("DexRT connection established. SessionId: {}.  ", session.getId());
                 }
 
                 @Override
                 public void handleTextMessage(WebSocketSession session, TextMessage message) {
                     try {
-                        DexOfferRT dexOfferRT = OBJECT_MAPPER.readValue(message.getPayload(), DexOfferRT.class);
-                        dexOfferRTMap.put(dexOfferRT.getPair(), dexOfferRT);
-                    } catch (JsonProcessingException e) {
-                        log.error("JsonProcessingException", e);
+                        String payload = message.getPayload();
+                        RTMessage rtMessage = OBJECT_MAPPER.readValue(payload, RTMessage.class);
+                        if (DexOfferRT.QUOTE_MESSAGE_TYPE.equals(rtMessage.getMessageType())) {
+                            DexOfferRT dexOffer = (DexOfferRT) rtMessage;
+                            dexOfferRTMap.put(dexOffer.getPair(), dexOffer);
+                        } else if (RTErrorMessage.ERROR_MESSAGE_TYPE.equals(rtMessage.getMessageType())) {
+                            RTErrorMessage rtErrorMessage = (RTErrorMessage) rtMessage;
+                            log.error("Dexrt error: {}", rtErrorMessage.getErrorMessage());
+                        } else if (RTWelcomeMessage.WELCOME_MESSAGE_TYPE.equals(rtMessage.getMessageType())) {
+                            log.info("Welcome response from dexrt server: {} ", ((RTWelcomeMessage) rtMessage).getWelcomeInfo());
+                        } else {
+                            log.error("Unexpected dexrt message: {}", payload);
+                        }
+                    } catch (Exception e) {
+                        log.error("handleTextMessage error:", e);
                     }
                 }
             }, dexrtEndpoint).get();
 
-            Set<String> pairs = instruments.stream().map(i -> i.getPair()).collect(Collectors.toSet());
-            ClientRequestVO subscribeBidAsk = ClientRequestVO.builder()
-                    .dex(dexrtExchange)
+            List<InstrumentRequest> instrumentRequestList = new ArrayList<>();
+            for (Instrument instrument : instruments){
+                String quoteCurrency = instrument.getQuoteCurrency();
+                String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
+                InstrumentRequest instrumentRequest = InstrumentRequest.builder()
+                        .pair(instrument.getPair())
+                        .tokenId(instrument.getPrimaryDexTokenId())
+                        .quoteCurrencyTokenId(quoteCurrencyTokenId)
+                        .amount(AMOUNTS.get(quoteCurrency).doubleValue())
+//                        .dexTokenId(ConfigurationConstants.DEX_NAME_TOKENS.get(instrument.getPrimaryDexName()))
+                        .build();
+                instrumentRequestList.add(instrumentRequest);
+            }
+
+            DexrtRequest subscribeBidAsk = DexrtRequest.builder()
                     .operation("subscribeBidAsk")
-                    .pairs(new ArrayList<>(pairs))
-                    .amount(AMOUNTS)
+                    .instruments(instrumentRequestList)
+                    .clientTokenId("binarbTokenId")
                     .build();
             session.sendMessage(new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeBidAsk)));
         } catch (Exception e) {

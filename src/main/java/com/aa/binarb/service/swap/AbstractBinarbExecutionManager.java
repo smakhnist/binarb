@@ -1,10 +1,9 @@
 package com.aa.binarb.service.swap;
 
-import java.util.Collections;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Map;
 
+import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
@@ -47,15 +46,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.max.quote.time.diff.seconds}")
     protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
 
-    private static final Map<String, String> ENTRY_TOKENS;
-
-    static {
-        Map<String, String> entryTokens = new HashMap<>();
-        entryTokens.put("BNB", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c");
-        entryTokens.put("BUSD", "0xe9e7cea3dedca5984780bafc599bd69add087d56");
-        ENTRY_TOKENS = Collections.unmodifiableMap(entryTokens);
-    }
-
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final BlockchainSwapService blockchainSwapService;
@@ -87,7 +77,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
         String coinFrom = instrument.getQuoteCurrency();
         double tradeSize = getTradeSize(coinFrom);
-        String entryTokenId = ENTRY_TOKENS.get(coinFrom);
+        String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();
         swapPosition.setCreatedDate(new Date());

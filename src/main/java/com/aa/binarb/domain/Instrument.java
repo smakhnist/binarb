@@ -1,7 +1,6 @@
 package com.aa.binarb.domain;
 
-import java.util.Set;
-
+import com.aa.binarb.configuration.ConfigurationConstants;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import org.springframework.data.annotation.Id;
@@ -19,10 +18,11 @@ public class Instrument {
     private String binanceBaseCoinTokenId;
     private String binanceQuoteCoinTokenId; // quote currency {BTC, ETH, USDT, BUSD, BNB} token Id
 
+    private DexName primaryDexName;
+
     // for 'dex_arbitrage' only!
     private String benchmarkDexTokenId;
-
-    private static final Set<String> SUPPORTED_QUOTE_CURRENCIES = Set.of("BNB", "BUSD", "USDT", "BTC", "ETH");
+    private DexName benchmarkDexName;
 
     @JsonIgnore
     public String getQuoteCurrency() {
@@ -30,7 +30,7 @@ public class Instrument {
     }
 
     public static String getQuoteCurrency(String pair){
-        for (String quoteCurrency : SUPPORTED_QUOTE_CURRENCIES) {
+        for (String quoteCurrency : ConfigurationConstants.QUOTE_CURRENCY_TOKENS.keySet()) {
             if (pair.endsWith(quoteCurrency)) {
                 return quoteCurrency;
             }

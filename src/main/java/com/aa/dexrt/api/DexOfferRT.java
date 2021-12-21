@@ -2,13 +2,15 @@ package com.aa.dexrt.api;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Getter
-@AllArgsConstructor
-@Builder
-public class DexOfferRT {
+public class DexOfferRT implements RTMessage {
+    public static final String QUOTE_MESSAGE_TYPE = "quote";
+
+    @JsonProperty("messageType")
+    private String messageType;
 
     @JsonProperty(value = "pair")
     private String pair;
