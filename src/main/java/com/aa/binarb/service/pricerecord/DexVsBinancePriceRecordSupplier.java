@@ -2,6 +2,7 @@ package com.aa.binarb.service.pricerecord;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -116,7 +117,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 }
             }, dexrtEndpoint).get();
 
-            List<InstrumentRequest> instrumentRequestList = new ArrayList<>();
             for (Instrument instrument : instruments){
                 String quoteCurrency = instrument.getQuoteCurrency();
                 String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
@@ -127,15 +127,17 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         .amount(AMOUNTS.get(quoteCurrency).doubleValue())
 //                        .dexTokenId(ConfigurationConstants.DEX_NAME_TOKENS.get(instrument.getPrimaryDexName()))
                         .build();
-                instrumentRequestList.add(instrumentRequest);
+
+
+                DexrtRequest subscribeBidAsk = DexrtRequest.builder()
+                        .operation("subscribeBidAsk")
+                        .instruments(Collections.singletonList(instrumentRequest))
+                        .clientTokenId("binarbTokenId")
+                        .build();
+                session.sendMessage(new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeBidAsk)));
             }
 
-            DexrtRequest subscribeBidAsk = DexrtRequest.builder()
-                    .operation("subscribeBidAsk")
-                    .instruments(instrumentRequestList)
-                    .clientTokenId("binarbTokenId")
-                    .build();
-            session.sendMessage(new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeBidAsk)));
+
         } catch (Exception e) {
             log.error("DexRT connection error:", e);
         }
