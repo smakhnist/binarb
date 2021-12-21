@@ -154,13 +154,4 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     @Override
     public void onEntrySignal(PriceRecord priceRecord, Instrument instrument) {
     }
-
-    public double getAmount(Instrument instrument) {
-        String quoteCurrency = instrument.getQuoteCurrency();
-        Number amount = AMOUNTS.get(quoteCurrency);
-        if (amount == null) {
-            throw new RuntimeException(String.format("Unable to get amount for %s", quoteCurrency));
-        }
-        return amount.doubleValue();
-    }
 }

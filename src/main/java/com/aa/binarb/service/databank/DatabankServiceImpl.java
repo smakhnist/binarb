@@ -21,15 +21,11 @@ import javax.annotation.PostConstruct;
 @RequiredArgsConstructor
 public class DatabankServiceImpl implements DatabankService {
 
-    private static final String API_KEY = "73034021-0EBC-493D-8A00-E0F138111F41";
-
     @Value("${databank.endpoint}")
     private String DATABANK_ENDPOINT;
 
     @Value("${databank.authorization}")
     private String DATABANK_AUTHORIZATION;
-
-    private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final RestCallerService restCallerService;
 
