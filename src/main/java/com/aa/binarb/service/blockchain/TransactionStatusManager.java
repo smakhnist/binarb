@@ -76,6 +76,7 @@ public class TransactionStatusManager {
     private void setStatusAndSave(SwapTransaction swapTransaction, TransactionStatus status) {
         swapTransaction.setStatus(status);
         swapTransaction.setFinishDate(new Date());
+        swapTransactionRepository.save(swapTransaction);
         TransactionFinishedHandler transactionFinishedHandler = swapTransaction.getTransactionFinishedHandler();
         try {
             transactionFinishedHandler.onFinish(swapPositionRepository, swapTransaction);
