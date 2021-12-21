@@ -22,7 +22,7 @@ import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
-import com.aa.binarb.service.transfer.BlockchainTransferService;
+import com.aa.binarb.service.blockchain.BlockchainTransferService;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;

@@ -2,7 +2,7 @@ package com.aa.binarb.service.dex;
 
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
-import com.aa.binarb.service.transfer.dto.TransferResponse;
+import com.aa.binarb.service.dex.dto.TransferResponse;
 
 public interface DEXService {
     TokenInfoResponse tokenInfo(String tokenId);

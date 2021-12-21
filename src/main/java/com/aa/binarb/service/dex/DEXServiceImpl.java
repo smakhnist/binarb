@@ -8,7 +8,7 @@ import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import com.aa.binarb.service.dex.exception.BlockchainNodesNotResponding;
-import com.aa.binarb.service.transfer.dto.TransferResponse;
+import com.aa.binarb.service.dex.dto.TransferResponse;
 import com.aa.binarb.util.NetUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

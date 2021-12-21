@@ -1,4 +1,4 @@
-package com.aa.binarb.service.transfer.dto;
+package com.aa.binarb.service.dex.dto;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;

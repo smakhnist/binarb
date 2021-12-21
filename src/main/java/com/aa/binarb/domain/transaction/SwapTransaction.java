@@ -8,7 +8,7 @@ import com.aa.ira.pure.execution.api.ExchangeRequest;
 import com.aa.ira.pure.execution.api.ExchangeResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
-import com.aa.binarb.service.transfer.dto.TransferResponse;
+import com.aa.binarb.service.dex.dto.TransferResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
