@@ -16,6 +16,6 @@ public class BinanceExitPnlAndSpreadCalculator implements PnlAndSpreadCalculator
 
     @Override
     public double currentPnl(PriceRecord priceRecord, double entryPrice, double actualAmount) {
-        return actualAmount * (priceRecord.getPrimaryDexBid() - entryPrice);
+        return actualAmount * (priceRecord.getBenchmarkBid() - entryPrice);
     }
 }
