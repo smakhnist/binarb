@@ -13,7 +13,7 @@ public class SpreadHuntPnlAndSpreadCalculator implements PnlAndSpreadCalculator 
     }
 
     @Override
-    public double currentPnl(PriceRecord priceRecord, double actualAmount) {
-        return (priceRecord.getPrimaryDexAsk() - priceRecord.getPrimaryDexBid()) * actualAmount;
+    public double currentPnl(PriceRecord priceRecord, double entryPrice, double actualAmount) {
+        return actualAmount * (priceRecord.getPrimaryDexBid() - entryPrice);
     }
 }

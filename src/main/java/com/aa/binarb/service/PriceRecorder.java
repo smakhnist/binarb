@@ -19,11 +19,11 @@ public class PriceRecorder {
     private final Executor executor = Executors.newSingleThreadExecutor();
 
     public void save(String instrument, PriceRecord priceRecord) {
-        lastPrices.put(instrument, priceRecord);
         // saving price record asynchronously
         if (priceRecord.hasChanged(lastPrices.get(instrument))) {
             executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrument)));
         }
+        lastPrices.put(instrument, priceRecord);
     }
 
     public PriceRecord getLatest(String instrument) {

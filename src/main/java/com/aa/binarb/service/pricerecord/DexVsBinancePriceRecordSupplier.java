@@ -126,6 +126,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         .amount(AMOUNTS.get(quoteCurrency).doubleValue())
 //                        .dexTokenId(ConfigurationConstants.DEX_NAME_TOKENS.get(instrument.getPrimaryDexName()))
                         .build();
+
+                allRequests.add(instrumentRequest);
             }
 
             List<List<InstrumentRequest>> chunks = Lists.partition(allRequests, 20); // 20 is pretty good value (payload length of chunk is about 4500 bytes)
