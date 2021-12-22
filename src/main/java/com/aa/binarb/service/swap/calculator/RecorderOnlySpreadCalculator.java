@@ -13,7 +13,7 @@ public class RecorderOnlySpreadCalculator implements PnlAndSpreadCalculator {
     }
 
     @Override
-    public double currentPnl(PriceRecord priceRecord, double actualAmount) {
+    public double currentPnl(PriceRecord priceRecord, double entryPrice, double actualAmount) {
         return 0.0;
     }
 }

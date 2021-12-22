@@ -53,7 +53,7 @@ public class SwapPositionService {
                     Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
                     PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
 
-                    double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getActualAmountOut());
+                    double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getExecutionPrice(), entryTransaction.getActualAmountOut());
                     swapPosition.setPnl(pnl);
                     Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());
                     if (quoteCurrencyPrice != null) {
