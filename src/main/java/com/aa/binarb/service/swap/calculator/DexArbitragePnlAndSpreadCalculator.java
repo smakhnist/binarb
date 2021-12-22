@@ -14,7 +14,7 @@ public class DexArbitragePnlAndSpreadCalculator implements PnlAndSpreadCalculato
     }
 
     @Override
-    public double currentPnl(PriceRecord priceRecord, double actualAmount) {
-        return (priceRecord.getPrimaryDexAsk() - priceRecord.getBenchmarkBid()) * actualAmount;
+    public double currentPnl(PriceRecord priceRecord, double entryPrice, double actualAmount) {
+        return actualAmount * (priceRecord.getPrimaryDexBid() - entryPrice);
     }
 }
