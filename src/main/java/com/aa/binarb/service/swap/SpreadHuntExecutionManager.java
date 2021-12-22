@@ -121,24 +121,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         @Override
         public void onStatusChange(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
             if (swapPosition.getPositionStatus() == PositionStatus.REVERSE_SWAP_PERFORMED) {
-
-                // setPnl
-                SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
-                SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
-                SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
-                double pnl = exitTransaction.getActualAmountOut() - entryTransaction.getRequestedAmountIn();
-                swapPosition.setPnl(pnl);
-
-                // set quoteCurrencyUsd and pnlUsd
-                String pair = swapPosition.getInstrument();
-                String quoteCurrency = Instrument.getQuoteCurrency(pair);
-                DatabankService databankService = ApplicationContextProvider.get().getBean(DatabankService.class);
-                Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
-                if (quoteCurrencyPrice != null) {
-                    swapPosition.setQuoteCurrencyUsd(quoteCurrencyPrice);
-                    swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
-                }
-
+                PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);
                 swapPosition.setPositionStatus(PositionStatus.FINISHED);
                 swapPositionRepository.save(swapPosition);
             }

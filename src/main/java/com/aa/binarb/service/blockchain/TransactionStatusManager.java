@@ -12,8 +12,8 @@ import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.exception.ExternalApiException;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.blockchain.bscscan.BscscanSwapCoreInfoBuilder;
 import com.aa.binarb.service.blockchain.bscscan.BscscanService;
+import com.aa.binarb.service.blockchain.bscscan.BscscanSwapCoreInfoBuilder;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
@@ -47,25 +47,25 @@ public class TransactionStatusManager {
         for (SwapTransaction swapTransaction : inProgressTransactions) {
             String transactionHash = swapTransaction.getTransactionHash();
             try {
-                    GetTransactionReceiptResponse transactionReceiptResponse = bscscanService.getTransactionReceipt(swapTransaction.getTransactionHash());
+                GetTransactionReceiptResponse transactionReceiptResponse = bscscanService.getTransactionReceipt(swapTransaction.getTransactionHash());
 
-                    if (transactionReceiptResponse.getResult() != null) {
-                        if ("0x1".equals(transactionReceiptResponse.getResult().getStatus())) {
-                            try {
-                                doOnTransactionFinish(swapTransaction, transactionReceiptResponse);
-                                sendTGStatusSuccess(swapTransaction);
-                            } catch (Exception e) {
-                                logAndSendTGError(String.format("Error on extracting finished transaction details '%s'", transactionHash), e);
-                            } finally {
-                                setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
-                            }
-                        }else {
-                            swapTransaction.setErrorReason("Transaction reverted"); // TODO: can implement getting full error
-                            setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
-                            sendTGStatusError(swapTransaction);
+                if (transactionReceiptResponse.getResult() != null) {
+                    if ("0x1".equals(transactionReceiptResponse.getResult().getStatus())) {
+                        try {
+                            doOnTransactionFinish(swapTransaction, transactionReceiptResponse);
+                            sendTGStatusSuccess(swapTransaction);
+                        } catch (Exception e) {
+                            logAndSendTGError(String.format("Error on extracting finished transaction details '%s'", transactionHash), e);
+                        } finally {
+                            setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
                         }
+                    } else {
+                        swapTransaction.setErrorReason("Transaction reverted"); // TODO: can implement getting full error
+                        setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
+                        sendTGStatusError(swapTransaction);
                     }
-            } catch (Exception e){
+                }
+            } catch (Exception e) {
                 log.error("Error on processing transaction status. transaction_hash = '{}'", transactionHash, e);
                 swapTransaction.setErrorReason(String.format("Error during get info from bscscan: %s", e.getMessage()));
                 setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);

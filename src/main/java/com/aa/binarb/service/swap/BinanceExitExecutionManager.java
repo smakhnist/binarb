@@ -78,6 +78,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     swapPositionRepository.save(swapPosition);
                 }
             } else if (positionStatus == PositionStatus.BINANCE_EXCHANGE_DONE) {
+                PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);
                 swapPosition.setPositionStatus(PositionStatus.FINISHED);
                 swapPositionRepository.save(swapPosition);
             }
