@@ -126,7 +126,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
                 SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
                 SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
-                double pnl = (exitTransaction.getExecutionPrice() - entryTransaction.getExecutionPrice()) * exitTransaction.getRequestedAmountIn();
+                double pnl = exitTransaction.getActualAmountOut() - entryTransaction.getRequestedAmountIn();
                 swapPosition.setPnl(pnl);
 
                 // set quoteCurrencyUsd and pnlUsd
