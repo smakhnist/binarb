@@ -2,7 +2,6 @@ package com.aa.binarb.service.pricerecord;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -10,7 +9,6 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
-import com.aa.binarb.domain.DexName;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
@@ -23,6 +21,7 @@ import com.aa.dexrt.api.RTWelcomeMessage;
 import com.aa.dexrt.api.request.DexrtRequest;
 import com.aa.dexrt.api.request.InstrumentRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -116,6 +115,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 }
             }, dexrtEndpoint).get();
 
+            List<InstrumentRequest> allRequests = new ArrayList<>();
             for (Instrument instrument : instruments){
                 String quoteCurrency = instrument.getQuoteCurrency();
                 String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
@@ -126,17 +126,22 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         .amount(AMOUNTS.get(quoteCurrency).doubleValue())
 //                        .dexTokenId(ConfigurationConstants.DEX_NAME_TOKENS.get(instrument.getPrimaryDexName()))
                         .build();
-
-
-                DexrtRequest subscribeBidAsk = DexrtRequest.builder()
-                        .operation("subscribeBidAsk")
-                        .instruments(Collections.singletonList(instrumentRequest))
-                        .clientTokenId("binarbTokenId")
-                        .build();
-                session.sendMessage(new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeBidAsk)));
             }
 
+            List<List<InstrumentRequest>> chunks = Lists.partition(allRequests, 20); // 20 is pretty good value (payload length of chunk is about 4500 bytes)
+            for (List<InstrumentRequest> chunk : chunks) {
+                DexrtRequest subscribeBidAsk = DexrtRequest.builder()
+                        .operation("subscribeBidAsk")
+                        .instruments(chunk)
+                        .clientTokenId("binarbTokenId")
+                        .build();
 
+                TextMessage requestMessage = new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeBidAsk));
+                if (requestMessage.getPayloadLength() >= 8196) { // max websocket payload
+                    log.error("!!! You're trying to send payload of length {} which isn't accepted", requestMessage.getPayloadLength());
+                }
+                session.sendMessage(requestMessage);
+            }
         } catch (Exception e) {
             log.error("DexRT connection error:", e);
         }
