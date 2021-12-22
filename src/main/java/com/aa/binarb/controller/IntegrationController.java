@@ -41,6 +41,7 @@ public class IntegrationController {
 
         SwapPosition swapPosition = swapPositionRepository.getById(binanceExitTransaction.getPositionId());
         PositionStatus newPositionStatus = (transactionStatus == TransactionStatus.FINISHED) ? PositionStatus.BINANCE_EXCHANGE_DONE : PositionStatus.BINANCE_EXCHANGE_FAILED;
+        swapPosition.setPositionStatus(newPositionStatus);
         swapPositionRepository.save(swapPosition);
     }
 }
