@@ -146,7 +146,6 @@ public class TransactionStatusManager {
                             Map.of(
                                     "transaction_type", transaction.getTransactionType().name(),
                                     "instrument_name", transaction.getInstrumentName()
-                                    // todo: actual size, execution_price and fees
                             )
                     ));
         } catch (Exception e) {
