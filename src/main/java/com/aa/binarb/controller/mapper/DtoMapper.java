@@ -2,6 +2,7 @@ package com.aa.binarb.controller.mapper;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,10 +11,12 @@ import java.util.stream.Collectors;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.dto.SwapTransactionDto;
+import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.PriceRecorder;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.util.ReflectionUtil;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DtoMapper {
     private final SwapTransactionRepository swapTransactionRepository;
+    private final PriceRecorder priceRecorder;
 
     public SwapTransactionDto toDto(SwapTransaction swapTransaction) throws InvocationTargetException, IllegalAccessException {
         SwapTransactionDto swapTransactionDto = new SwapTransactionDto();
@@ -71,6 +75,18 @@ public class DtoMapper {
 
         Map<String, Double> positiveDiffPercent = healthMonitor.getCurrentDiffPercent().entrySet().stream().filter(e -> e.getValue() > 0.0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);
+
+        Map<String, Long> currentTimeLagSeconds = new HashMap<>();
+        Map<String, PriceRecord> lastPrices = priceRecorder.getLastPrices();
+        for (Map.Entry<String, PriceRecord> entry : lastPrices.entrySet()) {
+            String instrument = entry.getKey();
+            PriceRecord priceRecord = entry.getValue();
+            long diffSeconds = priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime() / 1000;
+            if (Math.abs(diffSeconds) > 300) { // > 5 min
+                currentTimeLagSeconds.put(instrument, diffSeconds);
+            }
+        }
+        healthMonitorDto.setCurrentTimeLagSeconds(currentTimeLagSeconds);
 
         return healthMonitorDto;
     }

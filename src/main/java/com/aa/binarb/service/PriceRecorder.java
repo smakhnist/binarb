@@ -6,6 +6,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 import com.aa.binarb.domain.PriceRecord;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
 public class PriceRecorder {
     private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
     private final MongoTemplate mongoTemplate;
+    @Getter
     private final Map<String, PriceRecord> lastPrices = new HashMap<>();
     private final Executor executor = Executors.newSingleThreadExecutor();
 
