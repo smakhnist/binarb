@@ -36,7 +36,7 @@ public class ReloadablePropertiesService {
     public void setValue(String key, String value) throws IllegalAccessException {
         List<ReloadableValueDto> actualProperties = getReloadableProperties();
         Optional<ReloadableValueDto> reloadableValueDtoOptional = actualProperties.stream().filter(e -> e.getKey().equals(key)).findAny();
-        if (!reloadableValueDtoOptional.isPresent()) {
+        if (reloadableValueDtoOptional.isEmpty()) {
             throw new IllegalArgumentException(String.format("@ReloadableValue with key '%s' does not exists", key));
         }
 

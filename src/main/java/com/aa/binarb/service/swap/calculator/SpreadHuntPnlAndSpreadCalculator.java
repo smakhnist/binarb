@@ -9,7 +9,8 @@ import org.springframework.stereotype.Component;
 @Conditional(StrategyType.SPREAD_HUNT_CONDITION.class)
 public class SpreadHuntPnlAndSpreadCalculator implements PnlAndSpreadCalculator {
     public double currentInOutSpreadPercent(PriceRecord priceRecord) {
-        return priceRecord.calculatePrimarySpreadPercent();
+        double diff = priceRecord.getPrimaryDexAsk() - priceRecord.getPrimaryDexBid();
+        return 100.0 * diff / priceRecord.getPrimaryDexAsk();
     }
 
     @Override

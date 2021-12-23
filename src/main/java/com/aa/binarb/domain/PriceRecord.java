@@ -35,11 +35,6 @@ public class PriceRecord {
         return 100.0 * diff / benchmarkBid;
     }
 
-    public double calculatePrimarySpreadPercent() {
-        double diff = primaryDexAsk - primaryDexBid;
-        return 100.0 * diff / primaryDexAsk;
-    }
-
     public boolean hasChanged(PriceRecord prevRecord) {
         if (prevRecord == null){
             return true;

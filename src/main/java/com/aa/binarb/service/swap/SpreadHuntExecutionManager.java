@@ -19,7 +19,6 @@ import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
-import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,9 +32,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
-
-    @ReloadableValue("${binarb.entry.spread_hunt.entry.max.spread.percent}")
-    private Double MAX_SPREAD_ON_ENTRY_PERCENT;
 
     @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
     protected Map<String, Number> AMOUNTS;
@@ -51,23 +47,21 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
         boolean chekEntryPosition = super.checkEntryPosition(priceRecord, instrument);
-        if (MAX_SPREAD_ON_ENTRY_PERCENT != null) {
-            if (chekEntryPosition) {
-                double primaryDexSpreadPercent = priceRecord.calculatePrimarySpreadPercent();
-                if (primaryDexSpreadPercent < MAX_SPREAD_ON_ENTRY_PERCENT){
-                    log.info("Spread for {} is {}. Initiating an entry trade", instrument.getPair(), primaryDexSpreadPercent);
-                    return true;
-                } else {
-                    auditService.audit(AuditType.SKIP_TRADE_BY_SPREAD,
-                            String.format("Skip signal by spread. Current spread:%.2f, max spread:%.2f", primaryDexSpreadPercent, MAX_SPREAD_ON_ENTRY_PERCENT),
-                            priceRecord.getInstrument());
-                    return false;
-                }
+        if (chekEntryPosition) {
+            // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
+            double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
+            double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - spread;
+            if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT) {
+                log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
+                return true;
             } else {
+                auditService.audit(AuditType.SKIP_TRADE_BY_SPREAD,
+                        String.format("Skip signal by spread. Current spread: %.2f, targetProfitConsiderSpread: %.2f", spread, targetProfitConsiderSpread),
+                        priceRecord.getInstrument());
                 return false;
             }
         } else {
-           return chekEntryPosition;
+            return false;
         }
     }
 

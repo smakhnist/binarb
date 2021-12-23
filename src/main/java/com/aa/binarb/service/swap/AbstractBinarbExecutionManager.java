@@ -26,8 +26,6 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public abstract class AbstractBinarbExecutionManager implements BinarbExecutionManager {
-    private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
-
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
 
@@ -46,6 +44,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.max.quote.time.diff.seconds}")
     protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
 
+    protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final BlockchainSwapService blockchainSwapService;
