@@ -81,7 +81,7 @@ public class DtoMapper {
         for (Map.Entry<String, PriceRecord> entry : lastPrices.entrySet()) {
             String instrument = entry.getKey();
             PriceRecord priceRecord = entry.getValue();
-            long diffSeconds = priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime() / 1000;
+            long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
             if (Math.abs(diffSeconds) > 300) { // > 5 min
                 currentTimeLagSeconds.put(instrument, diffSeconds);
             }

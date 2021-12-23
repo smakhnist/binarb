@@ -60,8 +60,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                     priceRecord.getInstrument(), diffSeconds,
                     priceRecord.getPrimaryDexTime(),
                     priceRecord.getBenchmarkTime());
-
-            auditService.audit(AuditType.PRICE_TIME_GAP, message, priceRecord.getInstrument());
             return false;
         }
 
