@@ -1,0 +1,62 @@
+package com.aa.binarb.service.binance;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import javax.annotation.PostConstruct;
+
+import com.aa.binarb.service.binance.api.BinanceDirectApiService;
+import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
+import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class BinanceWithdrawalService {
+
+    private static final int WITHDRAW_STATUS_UPDATE_DELAY_SECONDS = 3;
+
+    private final BinanceDirectApiService binanceDirectApiService;
+
+    private final Map<String, WithdrawUpdateListener> withdrawUpdateListenerMap = new HashMap<>();
+    private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
+
+    @PostConstruct
+    private void schedule() {
+        scheduledExecutorService.schedule(() -> {
+            for (Iterator<Map.Entry<String, WithdrawUpdateListener>> iterator = withdrawUpdateListenerMap.entrySet().iterator(); iterator.hasNext(); ) {
+                Map.Entry<String, WithdrawUpdateListener> entry = iterator.next();
+                String withdrawOrderId = entry.getKey();
+                WithdrawUpdateListener withdrawUpdateListener = entry.getValue();
+
+                try {
+                    WithdrawHistoryObject withdrawHistoryObject = binanceDirectApiService.getWithdrawUpdate(withdrawOrderId);
+                    WithdrawStatus withdrawStatus = WithdrawStatus.fromCode(withdrawHistoryObject.getStatus());
+                    if (WithdrawStatus.FINAL_STATUS_SET.contains(withdrawStatus)) {
+                        iterator.remove();
+                    }
+                    try {
+                        withdrawUpdateListener.onUpdate(withdrawStatus, withdrawHistoryObject);
+                    } catch (Exception e) {
+                        log.error("Error performing WithdrawUpdateListener.onUpdate() for withdrawOrderId '{}'", withdrawOrderId, e);
+                    }
+                } catch (Exception e) {
+                    log.error("Unable to execute scheduled task for withdrawOrderId '{}'", withdrawOrderId, e);
+                }
+            }
+        }, WITHDRAW_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
+    }
+
+
+    public String withdraw(String withdrawOrderId, String coin, String address, double amount, WithdrawUpdateListener withdrawUpdateListener) {
+        WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, address, amount);
+        withdrawUpdateListenerMap.put(withdrawOrderId, withdrawUpdateListener);
+        return withdrawInitResponse.getId();
+    }
+}

@@ -1,0 +1,33 @@
+package com.aa.binarb.service.binance;
+
+import java.util.EnumSet;
+
+import lombok.Getter;
+
+public enum WithdrawStatus {
+    EMAIL_SENT(0),
+    CANCELLED(1),
+    AWAITING_APPROVAL(2),
+    REJECTED(3),
+    PROCESSING(4),
+    FAILURE(5),
+    COMPLETED(6);
+
+    @Getter
+    private int code;
+
+    WithdrawStatus(int code) {
+        this.code = code;
+    }
+
+    public static EnumSet<WithdrawStatus> FINAL_STATUS_SET = EnumSet.of(FAILURE, COMPLETED, CANCELLED, REJECTED);
+
+    public static WithdrawStatus fromCode(int code){
+        for (WithdrawStatus withdrawStatus : values()){
+            if (withdrawStatus.code == code){
+                return withdrawStatus;
+            }
+        }
+        throw new IllegalArgumentException(String.format("Undefined WithdrawStatus code '%d'", code));
+    }
+}
