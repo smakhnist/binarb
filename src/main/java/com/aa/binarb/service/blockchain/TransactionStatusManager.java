@@ -18,6 +18,7 @@ import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
+import com.aa.binarb.util.CachedSupplier;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.aa.ira.common.template.TemplateUtils;
@@ -40,6 +41,9 @@ public class TransactionStatusManager {
 
     @Value("${binarb.telegram.receiver.channel}")
     private String TELEGRAM_CHANNEL;
+
+    // calling API to get bnbPrice not frequent than 1 min (in order to mitigate BscScan rate limit)
+    private final CachedSupplier<Double> bnbPriceCachedSupplier = new CachedSupplier<>(this::getCurrentBnbUsdPrice, 60000);
 
     @Scheduled(fixedDelayString = "${binarb.transaction.status.manager.scheduled.fixed.delay}")
     private void updateTransactionStatus() {
@@ -87,7 +91,7 @@ public class TransactionStatusManager {
     }
 
     private void doOnTransactionFinish(SwapTransaction swapTransaction, GetTransactionReceiptResponse transactionReceiptResponse) {
-        double bnbUsdPrice = getCurrentBnbUsdPrice();
+        double bnbUsdPrice = bnbPriceCachedSupplier.get();
         SwapCoreInfo swapCoreInfo = populateTransactionCoreInfo(swapTransaction, transactionReceiptResponse, bnbUsdPrice);
 
         double amountIn = swapCoreInfo.getFromValue();
