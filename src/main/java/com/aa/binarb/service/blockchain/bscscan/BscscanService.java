@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class BscscanService {
 
+    private static final int CALL_DELAY_MILLIS = 300; // rate limit is 5 per second. let's use 300 millis
+
     private final RestCallerService restCallerService;
 
     @Value("${bscscan.api.url}")
@@ -60,8 +62,8 @@ public class BscscanService {
     private synchronized void ensureRateLimit(){
         try {
             long lastCallDiff = System.currentTimeMillis() - lastCall;
-            if (lastCallDiff < 500) {
-                Thread.sleep(500 - lastCallDiff); // rate limit is 5 per second. let's use 500
+            if (lastCallDiff < CALL_DELAY_MILLIS) {
+                Thread.sleep(CALL_DELAY_MILLIS - lastCallDiff);
             }
             lastCall = System.currentTimeMillis();
         } catch (InterruptedException e) {
