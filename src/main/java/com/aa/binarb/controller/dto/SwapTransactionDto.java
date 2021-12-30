@@ -2,12 +2,9 @@ package com.aa.binarb.controller.dto;
 
 import java.util.Date;
 
-import com.aa.binarb.domain.transaction.TransactionDetailsApiResponse;
-import com.aa.binarb.domain.transaction.TransactionReceiptApiResponse;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
-import com.aa.binarb.service.dex.dto.SwapResponse;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -38,11 +35,13 @@ public class SwapTransactionDto {
     private Date submittedDate;
     private Date finishDate;
 
-    private TransactionDetailsApiResponse transactionDetailsApiResponse;
-    private TransactionReceiptApiResponse transactionReceiptApiResponse;
     private SwapCoreInfo swapCoreInfo;
 
-    private SwapResponse initiateSwapResponse;
+    // we specifically dont want api response objects in Dto (they are stored in db and it's enough)
+    // private TransactionDetailsApiResponse transactionDetailsApiResponse;
+    // private TransactionReceiptApiResponse transactionReceiptApiResponse;
+    // private SwapResponse initiateSwapResponse;
+
     private String errorReason;
     private TransactionStatus status;
 }

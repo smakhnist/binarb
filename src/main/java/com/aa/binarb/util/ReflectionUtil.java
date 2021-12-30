@@ -16,10 +16,8 @@ public class ReflectionUtil {
                 Optional<Method> setterMethodOptional = Arrays.stream(dtoMethods).filter(m -> m.getName().equals("set" + propertyName)
                         && m.getParameterCount() == 1 && m.getParameterTypes()[0].equals(returnType)).findFirst();
                 if (setterMethodOptional.isPresent()) {
-                    {
-                        Object propertyValue = method.invoke(source);
-                        setterMethodOptional.get().invoke(destination, propertyValue);
-                    }
+                    Object propertyValue = method.invoke(source);
+                    setterMethodOptional.get().invoke(destination, propertyValue);
                 }
             }
         }
