@@ -13,9 +13,17 @@ import org.springframework.stereotype.Component;
 @Getter
 public class HealthMonitor {
 
+    // engine iterations
+    private final AtomicLong maxBinanceProcessingTime = new AtomicLong();
+    private final AtomicLong currentBinanceProcessingTime = new AtomicLong();
+    private final AtomicAverage avgBinanceProcessingTime = new AtomicAverage();
+
     // current diffPercent
     private final Map<String, Double> currentDiffPercent = new HashMap<>();
 
     public void resetTimingStatistics(){
+        maxBinanceProcessingTime.set(0);
+        currentBinanceProcessingTime.set(0);
+        avgBinanceProcessingTime.reset();
     }
 }
