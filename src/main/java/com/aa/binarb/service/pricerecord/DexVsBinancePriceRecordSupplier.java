@@ -185,6 +185,11 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                     StopWatch2 stopWatch = new StopWatch2();
                     try {
                         Map<String, DatabankQuote> allQuotes = databankService.lastQuotes();
+                        long callTime = stopWatch.time();
+                        healthMonitor.getCurrentBinanceQuotesCallTime().set(callTime);
+                        healthMonitor.getMaxBinanceQuotesCallTime().accumulateAndGet(callTime, Math::max);
+                        healthMonitor.getAvgBinanceQuotesCallTime().addAngGet(callTime);
+
                         for (Map.Entry<String, DatabankQuote> entry : allQuotes.entrySet()) {
                             String pair = entry.getKey();
                             DatabankQuote quote = entry.getValue();

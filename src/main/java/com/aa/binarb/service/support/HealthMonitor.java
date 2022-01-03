@@ -12,6 +12,9 @@ import org.springframework.stereotype.Component;
 @Component
 @Getter
 public class HealthMonitor {
+    private final AtomicLong maxBinanceQuotesCallTime = new AtomicLong();
+    private final AtomicLong currentBinanceQuotesCallTime = new AtomicLong();
+    private final AtomicAverage avgBinanceQuotesCallTime = new AtomicAverage();
 
     // engine iterations
     private final AtomicLong maxBinanceProcessingTime = new AtomicLong();
