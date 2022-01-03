@@ -25,7 +25,6 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
-import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -86,21 +85,12 @@ public class BinarbEngine {
         } else {
             isRunning.set(true);
         }
+        priceRecordSupplier.addFeedListener(this::processInstrument);
         priceRecordSupplier.start(instruments);
-        new Thread(() -> {
-            while (isRunning.get()) {
-                iterate();
-            }
-
-            if (!isRunning.get()) { // always true actually
-                priceRecordSupplier.stop();
-                healthMonitor.resetTimingStatistics();
-            }
-        }).start();
     }
 
     public void stop() {
-        isRunning.set(false);
+        priceRecordSupplier.stop();
     }
 
     public EngineStatus getStatus() {
@@ -111,30 +101,7 @@ public class BinarbEngine {
         }
     }
 
-    private void iterate() {
-        StopWatch2 stopWatch = new StopWatch2();
-
-        for (Instrument instrument : instruments) {
-            try {
-                if (isRunning.get()) {
-                    processInstrument(instrument);
-                }
-            } catch (Exception e) {
-                log.error("Exception during iterate binarb engine for Pair '{}'", instrument.getPair(), e);
-            }
-        }
-        long iterationMillis = stopWatch.stop();
-        healthMonitor.getCurrentEngineIterationTime().set(iterationMillis);
-        healthMonitor.getMaxEngineIterationTime().getAndAccumulate(iterationMillis, Math::max);
-        healthMonitor.getAvgEngineIterationTime().addAngGet(iterationMillis);
-    }
-
-    private void processInstrument(Instrument instrument) {
-        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
-        if (priceRecord == null) { // awaiting dexrt respond at least a single quote record
-            return;
-        }
-
+    private void processInstrument(Instrument instrument, PriceRecord priceRecord) {
         SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
 
         if (activeSwapPosition != null) {

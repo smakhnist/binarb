@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
@@ -55,6 +57,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final Map<String, DexOfferRT> dexOfferRTMap = new HashMap<>();
     private WebSocketSession session;
+    private Map<String, Instrument> instruments;
+    private IFeedListener feedListener;
 
     public PriceRecord buildPriceRecord(Instrument instrument) {
         String pairName = instrument.getPair();
@@ -63,11 +67,15 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         if (dexOfferRT == null) {
             return null;
         }
+        return buildPriceRecord(dexOfferRT);
+    }
 
-        DatabankQuote databankQuote = databankService.lastQuote(pairName);
+    private PriceRecord buildPriceRecord(DexOfferRT dexOfferRT) {
+
+        DatabankQuote databankQuote = databankService.lastQuote(dexOfferRT.getPair());
 
         return PriceRecord.builder()
-                .instrument(pairName)
+                .instrument(dexOfferRT.getPair())
                 .primaryDexTime(new Date(dexOfferRT.getTime()))
                 .primaryDexBid(dexOfferRT.getBid())
                 .primaryDexAsk(dexOfferRT.getAsk())
@@ -84,7 +92,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     @Override
-    public void start(List<Instrument> instruments) {
+    public void start(List<Instrument> instrumentsList) {
+        instruments = instrumentsList.stream().collect(Collectors.toMap(Instrument::getPair, Function.identity()));
         try {
             session = wsClient.doHandshake(new TextWebSocketHandler() {
                 @Override
@@ -100,6 +109,11 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         if (rtMessage instanceof DexOfferRT) {
                             DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
                             dexOfferRTMap.put(dexOfferRT.getPair(), dexOfferRT);
+                            if (feedListener != null) {
+                                PriceRecord priceRecord = buildPriceRecord(dexOfferRT);
+                                Instrument instrument = instruments.get(dexOfferRT.getPair());
+                                feedListener.onPriceRecord(instrument, priceRecord);
+                            }
                         } else if (rtMessage instanceof RTErrorMessage) {
                             RTErrorMessage rtErrorMessage = (RTErrorMessage) rtMessage;
                             log.error("Dexrt error: {}", rtErrorMessage.getErrorMessage());
@@ -116,7 +130,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             }, dexrtEndpoint).get();
 
             List<InstrumentRequest> allRequests = new ArrayList<>();
-            for (Instrument instrument : instruments){
+            for (Instrument instrument : instrumentsList){
                 String quoteCurrency = instrument.getQuoteCurrency();
                 String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
                 InstrumentRequest instrumentRequest = InstrumentRequest.builder()
@@ -156,6 +170,14 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         } catch (IOException e) {
             log.error("Error on closing session", e);
         }
+    }
+
+    @Override
+    public void addFeedListener(IFeedListener feedListener) {
+        if (this.feedListener != null){
+            throw new IllegalStateException("Supplier designed to support a single feedListener object");
+        }
+        this.feedListener = feedListener;
     }
 
     @Override

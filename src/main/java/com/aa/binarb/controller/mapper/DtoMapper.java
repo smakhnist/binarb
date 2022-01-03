@@ -65,11 +65,6 @@ public class DtoMapper {
     public HealthMonitorDto toDto(HealthMonitor healthMonitor){
         HealthMonitorDto healthMonitorDto = new HealthMonitorDto();
 
-        // Engine performance statistics
-        healthMonitorDto.setCurrentEngineIterationTime(healthMonitor.getCurrentEngineIterationTime().get());
-        healthMonitorDto.setMaxEngineIterationTime(healthMonitor.getMaxEngineIterationTime().get());
-        healthMonitorDto.setAvgEngineIterationTime(healthMonitor.getAvgEngineIterationTime().get());
-
         // instruments statistics
         healthMonitorDto.setCurrentDiffPercent(healthMonitor.getCurrentDiffPercent());
 
