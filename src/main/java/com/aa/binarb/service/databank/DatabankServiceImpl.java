@@ -8,6 +8,10 @@ import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -29,6 +33,8 @@ public class DatabankServiceImpl implements DatabankService {
 
     private final RestCallerService restCallerService;
 
+    private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     private HttpHeaders headers;
 
     @PostConstruct
@@ -36,6 +42,8 @@ public class DatabankServiceImpl implements DatabankService {
         String encodedAuthorization = Base64.getEncoder().encodeToString((DATABANK_AUTHORIZATION).getBytes());
         headers = new HttpHeaders();
         headers.setBasicAuth(encodedAuthorization);
+
+        OBJECT_MAPPER.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
 
@@ -45,7 +53,8 @@ public class DatabankServiceImpl implements DatabankService {
 
     @Override
     public Map<String, DatabankQuote> lastQuotes() {
-        //noinspection unchecked
-        return (Map<String, DatabankQuote>) restCallerService.callForObject(DATABANK_GET_ALL_ENDPOINT, HttpMethod.GET, headers, Map.of(), Map.class);
+        Map<String, Object> quotes = restCallerService.callForObject(DATABANK_GET_ALL_ENDPOINT, HttpMethod.GET, headers, Map.of(), Map.class);
+        return OBJECT_MAPPER.convertValue(quotes, new TypeReference<>() {
+        });
     }
 }
