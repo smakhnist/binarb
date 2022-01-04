@@ -12,5 +12,8 @@ public interface PriceRecordSupplier {
 
     void stop();
 
+    void addFeedListener(IFeedListener feedListener);
+
+    @Deprecated
     void onEntrySignal(PriceRecord priceRecord, Instrument instrument);
 }

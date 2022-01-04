@@ -7,6 +7,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
@@ -14,6 +17,9 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
+import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.util.StopWatch2;
+import com.aa.binarb.util.ThreadUtil;
 import com.aa.dexrt.api.DexOfferRT;
 import com.aa.dexrt.api.RTErrorMessage;
 import com.aa.dexrt.api.RTMessage;
@@ -41,33 +47,45 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     @Value("${dexrt.endpoint}")
-    private String dexrtEndpoint;
+    private String DEXRT_ENDPOINT;
 
     @Value("${dexrt.exchange}")
-    private String dexrtExchange;
+    private String DEXRT_EXCHANGE;
+
+    @Value("${binance.databank.delay.millis}")
+    private Integer DATABANK_DELAY;
 
     @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
     private Map<String, Number> AMOUNTS;
 
     private final DatabankService databankService;
+    private final HealthMonitor healthMonitor;
 
     private final WebSocketClient wsClient = new StandardWebSocketClient();
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final Map<String, DexOfferRT> dexOfferRTMap = new HashMap<>();
+    private final Map<String, DatabankQuote> databankQuoteMap = new HashMap<>();
     private WebSocketSession session;
+    private Map<String, Instrument> instruments;
+    private IFeedListener feedListener;
+    private final AtomicBoolean isRunning = new AtomicBoolean();
 
     public PriceRecord buildPriceRecord(Instrument instrument) {
         String pairName = instrument.getPair();
 
         DexOfferRT dexOfferRT = dexOfferRTMap.get(pairName);
-        if (dexOfferRT == null) {
+        DatabankQuote databankQuote = databankQuoteMap.get(pairName);
+
+        return buildPriceRecord(dexOfferRT, databankQuote);
+    }
+
+    private PriceRecord buildPriceRecord(DexOfferRT dexOfferRT, DatabankQuote databankQuote) {
+        if (databankQuote == null || dexOfferRT == null) {
             return null;
         }
 
-        DatabankQuote databankQuote = databankService.lastQuote(pairName);
-
         return PriceRecord.builder()
-                .instrument(pairName)
+                .instrument(dexOfferRT.getPair())
                 .primaryDexTime(new Date(dexOfferRT.getTime()))
                 .primaryDexBid(dexOfferRT.getBid())
                 .primaryDexAsk(dexOfferRT.getAsk())
@@ -84,7 +102,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     @Override
-    public void start(List<Instrument> instruments) {
+    public void start(List<Instrument> instrumentsList) {
+        instruments = instrumentsList.stream().collect(Collectors.toMap(Instrument::getPair, Function.identity()));
         try {
             session = wsClient.doHandshake(new TextWebSocketHandler() {
                 @Override
@@ -99,7 +118,17 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         RTMessage rtMessage = OBJECT_MAPPER.readValue(payload, RTMessage.class);
                         if (rtMessage instanceof DexOfferRT) {
                             DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
-                            dexOfferRTMap.put(dexOfferRT.getPair(), dexOfferRT);
+                            String pair = dexOfferRT.getPair();
+                            dexOfferRTMap.put(pair, dexOfferRT);
+                            if (feedListener != null) {
+                                PriceRecord priceRecord = buildPriceRecord(dexOfferRT, databankQuoteMap.get(pair));
+                                if (priceRecord != null) {
+                                    Instrument instrument = instruments.get(pair);
+                                    synchronized (feedListener) {
+                                        feedListener.onPriceRecord(instrument, priceRecord);
+                                    }
+                                }
+                            }
                         } else if (rtMessage instanceof RTErrorMessage) {
                             RTErrorMessage rtErrorMessage = (RTErrorMessage) rtMessage;
                             log.error("Dexrt error: {}", rtErrorMessage.getErrorMessage());
@@ -113,10 +142,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         log.error("handleTextMessage error. Payload: '{}':", payload, e);
                     }
                 }
-            }, dexrtEndpoint).get();
+            }, DEXRT_ENDPOINT).get();
 
             List<InstrumentRequest> allRequests = new ArrayList<>();
-            for (Instrument instrument : instruments){
+            for (Instrument instrument : instrumentsList){
                 String quoteCurrency = instrument.getQuoteCurrency();
                 String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
                 InstrumentRequest instrumentRequest = InstrumentRequest.builder()
@@ -147,15 +176,66 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         } catch (Exception e) {
             log.error("DexRT connection error:", e);
         }
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                isRunning.set(true);
+                while (isRunning.get()) {
+                    StopWatch2 stopWatch = new StopWatch2();
+                    try {
+                        Map<String, DatabankQuote> allQuotes = databankService.lastQuotes();
+                        long callTime = stopWatch.time();
+                        healthMonitor.getCurrentBinanceQuotesCallTime().set(callTime);
+                        healthMonitor.getMaxBinanceQuotesCallTime().accumulateAndGet(callTime, Math::max);
+                        healthMonitor.getAvgBinanceQuotesCallTime().addAngGet(callTime);
+
+                        for (Map.Entry<String, DatabankQuote> entry : allQuotes.entrySet()) {
+                            String pair = entry.getKey();
+                            DatabankQuote quote = entry.getValue();
+                            DatabankQuote prevQuote = databankQuoteMap.put(pair, quote);
+                            if (Objects.equals(quote, prevQuote)) {
+                                PriceRecord priceRecord = buildPriceRecord(dexOfferRTMap.get(pair), quote);
+                                if (priceRecord != null) {
+                                    Instrument instrument = instruments.get(pair);
+                                    synchronized (feedListener) {
+                                        feedListener.onPriceRecord(instrument, priceRecord);
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.error("Error in binance feed thread", e);
+                    } finally {
+                        long iterationTime = stopWatch.stop();
+                        healthMonitor.getCurrentBinanceProcessingTime().set(iterationTime);
+                        healthMonitor.getMaxBinanceProcessingTime().accumulateAndGet(iterationTime, Math::max);
+                        healthMonitor.getAvgBinanceProcessingTime().addAngGet(iterationTime);
+                        ThreadUtil.safeSleep(DATABANK_DELAY);
+                    }
+                }
+            }
+        }).start();
     }
 
     @Override
     public void stop() {
+        isRunning.set(false);
         try {
             session.close(CloseStatus.NORMAL);
         } catch (IOException e) {
             log.error("Error on closing session", e);
         }
+        dexOfferRTMap.clear();
+        databankQuoteMap.clear();
+    }
+
+    @Override
+    public void addFeedListener(IFeedListener feedListener) {
+        if (this.feedListener != null){
+            throw new IllegalStateException("Supplier designed to support a single feedListener object");
+        }
+        this.feedListener = feedListener;
     }
 
     @Override

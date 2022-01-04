@@ -31,6 +31,11 @@ public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     @Override
+    public void addFeedListener(IFeedListener feedListener) {
+        throw new NotImplementedException("todo");
+    }
+
+    @Override
     public void onEntrySignal(PriceRecord priceRecord, Instrument instrument) {
         throw new NotImplementedException("todo");
     }

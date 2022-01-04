@@ -41,9 +41,6 @@ public class BlockchainTransferService {
     private final DEXService dexService;
     private final TelegramSender telegramSender;
 
-    @Value("${transfer.service.endpoint}")
-    private String SERVICE_ENDPOINT;
-
     @ReloadableValue("${binarb.transactions.gas.limit}")
     private Integer GAS_LIMIT;
 
