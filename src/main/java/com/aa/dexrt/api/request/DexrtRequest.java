@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class DexrtRequest {
     @JsonProperty(value = "operation", required = true)
-    private String operation; // "subscribe_ask" / "subscribe_bid" / "subscribe_bid_ask" / "ping"
+    private String operation; // "subscribe" / "ping"
 
     @JsonProperty(value = "instruments", required = true)
     private List<InstrumentRequest> instruments;
