@@ -65,6 +65,14 @@ public class DtoMapper {
     public HealthMonitorDto toDto(HealthMonitor healthMonitor){
         HealthMonitorDto healthMonitorDto = new HealthMonitorDto();
 
+        healthMonitorDto.setCurrentBinanceQuotesCallTime(healthMonitor.getCurrentBinanceQuotesCallTime().get());
+        healthMonitorDto.setMaxBinanceQuotesCallTime(healthMonitor.getMaxBinanceQuotesCallTime().get());
+        healthMonitorDto.setAvgBinanceQuotesCallTime((int) healthMonitor.getAvgBinanceQuotesCallTime().get());
+
+        healthMonitorDto.setCurrentBinanceProcessingTime(healthMonitor.getCurrentBinanceProcessingTime().get());
+        healthMonitorDto.setMaxBinanceProcessingTime(healthMonitor.getMaxBinanceProcessingTime().get());
+        healthMonitorDto.setAvgBinanceProcessingTime((int) healthMonitor.getAvgBinanceProcessingTime().get());
+
         // instruments statistics
         healthMonitorDto.setCurrentDiffPercent(healthMonitor.getCurrentDiffPercent());
 
