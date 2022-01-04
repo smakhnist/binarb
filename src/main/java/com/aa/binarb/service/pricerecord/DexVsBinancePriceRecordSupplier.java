@@ -18,6 +18,7 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.binarb.util.ThreadUtil;
 import com.aa.dexrt.api.DexOfferRT;
@@ -52,10 +53,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     @Value("${dexrt.exchange}")
     private String DEXRT_EXCHANGE;
 
-    @Value("${binance.databank.delay.millis}")
+    @ReloadableValue("${binance.databank.delay.millis}")
     private Integer DATABANK_DELAY;
 
-    @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
+    @ReloadableValue("#{${binarb.price.amounts}}")
     private Map<String, Number> AMOUNTS;
 
     private final DatabankService databankService;
