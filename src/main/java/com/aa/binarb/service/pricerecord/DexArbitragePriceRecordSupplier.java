@@ -31,6 +31,11 @@ public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
     }
 
     @Override
+    public boolean isRunning() {
+        return false;
+    }
+
+    @Override
     public void addFeedListener(IFeedListener feedListener) {
         throw new NotImplementedException("todo");
     }

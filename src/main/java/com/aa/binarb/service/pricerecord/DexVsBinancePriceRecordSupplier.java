@@ -226,8 +226,15 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         } catch (IOException e) {
             log.error("Error on closing session", e);
         }
+        feedListener = null;
         dexOfferRTMap.clear();
         databankQuoteMap.clear();
+        instruments.clear();
+        healthMonitor.resetTimingStatistics();
+    }
+
+    public boolean isRunning() {
+        return isRunning.get();
     }
 
     @Override

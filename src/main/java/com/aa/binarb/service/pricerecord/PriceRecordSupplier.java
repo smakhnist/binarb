@@ -12,6 +12,8 @@ public interface PriceRecordSupplier {
 
     void stop();
 
+    boolean isRunning();
+
     void addFeedListener(IFeedListener feedListener);
 
     @Deprecated

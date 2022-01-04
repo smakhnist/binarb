@@ -10,6 +10,7 @@ import com.aa.binarb.service.BinarbEngine;
 import com.aa.binarb.service.EngineStatus;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.BuildPropertiesUtil;
+import com.aa.binarb.util.ThreadUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.info.BuildProperties;

@@ -47,8 +47,6 @@ public class BinarbEngine {
     private final Map<String, String> activePositions = new HashMap<>(); // instrument.pair -> positionId
     private List<Instrument> instruments;
 
-    private final AtomicBoolean isRunning = new AtomicBoolean();
-
     @PostConstruct
     private void init() {
         List<Instrument> instruments = instrumentRepository.findAll();
@@ -82,8 +80,6 @@ public class BinarbEngine {
         EngineStatus status = getStatus();
         if (status != EngineStatus.STOPPED) {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
-        } else {
-            isRunning.set(true);
         }
         priceRecordSupplier.addFeedListener(this::processInstrument);
         priceRecordSupplier.start(instruments);
@@ -94,7 +90,7 @@ public class BinarbEngine {
     }
 
     public EngineStatus getStatus() {
-        if (isRunning.get()){
+        if (priceRecordSupplier.isRunning()){
             return EngineStatus.RUNNING;
         } else {
             return EngineStatus.STOPPED;
