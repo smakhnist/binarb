@@ -25,6 +25,10 @@ public class HealthMonitor {
     private final Map<String, Double> currentDiffPercent = new HashMap<>();
 
     public void resetTimingStatistics(){
+        maxBinanceQuotesCallTime.set(0);
+        currentBinanceQuotesCallTime.set(0);
+        avgBinanceQuotesCallTime.reset();
+
         maxBinanceProcessingTime.set(0);
         currentBinanceProcessingTime.set(0);
         avgBinanceProcessingTime.reset();
