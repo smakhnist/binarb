@@ -14,10 +14,6 @@ import java.util.Map;
 @Getter
 @Setter
 public class HealthMonitorDto {
-    private Long maxEngineIterationTime;
-    private Long currentEngineIterationTime;
-    private Double avgEngineIterationTime;
-
     private Map<String, Double> currentDiffPercent;
     private Map<String, Double> currentPositiveDiffPercent;
 
