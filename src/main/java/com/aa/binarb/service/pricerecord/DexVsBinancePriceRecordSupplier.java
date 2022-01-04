@@ -162,7 +162,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             List<List<InstrumentRequest>> chunks = Lists.partition(allRequests, 20); // 20 is pretty good value (payload length of chunk is about 4500 bytes)
             for (List<InstrumentRequest> chunk : chunks) {
                 DexrtRequest subscribeBidAsk = DexrtRequest.builder()
-                        .operation("subscribeBidAsk")
+                        .operation("subscribe")
                         .instruments(chunk)
                         .clientTokenId("binarbTokenId")
                         .build();
