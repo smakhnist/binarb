@@ -24,6 +24,8 @@ public class HealthMonitor {
     // current diffPercent
     private final Map<String, Double> currentDiffPercent = new HashMap<>();
 
+    private final Map<String, Double> currentInOutSpreadPercent = new HashMap<>();
+
     public void resetTimingStatistics(){
         maxBinanceQuotesCallTime.set(0);
         currentBinanceQuotesCallTime.set(0);
