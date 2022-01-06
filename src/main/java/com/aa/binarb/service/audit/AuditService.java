@@ -13,6 +13,10 @@ public interface AuditService {
         audit(auditType, message, null, object, null);
     }
 
+    default void audit(AuditType auditType, String message, String pair, Object object){
+        audit(auditType, message, pair, object, null);
+    }
+
     default void audit(AuditType auditType, String message, String pair) {audit(auditType, message, pair, null, null);}
 
     default void audit(AuditType auditType, String message, String pair, Object object, Exception exception) {

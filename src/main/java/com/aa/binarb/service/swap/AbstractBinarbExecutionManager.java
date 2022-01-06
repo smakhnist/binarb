@@ -85,7 +85,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                     .inOutSpreadPercent(pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord))
                     .benchmarkSpreadPercent(benchmarkSpreadPercent)
                     .build();
-            auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, diffAuditObj);
+            auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, priceRecord.getInstrument(), diffAuditObj);
         }
     }
 
