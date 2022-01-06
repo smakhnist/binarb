@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
@@ -25,7 +24,6 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
-import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -44,7 +42,6 @@ public class BinarbEngine {
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
     private final AuditService auditService;
-    private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
 
     private final Map<String, String> activePositions = new HashMap<>(); // instrument.pair -> positionId
     private List<Instrument> instruments;
@@ -117,7 +114,6 @@ public class BinarbEngine {
         }
         priceRecorder.save(instrument.getPair(), priceRecord);
         healthMonitor.getCurrentDiffPercent().put(priceRecord.getInstrument(), priceRecord.calculateAndGetDiffPercent());
-        healthMonitor.getCurrentInOutSpreadPercent().put(priceRecord.getInstrument(), pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord));
     }
 
     private SwapPosition getActivePosition(String pair) {

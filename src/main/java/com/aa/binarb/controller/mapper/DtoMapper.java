@@ -76,19 +76,8 @@ public class DtoMapper {
         // instruments statistics
         healthMonitorDto.setCurrentDiffPercent(healthMonitor.getCurrentDiffPercent());
 
-        Map<String, Double> positiveDiffPercent = new HashMap<>();
-        Map<String, Double> positiveDiffSpreadPercent = new HashMap<>();
-        for (Map.Entry<String, Double> e : healthMonitor.getCurrentDiffPercent().entrySet()) {
-            if (e.getValue() > 0.0) {
-                String instrument = e.getKey();
-                positiveDiffPercent.put(instrument, e.getValue());
-
-                double spread = healthMonitor.getCurrentInOutSpreadPercent().getOrDefault(instrument, 100.0);
-                positiveDiffSpreadPercent.put(instrument, spread);
-            }
-        }
+        Map<String, Double> positiveDiffPercent = healthMonitor.getCurrentDiffPercent().entrySet().stream().filter(e -> e.getValue() > 0.0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);
-        healthMonitorDto.setCurrentPositiveDiffSpreadPercent(positiveDiffSpreadPercent);
 
         Map<String, Long> currentTimeLagSeconds = new HashMap<>();
         Map<String, PriceRecord> lastPrices = priceRecorder.getLastPrices();
