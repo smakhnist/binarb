@@ -46,7 +46,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
 
     @ReloadableValue("${binarb.audit.diffPercent.value}")
-    private Integer AUDIT_DIFF_PERCENT_VALUE;
+    private Double AUDIT_DIFF_PERCENT_VALUE;
 
     protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
