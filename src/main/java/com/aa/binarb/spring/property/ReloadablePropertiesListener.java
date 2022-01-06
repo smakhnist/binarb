@@ -2,15 +2,11 @@ package com.aa.binarb.spring.property;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeansException;
@@ -128,6 +124,12 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
                 } else {
                     log.info("Property '{}' has been initialized with '{}' {} value", reloadablePropertyKey, value, isMongoValue ? "mongo" : "spring");
                 }
+
+                // here is a fix for Double reloadable properties (raises exception in attempt to set int value from mongo or spring property)
+                if (field.getType().isAssignableFrom(Double.class)) {
+                    value = ((Number) value).doubleValue();
+                }
+
                 field.set(bean, value);
             }
         } catch (Exception e) {
