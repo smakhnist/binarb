@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class DiffAuditObj {
     private PriceRecord priceRecord;
-    private double diffPercent;
     private double inOutSpreadPercent;
     private double benchmarkSpreadPercent;
 }
