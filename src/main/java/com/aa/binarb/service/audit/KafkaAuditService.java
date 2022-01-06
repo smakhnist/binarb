@@ -25,7 +25,7 @@ public class KafkaAuditService implements AuditService {
         healthCheckTemplate.send(topicName, HEALTH_CHECK_MESSAGE_KEY, "health-check");
     }
 
-    public void audit(Audit audit){
+    public void audit(Audit audit) {
         kafkaTemplate.send(topicName, AUDIT_MESSAGE_KEY, audit);
     }
 }

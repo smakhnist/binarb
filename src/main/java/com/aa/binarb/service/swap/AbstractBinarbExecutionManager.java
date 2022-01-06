@@ -15,6 +15,7 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
+import com.aa.binarb.service.audit.domain.DiffAuditObj;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -44,6 +45,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.max.quote.time.diff.seconds}")
     protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
 
+    @ReloadableValue("${binarb.audit.diffPercent.value}")
+    private Integer AUDIT_DIFF_PERCENT_VALUE;
+
     protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
@@ -64,7 +68,25 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         }
 
         double diffPercent = priceRecord.calculateAndGetDiffPercent();
+        if (AUDIT_DIFF_PERCENT_VALUE != null) {
+            auditDiffPercent(priceRecord, diffPercent);
+        }
         return diffPercent >= ENTRY_DIFF_PERCENT;
+    }
+
+    private void auditDiffPercent(PriceRecord priceRecord, double diffPercent) {
+         if (AUDIT_DIFF_PERCENT_VALUE >= diffPercent &&
+             AUDIT_DIFF_PERCENT_VALUE > healthMonitor.getCurrentDiffPercent().getOrDefault(priceRecord.getInstrument(), -100.0) // prev value
+             ) {
+
+            double benchmarkSpreadPercent = 100.0 * (priceRecord.getBenchmarkAsk() - priceRecord.getBenchmarkBid()) / priceRecord.getPrimaryDexAsk();
+            DiffAuditObj diffAuditObj = DiffAuditObj.builder()
+                    .priceRecord(priceRecord)
+                    .inOutSpreadPercent(pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord))
+                    .benchmarkSpreadPercent(benchmarkSpreadPercent)
+                    .build();
+            auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, diffAuditObj);
+        }
     }
 
     @Override
