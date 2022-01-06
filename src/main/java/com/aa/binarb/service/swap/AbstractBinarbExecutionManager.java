@@ -76,7 +76,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     private void auditDiffPercent(PriceRecord priceRecord, double diffPercent) {
          if (AUDIT_DIFF_PERCENT_VALUE >= diffPercent &&
-             AUDIT_DIFF_PERCENT_VALUE > healthMonitor.getCurrentDiffPercent().getOrDefault(priceRecord.getInstrument(), -100.0) // prev value
+             AUDIT_DIFF_PERCENT_VALUE > healthMonitor.getCurrentDiffPercent().getOrDefault(priceRecord.getInstrument(), 100.0) // prev value
              ) {
 
             double benchmarkSpreadPercent = 100.0 * (priceRecord.getBenchmarkAsk() - priceRecord.getBenchmarkBid()) / priceRecord.getPrimaryDexAsk();
