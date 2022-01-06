@@ -27,7 +27,7 @@ public class ReloadablePropertiesService {
                 Object value = field.get(bean);
                 String propertyKeyName = reloadableValueInfo.getPropertyKeyName();
                 boolean isMongo = propertyRepository.findOneByKey(propertyKeyName).isPresent();
-                result.add(new ReloadableValueDto(propertyKeyName, field.getDeclaringClass(), value, isMongo, bean.getClass().getName()));
+                result.add(new ReloadableValueDto(propertyKeyName, field.getType(), value, isMongo, bean.getClass().getName()));
             }
         }
         return result;
