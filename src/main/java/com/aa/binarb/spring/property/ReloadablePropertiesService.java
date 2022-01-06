@@ -27,7 +27,7 @@ public class ReloadablePropertiesService {
                 Object value = field.get(bean);
                 String propertyKeyName = reloadableValueInfo.getPropertyKeyName();
                 boolean isMongo = propertyRepository.findOneByKey(propertyKeyName).isPresent();
-                result.add(new ReloadableValueDto(propertyKeyName, value, isMongo, bean.getClass().getName()));
+                result.add(new ReloadableValueDto(propertyKeyName, field.getDeclaringClass(), value, isMongo, bean.getClass().getName()));
             }
         }
         return result;
@@ -49,7 +49,7 @@ public class ReloadablePropertiesService {
             property.setKey(key);
         }
         ReloadableValueDto reloadableValueDto = reloadableValueDtoOptional.get();
-        property.setValue(castToDesiredClass(value, reloadableValueDto.getValue().getClass()));
+        property.setValue(castToDesiredClass(value, reloadableValueDto.getPropertyClass()));
         propertyRepository.save(property);
     }
 

@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 @Getter
 public class ReloadableValueDto {
     private String key;
+    private Class<?> propertyClass;
     private Object value;
     private boolean isMongo;
     private String beanClass;
