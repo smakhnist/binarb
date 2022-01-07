@@ -2,6 +2,7 @@ package com.aa.binarb.service.swap;
 
 import java.util.Objects;
 
+import com.aa.binarb.service.dex.DEXService;
 import com.aa.ira.pure.execution.api.ExchangeRequest;
 import com.aa.ira.pure.execution.api.ExchangeResponse;
 import com.aa.ira.pure.execution.api.OrderSide;
@@ -36,8 +37,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                        BlockchainTransferService blockchainTransferService, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
-                                       AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, databankService);
+                                       AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator, DEXService dexService) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, dexService);
         this.blockchainTransferService = blockchainTransferService;
     }
 

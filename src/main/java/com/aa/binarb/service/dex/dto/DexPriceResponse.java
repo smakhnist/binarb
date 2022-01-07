@@ -1,7 +1,5 @@
 package com.aa.binarb.service.dex.dto;
 
-import java.util.Date;
-
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
@@ -10,11 +8,12 @@ import lombok.ToString;
 @NoArgsConstructor
 @ToString
 public class DexPriceResponse {
-    Double price;
-    Date apiResponseTime;
-    Date requestTime;
-    boolean isCache;
-    String error;
-    String reason;
-    String version;
+    private Double bidPrice;
+    private Double askPrice;
+    private double amount;
+    private long requestTime;
+    private long apiResponseTime;
+    private String error;
+    private String reason;
+    private String version;
 }
