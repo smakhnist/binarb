@@ -158,7 +158,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
-                instrument.getPair(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
+                instrument.getPair(), instrument.getDexTokenId(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());

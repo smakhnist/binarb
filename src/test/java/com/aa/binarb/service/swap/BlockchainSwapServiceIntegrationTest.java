@@ -36,7 +36,7 @@ public class BlockchainSwapServiceIntegrationTest extends OffSpringBootTest {
     @Disabled
     public void testSwap() throws Exception{
         blockchainSwapService.swap("11", "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
-                "0xe9e7cea3dedca5984780bafc599bd69add087d56", "BNBBUSD", 0.01, 3.1, null, TransactionType.ENTRY, TransactionFinishedHandler.VOID_HANDLER);
+                "0xe9e7cea3dedca5984780bafc599bd69add087d56", "BNBBUSD", "0x10ED43C718714eb63d5aA57B78B54704E256024E", 0.01, 3.1, null, TransactionType.ENTRY, TransactionFinishedHandler.VOID_HANDLER);
         Thread.sleep(10000);
     }
 
