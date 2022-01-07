@@ -17,6 +17,7 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
+import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -33,15 +34,12 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
-    @Value("#{${binarb.price.amounts}}") // not @ReloadableValue. Restart of engine is mandatory!
-    protected Map<String, Number> AMOUNTS;
-
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,
                                       BlockchainSwapService blockchainSwapService,
                                       HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService,
-                                      PnlAndSpreadCalculator pnlAndSpreadCalculator) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, databankService);
+                                      PnlAndSpreadCalculator pnlAndSpreadCalculator, DEXService dexService) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, dexService);
     }
 
     @Override

@@ -1,7 +1,10 @@
 package com.aa.binarb.service.swap;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
@@ -16,13 +19,17 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.audit.domain.DiffAuditObj;
+import com.aa.binarb.service.audit.domain.ScaleProjectionObj;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
+import com.aa.binarb.service.dex.DEXService;
+import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.CollectionUtils;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -45,16 +52,22 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.max.quote.time.diff.seconds}")
     protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
 
-    @ReloadableValue("${binarb.audit.diffPercent.value}")
-    private Double AUDIT_DIFF_PERCENT_VALUE;
-
     protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final BlockchainSwapService blockchainSwapService;
     protected final HealthMonitor healthMonitor;
-    protected final AuditService auditService;
     protected final DatabankService databankService;
+
+    // just for auditing alpha background
+    @ReloadableValue("${binarb.audit.diffPercent.value}")
+    private Double AUDIT_DIFF_PERCENT_VALUE;
+    @ReloadableValue("#{${binarb.audit.scaleAmountList}}")
+    private List<Number> AUDIT_SCALE_AMOUNT_LIST;
+
+    protected final AuditService auditService;
+    private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
+    private final DEXService dexService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
@@ -69,12 +82,12 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         double diffPercent = priceRecord.calculateAndGetDiffPercent();
         if (AUDIT_DIFF_PERCENT_VALUE != null) {
-            auditDiffPercent(priceRecord, diffPercent);
+            auditDiffPercent(priceRecord, diffPercent, instrument);
         }
         return diffPercent >= ENTRY_DIFF_PERCENT;
     }
 
-    private void auditDiffPercent(PriceRecord priceRecord, double diffPercent) {
+    private void auditDiffPercent(PriceRecord priceRecord, double diffPercent, Instrument instrument) {
          if (diffPercent >= AUDIT_DIFF_PERCENT_VALUE &&
              healthMonitor.getCurrentDiffPercent().getOrDefault(priceRecord.getInstrument(), -100.0) < AUDIT_DIFF_PERCENT_VALUE// prev value
              ) {
@@ -86,6 +99,20 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                     .benchmarkSpreadPercent(benchmarkSpreadPercent)
                     .build();
             auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, priceRecord.getInstrument(), diffAuditObj);
+
+            if (!CollectionUtils.isEmpty(AUDIT_SCALE_AMOUNT_LIST)){
+                auditHelperExecutor.execute(() -> {
+                    try {
+                        double[] amounts = AUDIT_SCALE_AMOUNT_LIST.stream().mapToDouble(x -> x.doubleValue()).toArray();
+                        String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
+                        List<DexPriceResponse> bidOfferList = dexService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amounts, "");
+                        ScaleProjectionObj build = ScaleProjectionObj.builder().diffPercent(diffPercent).offerList(bidOfferList).build();
+                        auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getPair(), build);
+                    } catch (Exception e) {
+                        log.error("Error on SCALE_PROJECTION audit:", e);
+                    }
+                });
+            }
         }
     }
 
