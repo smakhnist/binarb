@@ -1,6 +1,7 @@
 package com.aa.binarb.service.swap;
 
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -106,7 +107,17 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                         double[] amounts = AUDIT_SCALE_AMOUNT_LIST.stream().mapToDouble(x -> x.doubleValue()).toArray();
                         String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
                         List<DexPriceResponse> bidOfferList = dexService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amounts, "");
-                        ScaleProjectionObj build = ScaleProjectionObj.builder().diffPercent(diffPercent).offerList(bidOfferList).build();
+
+                        Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(AUDIT_SCALE_AMOUNT_LIST.size());
+                        for (DexPriceResponse dexBidOffer : bidOfferList) {
+                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
+                            amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
+                        }
+                        ScaleProjectionObj build = ScaleProjectionObj.builder()
+                                .diffPercent(diffPercent)
+                                .amountToDiffPercent(amountToDiffPercent)
+                                .offerList(bidOfferList)
+                                .build();
                         auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getPair(), build);
                     } catch (Exception e) {
                         log.error("Error on SCALE_PROJECTION audit:", e);
