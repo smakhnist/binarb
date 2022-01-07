@@ -109,10 +109,12 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                         List<DexPriceResponse> bidOfferList = dexService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amounts, "");
 
                         Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(AUDIT_SCALE_AMOUNT_LIST.size());
-                        for (DexPriceResponse dexBidOffer : bidOfferList) {
-                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
-                            amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
-                        }
+//                        for (DexPriceResponse dexBidOffer : bidOfferList) {
+//                            if ("0".equals(dexBidOffer.getError())) {
+//                                double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
+//                                amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
+//                            }
+//                        }
                         ScaleProjectionObj build = ScaleProjectionObj.builder()
                                 .diffPercent(diffPercent)
                                 .amountToDiffPercent(amountToDiffPercent)
