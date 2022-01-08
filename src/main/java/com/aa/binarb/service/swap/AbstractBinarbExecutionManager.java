@@ -28,6 +28,7 @@ import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.binarb.util.StopWatch2;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.CollectionUtils;
@@ -154,7 +155,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
         double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, acceptableSlippagePercent);
+        StopWatch2 stopWatch = new StopWatch2();
         swapPositionRepository.save(swapPosition);
+        log.info("save SwapPosition {} millis", stopWatch.stop());
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),

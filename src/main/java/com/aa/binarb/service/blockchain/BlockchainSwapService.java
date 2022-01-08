@@ -17,6 +17,7 @@ import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
+import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.aa.ira.common.template.TemplateUtils;
@@ -72,7 +73,9 @@ public class BlockchainSwapService {
         swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(requestedPrice);
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
+        StopWatch2 stopWatch = new StopWatch2();
         swapTransactionRepository.save(swapTransaction);
+        log.info("save created transaction {} millis", stopWatch.stop());
 
         perform(swapTransaction, entryTokenId, exitTokenId);
 
@@ -83,7 +86,9 @@ public class BlockchainSwapService {
         executorService.execute(() -> {
             try {
                 swapTransaction.setStatus(TransactionStatus.PENDING);
+                StopWatch2 stopWatch = new StopWatch2();
                 swapTransactionRepository.save(swapTransaction);
+                log.info("save pending transaction {} millis", stopWatch.stop());
 
                 SwapResponse swapResponse = dexService
                         .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
