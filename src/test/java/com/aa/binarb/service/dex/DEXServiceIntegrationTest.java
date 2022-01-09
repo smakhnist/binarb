@@ -33,7 +33,7 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
     @Disabled
     public void testSwap() {
         // bnb to busd
-        SwapResponse pancakeSwapResult = dexService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,30,
+        SwapResponse pancakeSwapResult = dexService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,"0x10ED43C718714eb63d5aA57B78B54704E256024E", 30,
                 600000, null);
         System.out.println(pancakeSwapResult);
     }

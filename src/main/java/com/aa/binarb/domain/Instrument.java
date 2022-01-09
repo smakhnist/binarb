@@ -29,6 +29,11 @@ public class Instrument {
         return getQuoteCurrency(pair);
     }
 
+    @JsonIgnore
+    public String getDexTokenId() {
+        return ConfigurationConstants.DEX_NAME_TOKENS.get(primaryDexName);
+    }
+
     public static String getQuoteCurrency(String pair){
         for (String quoteCurrency : ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES) {
             if (pair.endsWith(quoteCurrency)) {
