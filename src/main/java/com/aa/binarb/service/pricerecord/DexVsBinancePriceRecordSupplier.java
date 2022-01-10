@@ -154,7 +154,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         .tokenId(instrument.getPrimaryDexTokenId())
                         .quoteCurrencyTokenId(quoteCurrencyTokenId)
                         .amount(AMOUNTS.get(quoteCurrency).doubleValue())
-//                        .dexTokenId(ConfigurationConstants.DEX_NAME_TOKENS.get(instrument.getPrimaryDexName()))
+                        .dexTokenId(instrument.getDexTokenId())
                         .build();
 
                 allRequests.add(instrumentRequest);

@@ -17,6 +17,7 @@ import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
+import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.aa.ira.common.template.TemplateUtils;
@@ -62,7 +63,7 @@ public class BlockchainSwapService {
         executorService = (ThreadPoolExecutor) Executors.newFixedThreadPool(THREAD_POOL_SIZE);
     }
 
-    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, double amountIn, Double minAmountOut, Double requestedPrice, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
+    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, String dexTokenId, double amountIn, Double minAmountOut, Double requestedPrice, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
         // we must to precise size value, otherwise we could have insufficient of funds to swap
@@ -72,21 +73,25 @@ public class BlockchainSwapService {
         swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(requestedPrice);
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
+        StopWatch2 stopWatch = new StopWatch2();
         swapTransactionRepository.save(swapTransaction);
+        log.info("save created transaction {} millis", stopWatch.stop());
 
-        perform(swapTransaction, entryTokenId, exitTokenId);
+        perform(swapTransaction, entryTokenId, exitTokenId, dexTokenId);
 
         return swapTransaction;
     }
 
-    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId) {
+    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId) {
         executorService.execute(() -> {
             try {
                 swapTransaction.setStatus(TransactionStatus.PENDING);
+                StopWatch2 stopWatch = new StopWatch2();
                 swapTransactionRepository.save(swapTransaction);
+                log.info("save pending transaction {} millis", stopWatch.stop());
 
                 SwapResponse swapResponse = dexService
-                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
+                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 
