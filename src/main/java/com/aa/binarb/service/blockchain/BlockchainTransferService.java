@@ -82,9 +82,6 @@ public class BlockchainTransferService {
     private void perform(SwapTransaction transferTransaction, String entryTokenId, String exitTokenId) {
         executorService.execute(() -> {
             try {
-                transferTransaction.setStatus(TransactionStatus.PENDING);
-                swapTransactionRepository.save(transferTransaction);
-
                 TransferResponse transferResponse = dexService.transfer(exitTokenId, entryTokenId, transferTransaction.getRequestedAmountIn(), GAS_LIMIT, GAS_PRICE);
 
                 transferTransaction.setInitiateTransferResponse(transferResponse);

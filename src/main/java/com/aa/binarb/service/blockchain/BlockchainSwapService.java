@@ -85,11 +85,6 @@ public class BlockchainSwapService {
     private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId) {
         executorService.execute(() -> {
             try {
-                swapTransaction.setStatus(TransactionStatus.PENDING);
-                StopWatch2 stopWatch = new StopWatch2();
-                swapTransactionRepository.save(swapTransaction);
-                log.info("save pending transaction {} millis", stopWatch.stop());
-
                 SwapResponse swapResponse = dexService
                         .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
 
