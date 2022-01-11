@@ -5,7 +5,6 @@ import java.util.List;
 
 public enum TransactionStatus {
     CREATED,
-    PENDING,
     IN_PROGRESS,
     FINISHED,
     ERROR,
