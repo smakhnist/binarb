@@ -117,17 +117,18 @@ public class ReloadablePropertiesListener implements ApplicationContextAware {
         try {
             field.setAccessible(true);
             Object prevValue = field.get(bean);
+
+            // here is a fix for Double / double reloadable properties, when mongo value represents int value
+            if (field.getType() == Double.class || field.getType() == double.class) {
+                value = ((Number) value).doubleValue();
+            }
+
             if (!Objects.equals(prevValue, value)) {
                 if (prevValue != null) {
                     log.info("Property '{}' value has been changed from '{}' to '{}' {} value", reloadablePropertyKey, prevValue, value,
                             isMongoValue ? "mongo" : "spring");
                 } else {
                     log.info("Property '{}' has been initialized with '{}' {} value", reloadablePropertyKey, value, isMongoValue ? "mongo" : "spring");
-                }
-
-                // here is a fix for Double reloadable properties (raises exception in attempt to set int value from mongo or spring property)
-                if (field.getType().isAssignableFrom(Double.class)) {
-                    value = ((Number) value).doubleValue();
                 }
 
                 field.set(bean, value);
