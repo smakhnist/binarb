@@ -1,12 +1,10 @@
 package com.aa.binarb.service.dex;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import com.aa.binarb.component.RestCallerService;
-import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import com.aa.binarb.service.dex.dto.TransferResponse;

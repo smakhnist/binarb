@@ -1,35 +1,44 @@
 package com.aa.binarb.service.dexrt;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import com.aa.binarb.service.dex.dto.DexPriceResponse;
+import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.util.NetUtil;
+import com.aa.dexrt.api.DexOfferRT;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Service;
 
-public class DEXRTServiceImpl {
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class DEXRTServiceImpl implements DEXRTService {
+    private final RestCallerService restCallerService;
 
-    List<DexPriceResponse> getBidOffer(String tokenId, String currencyTokenId, double[] amount, String dexTokenId){
-            String url = NetUtil.buildUrl(getActiveNodeEndpoint(), "price");
+    @Value("${dexrt.primary.api.endpoint}")
+    private String primaryDexrtEndpoint;
 
-            List<DexPriceResponse> resultList = new ArrayList<>(amounts.length);
-            for (double amount : amounts) {
-                long requestTime = System.currentTimeMillis();
-                final Map<String, Object> params = Map.of("token_id", tokenId,
-                        "currency_token_id", currencyTokenId,
-                        "amount", String.valueOf(amount),
-                        "offer_side", "0",
-                        "dex_token_id", dexTokenId);
-                DexPriceResponse response = restCallerService.callForObject(url, HttpMethod.GET, new HttpHeaders(), params, DexPriceResponse.class);
-                response.setAmount(amount);
-                response.setRequestTime(requestTime);
-                response.setResponseTime(System.currentTimeMillis());
-                resultList.add(response);
-            }
+    @Value("${dexrt.primary.api.endpoint}")
+    private String secondaryDexrtEndpoint;
 
-            return resultList;
+    public List<DexOfferRT> getBidOffer(String tokenId, String currencyTokenId, List<Number> amounts, String dexTokenId) {
+        String url = NetUtil.buildUrl(getActiveDexrtInstance(), "quotes");
 
+        long requestTime = System.currentTimeMillis();
+        final Map<String, Object> params = Map.of("token_id", tokenId,
+                "currency_token_id", currencyTokenId,
+                "amounts", amounts,
+                "offer_side", "0",
+                "dex_token_id", dexTokenId);
+        return restCallerService.callForObject(url, HttpMethod.GET, new HttpHeaders(), params, List.class);
+    }
+
+    // todo implement instance selector
+    private String getActiveDexrtInstance() {
+        return primaryDexrtEndpoint;
     }
 }

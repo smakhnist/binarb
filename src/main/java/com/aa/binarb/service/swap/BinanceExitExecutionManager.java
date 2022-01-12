@@ -2,10 +2,6 @@ package com.aa.binarb.service.swap;
 
 import java.util.Objects;
 
-import com.aa.binarb.service.dex.DEXService;
-import com.aa.ira.pure.execution.api.ExchangeRequest;
-import com.aa.ira.pure.execution.api.ExchangeResponse;
-import com.aa.ira.pure.execution.api.OrderSide;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
@@ -20,11 +16,15 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.blockchain.BlockchainTransferService;
 import com.aa.binarb.service.databank.DatabankService;
+import com.aa.binarb.service.dexrt.DEXRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
-import com.aa.binarb.service.blockchain.BlockchainTransferService;
 import com.aa.binarb.spring.ApplicationContextProvider;
+import com.aa.ira.pure.execution.api.ExchangeRequest;
+import com.aa.ira.pure.execution.api.ExchangeResponse;
+import com.aa.ira.pure.execution.api.OrderSide;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -37,8 +37,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                        BlockchainTransferService blockchainTransferService, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
-                                       AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator, DEXService dexService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, dexService);
+                                       AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator, DEXRTService dexrtService) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, dexrtService);
         this.blockchainTransferService = blockchainTransferService;
     }
 

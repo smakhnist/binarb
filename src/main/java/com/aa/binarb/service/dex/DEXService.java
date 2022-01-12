@@ -1,8 +1,5 @@
 package com.aa.binarb.service.dex;
 
-import java.util.List;
-
-import com.aa.binarb.service.dex.dto.DexPriceResponse;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import com.aa.binarb.service.dex.dto.TransferResponse;
