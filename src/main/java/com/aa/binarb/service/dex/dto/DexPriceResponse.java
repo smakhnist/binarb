@@ -12,8 +12,5 @@ public class DexPriceResponse {
     private Double askPrice;
     private double amount;
     private long requestTime;
-    private long apiResponseTime;
-    private String error;
-    private String reason;
-    private String version;
+    private long responseTime;
 }

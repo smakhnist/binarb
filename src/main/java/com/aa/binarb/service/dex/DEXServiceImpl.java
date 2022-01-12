@@ -34,29 +34,15 @@ public class DEXServiceImpl implements DEXService {
     @Value("${dex.service.endpoint.secondary}")
     private String SECONDARY_SERVICE_ENDPOINT;
 
+    @Value("${dexrt.api.endpoint}")
+    private String dexrtApiEndpoint;
+
     public TokenInfoResponse tokenInfo(String tokenId) {
         String url = NetUtil.buildUrl(getActiveNodeEndpoint(), "token_info");
 
         Map<String, Object> params = Map.of("token_id", tokenId);
 
         return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, TokenInfoResponse.class);
-    }
-
-    public List<DexPriceResponse> getBidOffer(String tokenId, String currencyTokenId, double[] amounts, String dexTokenId) {
-        String url = NetUtil.buildUrl(getActiveNodeEndpoint(), "price");
-
-        List<DexPriceResponse> resultList = new ArrayList<>(amounts.length);
-        for (double amount : amounts) {
-            long requestTime = System.currentTimeMillis();
-            final Map<String, Object> params = Map.of("token_id", tokenId, "currency_token_id", currencyTokenId, "amount", String.valueOf(amount), "offer_side", "0", "dex_token_id", dexTokenId);
-            DexPriceResponse response = restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, DexPriceResponse.class);
-            response.setAmount(amount);
-            response.setRequestTime(requestTime);
-            response.setApiResponseTime(System.currentTimeMillis());
-            resultList.add(response);
-        }
-
-        return resultList;
     }
 
     public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId,int deadlineSeconds, Integer gasLimit, Integer gasPrice)
