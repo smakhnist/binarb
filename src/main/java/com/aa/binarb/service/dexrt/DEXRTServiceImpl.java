@@ -29,7 +29,6 @@ public class DEXRTServiceImpl implements DEXRTService {
     public List<DexPriceResponse> getBidOffer(String tokenId, String currencyTokenId, List<Number> amounts, String dexTokenId) {
         String url = NetUtil.buildUrl(getActiveDexrtInstance(), "quotes");
 
-        long requestTime = System.currentTimeMillis();
         final Map<String, Object> params = Map.of("token_id", tokenId,
                 "currency_token_id", currencyTokenId,
                 "amounts", amounts,
