@@ -8,6 +8,7 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.dex.DEXServiceImpl;
+import com.aa.binarb.service.dex.DexNodeSelector;
 import com.aa.ira.notifier.TelegramSender;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -57,8 +58,13 @@ public class BlockchainSwapServiceIntegrationTest extends OffSpringBootTest {
         }
 
         @Bean
+        public DexNodeSelector dexNodeSelector() {
+            return new DexNodeSelector(restCallerService());
+        }
+
+        @Bean
         public DEXServiceImpl DEXService() {
-            return new DEXServiceImpl(restCallerService());
+            return new DEXServiceImpl(restCallerService(), dexNodeSelector());
         }
 
         @Autowired

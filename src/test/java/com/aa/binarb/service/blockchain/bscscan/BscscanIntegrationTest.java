@@ -8,6 +8,7 @@ import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.blockchain.bscscan.dto.TransferCoreInfo;
 import com.aa.binarb.service.dex.DEXService;
 import com.aa.binarb.service.dex.DEXServiceImpl;
+import com.aa.binarb.service.dex.DexNodeSelector;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +57,12 @@ public class BscscanIntegrationTest extends OffSpringBootTest {
     @TestConfiguration
     static class StaticTestConfiguration {
         @Bean
-        public DEXService dexService() {return new DEXServiceImpl(restCallerService());
+        public DexNodeSelector dexNodeSelector(){
+            return new DexNodeSelector(restCallerService());
+        }
+
+        @Bean
+        public DEXService dexService() {return new DEXServiceImpl(restCallerService(), dexNodeSelector());
         }
         @Bean
         public BscscanSwapCoreInfoBuilder bscscanSwapCoreInfoBuilder() {return new BscscanSwapCoreInfoBuilder(dexService());}

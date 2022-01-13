@@ -2,8 +2,8 @@ package com.aa.binarb.service.dexrt;
 
 import java.util.List;
 
-import com.aa.dexrt.api.DexOfferRT;
+import com.aa.dexrt.api.DexPriceResponse;
 
 public interface DEXRTService {
-    List<DexOfferRT> getBidOffer(String tokenId, String currencyTokenId, List<Number> amounts, String dexTokenId);
+    List<DexPriceResponse> getBidOffer(String tokenId, String currencyTokenId, List<Number> amounts, String dexTokenId);
 }

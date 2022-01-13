@@ -6,6 +6,7 @@ import java.util.Map;
 import com.aa.binarb.component.RestCallerService;
 import com.aa.binarb.util.NetUtil;
 import com.aa.dexrt.api.DexOfferRT;
+import com.aa.dexrt.api.DexPriceResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,7 +26,7 @@ public class DEXRTServiceImpl implements DEXRTService {
     @Value("${dexrt.primary.api.endpoint}")
     private String secondaryDexrtEndpoint;
 
-    public List<DexOfferRT> getBidOffer(String tokenId, String currencyTokenId, List<Number> amounts, String dexTokenId) {
+    public List<DexPriceResponse> getBidOffer(String tokenId, String currencyTokenId, List<Number> amounts, String dexTokenId) {
         String url = NetUtil.buildUrl(getActiveDexrtInstance(), "quotes");
 
         long requestTime = System.currentTimeMillis();
@@ -37,7 +38,7 @@ public class DEXRTServiceImpl implements DEXRTService {
         return restCallerService.callForObject(url, HttpMethod.GET, new HttpHeaders(), params, List.class);
     }
 
-    // todo implement instance selector
+    // todo implement instance selector with 'health-check' call
     private String getActiveDexrtInstance() {
         return primaryDexrtEndpoint;
     }

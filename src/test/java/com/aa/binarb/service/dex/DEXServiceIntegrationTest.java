@@ -52,8 +52,13 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
     @TestConfiguration
     static class StaticTestConfiguration {
         @Bean
+        public DexNodeSelector dexNodeSelector() {
+            return new DexNodeSelector(restCallerService());
+        }
+
+        @Bean
         public DEXServiceImpl dexService() {
-            return new DEXServiceImpl(restCallerService());
+            return new DEXServiceImpl(restCallerService(), dexNodeSelector());
         }
 
         @Bean

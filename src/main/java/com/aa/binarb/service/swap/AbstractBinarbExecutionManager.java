@@ -29,6 +29,7 @@ import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.dexrt.api.DexOfferRT;
+import com.aa.dexrt.api.DexPriceResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.CollectionUtils;
@@ -106,11 +107,11 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                 auditHelperExecutor.execute(() -> {
                     try {
                         String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
-                        List<DexOfferRT> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, AUDIT_SCALE_AMOUNT_LIST, "");
+                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, AUDIT_SCALE_AMOUNT_LIST, "");
 
                         Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(AUDIT_SCALE_AMOUNT_LIST.size());
-                        for (DexOfferRT dexBidOffer : bidOfferList) {
-                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAsk()) / priceRecord.getBenchmarkBid();
+                        for (DexPriceResponse dexBidOffer : bidOfferList) {
+                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
                             amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
                         }
                         ScaleProjectionObj build = ScaleProjectionObj.builder()

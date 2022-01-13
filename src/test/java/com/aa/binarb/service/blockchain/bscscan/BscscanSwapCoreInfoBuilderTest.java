@@ -9,6 +9,7 @@ import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.DEXServiceImpl;
+import com.aa.binarb.service.dex.DexNodeSelector;
 import com.aa.binarb.service.dex.dto.TokenInfo;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import com.aa.ira.common.properties.ResourceLoadUtil;
@@ -67,8 +68,13 @@ public class BscscanSwapCoreInfoBuilderTest extends OffSpringBootTest {
         }
 
         @Bean
+        public DexNodeSelector dexNodeSelector(){
+            return new DexNodeSelector(restCallerService());
+        }
+
+        @Bean
         public DEXServiceImpl pancakeService() {
-            return new DEXServiceImpl(restCallerService());
+            return new DEXServiceImpl(restCallerService(), dexNodeSelector());
         }
 
         @Bean
