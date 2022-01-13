@@ -23,12 +23,13 @@ import com.aa.binarb.service.audit.domain.DiffAuditObj;
 import com.aa.binarb.service.audit.domain.ScaleProjectionObj;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.dex.DEXService;
-import com.aa.binarb.service.dex.dto.DexPriceResponse;
+import com.aa.binarb.service.dexrt.DEXRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
+import com.aa.dexrt.api.DexOfferRT;
+import com.aa.dexrt.api.DexPriceResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.CollectionUtils;
@@ -69,7 +70,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     protected final AuditService auditService;
     private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
-    private final DEXService dexService;
+    private final DEXRTService dexrtService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
@@ -105,16 +106,13 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
             if (!CollectionUtils.isEmpty(AUDIT_SCALE_AMOUNT_LIST)){
                 auditHelperExecutor.execute(() -> {
                     try {
-                        double[] amounts = AUDIT_SCALE_AMOUNT_LIST.stream().mapToDouble(x -> x.doubleValue()).toArray();
                         String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
-                        List<DexPriceResponse> bidOfferList = dexService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amounts, "");
+                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, AUDIT_SCALE_AMOUNT_LIST, "");
 
                         Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(AUDIT_SCALE_AMOUNT_LIST.size());
                         for (DexPriceResponse dexBidOffer : bidOfferList) {
-                            if ("0".equals(dexBidOffer.getError())) {
-                                double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
-                                amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
-                            }
+                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
+                            amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
                         }
                         ScaleProjectionObj build = ScaleProjectionObj.builder()
                                 .diffPercent(diffPercent)
