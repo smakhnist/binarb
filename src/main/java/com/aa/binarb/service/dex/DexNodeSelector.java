@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class DexNodeSelector {
     private final static int ACTIVE_NODE_SCHEDULE_DELAY = 60 * 1000; // each minute
+    public static final String HEALTH_CHECK_REST_PATH = "health-check";
 
     @Value("${dex.service.endpoint.primary}")
     private String PRIMARY_SERVICE_ENDPOINT;
@@ -65,7 +66,7 @@ public class DexNodeSelector {
         for (String endpoint : nodesApiPool) {
             if (StringUtils.isNotEmpty(endpoint)) {
                 try {
-                    String response = restCallerService.callForObject(NetUtil.buildUrl(endpoint, "health-check"), HttpMethod.GET, Map.of(), String.class);
+                    String response = restCallerService.callForObject(NetUtil.buildUrl(endpoint, HEALTH_CHECK_REST_PATH), HttpMethod.GET, Map.of(), String.class);
                     if (Boolean.parseBoolean(response)) {
                         return endpoint;
                     }
