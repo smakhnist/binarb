@@ -46,11 +46,18 @@ public class DexNodeSelector {
     }
 
     public String getActiveNodeEndpoint() {
-        String result = activeNode != null ? activeNode : getActiveNode0();
-        if (result != null) {
-            return result;
+        if (activeNode != null) {
+            return activeNode;
         } else {
-            throw new BlockchainNodesNotResponding(nodesApiPool);
+            log.warn("Scheduled task unable to determine any alive dex service (node). Explicitly attempting to get any.");
+            String result = getActiveNode0();
+            if (result != null) {
+                log.info("Succeed to connect to node {}", result);
+                activeNode = result;
+                return result;
+            } else {
+                throw new BlockchainNodesNotResponding(nodesApiPool);
+            }
         }
     }
 
