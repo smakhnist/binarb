@@ -23,7 +23,7 @@ public class DEXRTServiceImpl implements DEXRTService {
     @Value("${dexrt.primary.api.endpoint}")
     private String primaryDexrtEndpoint;
 
-    @Value("${dexrt.primary.api.endpoint}")
+    @Value("${dexrt.secondary.api.endpoint}")
     private String secondaryDexrtEndpoint;
 
     public List<DexPriceResponse> getBidOffer(String tokenId, String currencyTokenId, List<Number> amounts, String dexTokenId) {

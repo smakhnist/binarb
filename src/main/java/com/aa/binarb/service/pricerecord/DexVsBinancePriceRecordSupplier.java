@@ -47,11 +47,8 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 @Conditional(StrategyType.SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER.class)
 public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
-    @Value("${dexrt.websocket.endpoint}")
+    @Value("${dexrt.primary.websocket.endpoint}")
     private String DEXRT_ENDPOINT;
-
-    @Value("${dexrt.exchange}")
-    private String DEXRT_EXCHANGE;
 
     @ReloadableValue("${binance.databank.delay.millis}")
     private Integer DATABANK_DELAY;
