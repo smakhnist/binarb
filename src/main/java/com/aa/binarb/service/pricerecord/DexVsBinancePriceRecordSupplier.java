@@ -2,6 +2,7 @@ package com.aa.binarb.service.pricerecord;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -34,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -63,7 +65,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private final Map<String, DatabankQuote> databankQuoteMap = new HashMap<>();
     private WebSocketSession session;
     private Map<InstrumentKey, Instrument> instruments = new HashMap<>();
-    private Map<String, List<Instrument>> pairToInstruments = new HashMap<>();
+    private Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
 
     private IFeedListener feedListener;
     private final AtomicBoolean isRunning = new AtomicBoolean();
@@ -196,14 +198,17 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
                     for (Map.Entry<String, DatabankQuote> entry : allQuotes.entrySet()) {
                         String pair = entry.getKey();
-                        DatabankQuote quote = entry.getValue();
-                        DatabankQuote prevQuote = databankQuoteMap.put(pair, quote);
-                        if (Objects.equals(quote, prevQuote)) {
-                            for (Instrument instrument : pairToInstruments.get(pair)) {
-                                PriceRecord priceRecord = buildPriceRecord(dexOfferRTMap.get(instrument.getKey()), quote);
-                                if (priceRecord != null) {
-                                    synchronized (feedListener) {
-                                        feedListener.onPriceRecord(instrument, priceRecord);
+                        List<Instrument> instruments = pairToInstruments.get(pair);
+                        if (!CollectionUtils.isEmpty(instruments)) { // yes all quotes from binance may have excessive pairs prices
+                            DatabankQuote quote = entry.getValue();
+                            DatabankQuote prevQuote = databankQuoteMap.put(pair, quote);
+                            if (Objects.equals(quote, prevQuote)) {
+                                for (Instrument instrument : instruments) {
+                                    PriceRecord priceRecord = buildPriceRecord(dexOfferRTMap.get(instrument.getKey()), quote);
+                                    if (priceRecord != null) {
+                                        synchronized (feedListener) {
+                                            feedListener.onPriceRecord(instrument, priceRecord);
+                                        }
                                     }
                                 }
                             }
