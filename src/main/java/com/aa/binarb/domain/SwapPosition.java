@@ -55,6 +55,7 @@ public class SwapPosition {
     private Double quoteCurrencyUsd;
     private Double pnl;
     private Double pnlUsd;
+    private boolean isManuallyClosed;
 
     private PositionStatusChangeListener statusChangeListener;
 

@@ -101,6 +101,7 @@ public class SwapPositionService {
         Instrument instrument = instrumentRepository.getById(swapPosition.getInstrumentId());
         PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
 
+        swapPosition.setManuallyClosed(true);
         // todo nice to synchronize with engine's closePosition() call
         binarbExecutionManager.closePosition(swapPosition, priceRecord, instrument);
     }
