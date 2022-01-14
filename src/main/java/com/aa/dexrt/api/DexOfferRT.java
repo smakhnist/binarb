@@ -17,6 +17,9 @@ public class DexOfferRT extends RTMessage {
     @JsonProperty(value = "pair")
     private String pair;
 
+    @JsonProperty(value = "dex")
+    private String dex;
+
     @JsonProperty(value = "bid")
     private Double bid;
 

@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
+import com.aa.binarb.domain.DexName;
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.databank.DatabankService;
@@ -59,18 +59,19 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     private final WebSocketClient wsClient = new StandardWebSocketClient();
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-    private final Map<String, DexOfferRT> dexOfferRTMap = new HashMap<>();
+    private final Map<InstrumentKey, DexOfferRT> dexOfferRTMap = new HashMap<>();
     private final Map<String, DatabankQuote> databankQuoteMap = new HashMap<>();
     private WebSocketSession session;
-    private Map<String, Instrument> instruments;
+    private Map<InstrumentKey, Instrument> instruments = new HashMap<>();
+    private Map<String, List<Instrument>> pairToInstruments = new HashMap<>();
+
     private IFeedListener feedListener;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     public PriceRecord buildPriceRecord(Instrument instrument) {
-        String pairName = instrument.getPair();
 
-        DexOfferRT dexOfferRT = dexOfferRTMap.get(pairName);
-        DatabankQuote databankQuote = databankQuoteMap.get(pairName);
+        DexOfferRT dexOfferRT = dexOfferRTMap.get(instrument.getKey());
+        DatabankQuote databankQuote = databankQuoteMap.get(instrument.getPair());
 
         return buildPriceRecord(dexOfferRT, databankQuote);
     }
@@ -82,6 +83,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
         return PriceRecord.builder()
                 .instrument(dexOfferRT.getPair())
+                .dexName(DexName.valueOf(dexOfferRT.getDex()))
                 .primaryDexTime(new Date(dexOfferRT.getTime()))
                 .primaryDexBid(dexOfferRT.getBid())
                 .primaryDexAsk(dexOfferRT.getAsk())
@@ -99,7 +101,12 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     @Override
     public void start(List<Instrument> instrumentsList) {
-        instruments = instrumentsList.stream().collect(Collectors.toMap(Instrument::getPair, Function.identity()));
+        for (Instrument instr : instrumentsList) {
+            instruments.put(instr.getKey(), instr);
+            pairToInstruments.putIfAbsent(instr.getPair(), new ArrayList<>());
+            pairToInstruments.get(instr.getPair()).add(instr);
+        }
+
         try {
             session = wsClient.doHandshake(new TextWebSocketHandler() {
                 @Override
@@ -115,11 +122,13 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         if (rtMessage instanceof DexOfferRT) {
                             DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
                             String pair = dexOfferRT.getPair();
-                            dexOfferRTMap.put(pair, dexOfferRT);
+                            DexName dexName = DexName.valueOf(dexOfferRT.getDex());
+                            InstrumentKey instrumentKey = new InstrumentKey(pair, dexName);
+                            dexOfferRTMap.put(instrumentKey, dexOfferRT);
                             if (feedListener != null) {
                                 PriceRecord priceRecord = buildPriceRecord(dexOfferRT, databankQuoteMap.get(pair));
                                 if (priceRecord != null) {
-                                    Instrument instrument = instruments.get(pair);
+                                    Instrument instrument = instruments.get(instrumentKey);
                                     synchronized (feedListener) {
                                         feedListener.onPriceRecord(instrument, priceRecord);
                                     }
@@ -149,7 +158,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         .tokenId(instrument.getPrimaryDexTokenId())
                         .quoteCurrencyTokenId(quoteCurrencyTokenId)
                         .amount(AMOUNTS.get(quoteCurrency).doubleValue())
-                        .dexTokenId(instrument.getDexTokenId())
+                        .dex(instrument.getPrimaryDexName().name())
+                        .dexTokenId(instrument.getExchangeTokenId())
                         .build();
 
                 allRequests.add(instrumentRequest);
@@ -173,42 +183,40 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             log.error("DexRT connection error:", e);
         }
 
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                isRunning.set(true);
-                while (isRunning.get()) {
-                    StopWatch2 stopWatch = new StopWatch2();
-                    try {
-                        Map<String, DatabankQuote> allQuotes = databankService.lastQuotes();
-                        long callTime = stopWatch.time();
-                        healthMonitor.getCurrentBinanceQuotesCallTime().set(callTime);
-                        healthMonitor.getMaxBinanceQuotesCallTime().accumulateAndGet(callTime, Math::max);
-                        healthMonitor.getAvgBinanceQuotesCallTime().addAngGet(callTime);
+        new Thread(() -> {
+            isRunning.set(true);
+            while (isRunning.get()) {
+                StopWatch2 stopWatch = new StopWatch2();
+                try {
+                    Map<String, DatabankQuote> allQuotes = databankService.lastQuotes();
+                    long callTime = stopWatch.time();
+                    healthMonitor.getCurrentBinanceQuotesCallTime().set(callTime);
+                    healthMonitor.getMaxBinanceQuotesCallTime().accumulateAndGet(callTime, Math::max);
+                    healthMonitor.getAvgBinanceQuotesCallTime().addAngGet(callTime);
 
-                        for (Map.Entry<String, DatabankQuote> entry : allQuotes.entrySet()) {
-                            String pair = entry.getKey();
-                            DatabankQuote quote = entry.getValue();
-                            DatabankQuote prevQuote = databankQuoteMap.put(pair, quote);
-                            if (Objects.equals(quote, prevQuote)) {
-                                PriceRecord priceRecord = buildPriceRecord(dexOfferRTMap.get(pair), quote);
+                    for (Map.Entry<String, DatabankQuote> entry : allQuotes.entrySet()) {
+                        String pair = entry.getKey();
+                        DatabankQuote quote = entry.getValue();
+                        DatabankQuote prevQuote = databankQuoteMap.put(pair, quote);
+                        if (Objects.equals(quote, prevQuote)) {
+                            for (Instrument instrument : pairToInstruments.get(pair)) {
+                                PriceRecord priceRecord = buildPriceRecord(dexOfferRTMap.get(instrument.getKey()), quote);
                                 if (priceRecord != null) {
-                                    Instrument instrument = instruments.get(pair);
                                     synchronized (feedListener) {
                                         feedListener.onPriceRecord(instrument, priceRecord);
                                     }
                                 }
                             }
                         }
-                    } catch (Exception e) {
-                        log.error("Error in binance feed thread", e);
-                    } finally {
-                        long iterationTime = stopWatch.stop();
-                        healthMonitor.getCurrentBinanceProcessingTime().set(iterationTime);
-                        healthMonitor.getMaxBinanceProcessingTime().accumulateAndGet(iterationTime, Math::max);
-                        healthMonitor.getAvgBinanceProcessingTime().addAngGet(iterationTime);
-                        ThreadUtil.safeSleep(DATABANK_DELAY);
                     }
+                } catch (Exception e) {
+                    log.error("Error in binance feed thread", e);
+                } finally {
+                    long iterationTime = stopWatch.stop();
+                    healthMonitor.getCurrentBinanceProcessingTime().set(iterationTime);
+                    healthMonitor.getMaxBinanceProcessingTime().accumulateAndGet(iterationTime, Math::max);
+                    healthMonitor.getAvgBinanceProcessingTime().addAngGet(iterationTime);
+                    ThreadUtil.safeSleep(DATABANK_DELAY);
                 }
             }
         }).start();

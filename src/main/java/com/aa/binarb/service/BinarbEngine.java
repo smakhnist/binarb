@@ -13,6 +13,7 @@ import javax.annotation.PostConstruct;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
@@ -112,8 +113,8 @@ public class BinarbEngine {
                 activePositions.put(instrument.getPair(), newPosition.getId());
             }
         }
-        priceRecorder.save(instrument.getPair(), priceRecord);
-        healthMonitor.getCurrentDiffPercent().put(priceRecord.getInstrument(), priceRecord.calculateAndGetDiffPercent());
+        priceRecorder.save(instrument.getKey(), priceRecord);
+        healthMonitor.getCurrentDiffPercent().put(new InstrumentKey(priceRecord.getInstrument(), priceRecord.getDexName()), priceRecord.calculateAndGetDiffPercent());
     }
 
     private SwapPosition getActivePosition(String pair) {

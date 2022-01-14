@@ -9,6 +9,7 @@ import java.util.concurrent.Executors;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
@@ -28,7 +29,6 @@ import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
-import com.aa.dexrt.api.DexOfferRT;
 import com.aa.dexrt.api.DexPriceResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -92,7 +92,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     private void auditDiffPercent(PriceRecord priceRecord, double diffPercent, Instrument instrument) {
          if (diffPercent >= AUDIT_DIFF_PERCENT_VALUE &&
-             healthMonitor.getCurrentDiffPercent().getOrDefault(priceRecord.getInstrument(), -100.0) < AUDIT_DIFF_PERCENT_VALUE// prev value
+             healthMonitor.getCurrentDiffPercent().getOrDefault(new InstrumentKey(priceRecord.getInstrument(), priceRecord.getDexName()), -100.0) < AUDIT_DIFF_PERCENT_VALUE// prev value
              ) {
 
             double benchmarkSpreadPercent = 100.0 * (priceRecord.getBenchmarkAsk() - priceRecord.getBenchmarkBid()) / priceRecord.getPrimaryDexAsk();
@@ -159,7 +159,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
-                instrument.getPair(), instrument.getDexTokenId(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
+                instrument.getPair(), instrument.getExchangeTokenId(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());

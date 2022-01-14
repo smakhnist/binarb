@@ -30,8 +30,13 @@ public class Instrument {
     }
 
     @JsonIgnore
-    public String getDexTokenId() {
-        return ConfigurationConstants.DEX_NAME_TOKENS.get(primaryDexName);
+    public String getExchangeTokenId() {
+        return primaryDexName.getTokenId();
+    }
+
+    @JsonIgnore
+    public InstrumentKey getKey(){
+        return new InstrumentKey(pair, primaryDexName);
     }
 
     public static String getQuoteCurrency(String pair){

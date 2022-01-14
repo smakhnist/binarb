@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
+import com.aa.binarb.domain.DexName;
+import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -17,22 +19,22 @@ public class PriceRecorder {
     private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
     private final MongoTemplate mongoTemplate;
     @Getter
-    private final Map<String, PriceRecord> lastPrices = new HashMap<>();
+    private final Map<InstrumentKey, PriceRecord> lastPrices = new HashMap<>();
     private final Executor executor = Executors.newSingleThreadExecutor();
 
-    public void save(String instrument, PriceRecord priceRecord) {
+    public void save(InstrumentKey instrumentKey, PriceRecord priceRecord) {
         // saving price record asynchronously
-        if (priceRecord.hasChanged(lastPrices.get(instrument))) {
-            executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrument)));
+        if (priceRecord.hasChanged(lastPrices.get(instrumentKey))) {
+            executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
         }
-        lastPrices.put(instrument, priceRecord);
+        lastPrices.put(instrumentKey, priceRecord);
     }
 
-    public PriceRecord getLatest(String instrument) {
-        return lastPrices.get(instrument);
+    public PriceRecord getLatest(InstrumentKey instrumentKey) {
+        return lastPrices.get(instrumentKey);
     }
 
-    private String collectionName(String instrument) {
-        return COLLECTION_NAME_PREFIX + instrument;
+    private String collectionName(InstrumentKey instrumentKey) {
+        return COLLECTION_NAME_PREFIX + instrumentKey.toString();
     }
 }

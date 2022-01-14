@@ -23,6 +23,9 @@ public class InstrumentRequest {
     @JsonProperty(value = "amount", required = true)
     private double amount;
 
+    @JsonProperty(value = "dex", required = true)
+    private String dex;
+
     @JsonProperty(value = "dexTokenId", required = true)
     private String dexTokenId;
 }

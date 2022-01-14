@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.dto.SwapTransactionDto;
+import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
@@ -74,15 +75,17 @@ public class DtoMapper {
         healthMonitorDto.setAvgBinanceProcessingTime((int) healthMonitor.getAvgBinanceProcessingTime().get());
 
         // instruments statistics
-        healthMonitorDto.setCurrentDiffPercent(healthMonitor.getCurrentDiffPercent());
+        Map<String, Double> diffPercentDto = healthMonitor.getCurrentDiffPercent().entrySet().stream().collect(Collectors
+                .toMap(entry -> entry.getKey().toString(), Map.Entry::getValue, (a, b) -> b, () -> new HashMap<>(healthMonitor.getCurrentDiffPercent().size())));
+        healthMonitorDto.setCurrentDiffPercent(diffPercentDto);
 
-        Map<String, Double> positiveDiffPercent = healthMonitor.getCurrentDiffPercent().entrySet().stream().filter(e -> e.getValue() > 0.0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
+        Map<String, Double> positiveDiffPercent = diffPercentDto.entrySet().stream().filter(e -> e.getValue() > 0.0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);
 
         Map<String, Long> currentTimeLagSeconds = new HashMap<>();
-        Map<String, PriceRecord> lastPrices = priceRecorder.getLastPrices();
-        for (Map.Entry<String, PriceRecord> entry : lastPrices.entrySet()) {
-            String instrument = entry.getKey();
+        Map<InstrumentKey, PriceRecord> lastPrices = priceRecorder.getLastPrices();
+        for (Map.Entry<InstrumentKey, PriceRecord> entry : lastPrices.entrySet()) {
+            String instrument = entry.getKey().toString();
             PriceRecord priceRecord = entry.getValue();
             long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
             if (Math.abs(diffSeconds) > 300) { // > 5 min
