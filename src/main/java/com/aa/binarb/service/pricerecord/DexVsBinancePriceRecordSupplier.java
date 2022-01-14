@@ -17,6 +17,7 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
+import com.aa.binarb.service.dexrt.DEXRTInstanceSelector;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
@@ -31,7 +32,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
@@ -47,9 +47,6 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 @Conditional(StrategyType.SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER.class)
 public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
-    @Value("${dexrt.primary.websocket.endpoint}")
-    private String DEXRT_ENDPOINT;
-
     @ReloadableValue("${binance.databank.delay.millis}")
     private Integer DATABANK_DELAY;
 
@@ -57,6 +54,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private Map<String, Number> AMOUNTS;
 
     private final DatabankService databankService;
+    private final DEXRTInstanceSelector dexrtInstanceSelector;
     private final HealthMonitor healthMonitor;
 
     private final WebSocketClient wsClient = new StandardWebSocketClient();
@@ -140,7 +138,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         log.error("handleTextMessage error. Payload: '{}':", payload, e);
                     }
                 }
-            }, DEXRT_ENDPOINT).get();
+            }, dexrtInstanceSelector.getActiveWebsocketInstance()).get();
 
             List<InstrumentRequest> allRequests = new ArrayList<>();
             for (Instrument instrument : instrumentsList){
