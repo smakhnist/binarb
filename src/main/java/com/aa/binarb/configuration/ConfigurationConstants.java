@@ -15,6 +15,8 @@ public class ConfigurationConstants {
 
     public static final Set<String> SUPPORTED_QUOTE_CURRENCIES = QUOTE_CURRENCY_TOKENS.keySet();
 
+    public static final Set<String> STABLES_COINS = Set.of("USDT", "BUSD");
+
     private ConfigurationConstants() {
     }
 }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
@@ -101,15 +102,20 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                     .inOutSpreadPercent(pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord))
                     .benchmarkSpreadPercent(benchmarkSpreadPercent)
                     .build();
-            auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, priceRecord.getInstrument(), diffAuditObj);
+            auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, instrument.getKey().toString(), diffAuditObj);
 
             if (!CollectionUtils.isEmpty(AUDIT_SCALE_AMOUNT_LIST)){
                 auditHelperExecutor.execute(() -> {
                     try {
-                        String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
-                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, AUDIT_SCALE_AMOUNT_LIST, "");
+                        // get amounts request
+                        double thisCoinTradeSize = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+                        double multiplierPerUSD = thisCoinTradeSize / TRADESIZE.getOrDefault("USDT", TRADESIZE.get("BUSD")).doubleValue();
+                        List<Number> auditScaleAmountListRequest = AUDIT_SCALE_AMOUNT_LIST.stream().map(x -> x.doubleValue() * multiplierPerUSD).collect(Collectors.toList());
 
-                        Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(AUDIT_SCALE_AMOUNT_LIST.size());
+                        String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
+                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, auditScaleAmountListRequest, "");
+
+                        Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
                         for (DexPriceResponse dexBidOffer : bidOfferList) {
                             double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
                             amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
@@ -119,7 +125,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                                 .amountToDiffPercent(amountToDiffPercent)
                                 .offerList(bidOfferList)
                                 .build();
-                        auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getPair(), build);
+                        auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getKey().toString(), build);
                     } catch (Exception e) {
                         log.error("Error on SCALE_PROJECTION audit:", e);
                     }

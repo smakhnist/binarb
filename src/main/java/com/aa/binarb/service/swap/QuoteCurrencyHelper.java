@@ -2,6 +2,7 @@ package com.aa.binarb.service.swap;
 
 import java.util.Set;
 
+import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,6 @@ public class QuoteCurrencyHelper {
     }
 
     private static boolean isStableQuoteCurrency(String quoteCurrency) {
-        return Set.of("USD", "USDT", "BUSD").contains(quoteCurrency.toUpperCase());
+        return ConfigurationConstants.STABLES_COINS.contains(quoteCurrency.toUpperCase());
     }
 }
