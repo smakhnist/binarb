@@ -3,7 +3,7 @@ package com.aa.binarb.service.blockchain.bscscan;
 import java.io.IOException;
 import java.math.BigInteger;
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
@@ -78,8 +78,8 @@ public class BscscanSwapCoreInfoBuilderTest extends OffSpringBootTest {
         }
 
         @Bean
-        public RestCallerService restCallerService() {
-            return new RestCallerService(restTemplate());
+        public RestCaller restCallerService() {
+            return new RestCaller(restTemplate());
         }
 
         @Bean

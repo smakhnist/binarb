@@ -1,6 +1,6 @@
 package com.aa.binarb.service.swap;
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.junit.OffSpringBootTest;
@@ -74,8 +74,8 @@ public class BlockchainSwapServiceIntegrationTest extends OffSpringBootTest {
         public SwapPositionRepository swapPositionRepository;
 
         @Bean
-        public RestCallerService restCallerService() {
-            return new RestCallerService(restTemplate());
+        public RestCaller restCallerService() {
+            return new RestCaller(restTemplate());
         }
 
         @Bean

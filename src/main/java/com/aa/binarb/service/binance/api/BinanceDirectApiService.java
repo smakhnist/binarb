@@ -3,7 +3,7 @@ package com.aa.binarb.service.binance.api;
 import java.util.List;
 import java.util.Map;
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.exception.NonUniqueObjectException;
 import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Service
 public class BinanceDirectApiService {
-    private final RestCallerService restCallerService;
+    private final RestCaller restCaller;
 
 //    private final ScheduledExecutorService executorService = Executors.newScheduledThreadPool(1);
 
@@ -30,7 +30,7 @@ public class BinanceDirectApiService {
 
         final String url = "/sapi/v1/capital/withdraw/apply";
         HttpHeaders headers = new HttpHeaders(); // todo add API key
-        return restCallerService.callForObject(url, HttpMethod.POST, headers, parameters, WithdrawInitResponse.class);
+        return restCaller.callForObject(url, HttpMethod.POST, headers, parameters, WithdrawInitResponse.class);
     }
 
     public WithdrawHistoryObject getWithdrawUpdate(String withdrawOrderId) {
@@ -40,7 +40,7 @@ public class BinanceDirectApiService {
 
         final String url = "/sapi/v1/capital/withdraw/history";
         HttpHeaders headers = new HttpHeaders(); // todo add API key
-        List<WithdrawHistoryObject> withdrawHistoryObjectList = restCallerService.callForObject(url, HttpMethod.GET, headers, parameters, List.class);
+        List<WithdrawHistoryObject> withdrawHistoryObjectList = restCaller.callForObject(url, HttpMethod.GET, headers, parameters, List.class);
         if (!withdrawHistoryObjectList.isEmpty()) {
             if (withdrawHistoryObjectList.size() == 1) {
                 return withdrawHistoryObjectList.get(0);

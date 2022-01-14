@@ -6,7 +6,7 @@ import java.util.Optional;
 
 import javax.annotation.PostConstruct;
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.service.dex.exception.BlockchainNodesNotResponding;
 import com.aa.binarb.util.NetUtil;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ public class DexNodeSelector {
     private String SECONDARY_SERVICE_ENDPOINT;
 
 
-    private final RestCallerService restCallerService;
+    private final RestCaller restCaller;
 
     private List<String> nodesApiPool;
     private String activeNode;
@@ -66,7 +66,7 @@ public class DexNodeSelector {
         for (String endpoint : nodesApiPool) {
             if (StringUtils.isNotEmpty(endpoint)) {
                 try {
-                    String response = restCallerService.callForObject(NetUtil.buildUrl(endpoint, HEALTH_CHECK_REST_PATH), HttpMethod.GET, Map.of(), String.class);
+                    String response = restCaller.callForObject(NetUtil.buildUrl(endpoint, HEALTH_CHECK_REST_PATH), HttpMethod.GET, Map.of(), String.class);
                     if (Boolean.parseBoolean(response)) {
                         return endpoint;
                     }

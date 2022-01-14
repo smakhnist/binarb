@@ -1,10 +1,8 @@
 package com.aa.binarb.service.dex;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import com.aa.binarb.service.dex.dto.TransferResponse;
@@ -22,7 +20,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DEXServiceImpl implements DEXService {
 
-    private final RestCallerService restCallerService;
+    private final RestCaller restCaller;
     private final DexNodeSelector dexNodeSelector;
 
     public TokenInfoResponse tokenInfo(String tokenId) {
@@ -30,7 +28,7 @@ public class DEXServiceImpl implements DEXService {
 
         Map<String, Object> params = Map.of("token_id", tokenId);
 
-        return restCallerService.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, TokenInfoResponse.class);
+        return restCaller.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, TokenInfoResponse.class);
     }
 
     public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId,int deadlineSeconds, Integer gasLimit, Integer gasPrice)
@@ -44,7 +42,7 @@ public class DEXServiceImpl implements DEXService {
                                             "dex_token_id", dexTokenId,
                                             "gas_limit",String.valueOf(gasLimit),
                                             "gas_price",String.valueOf(gasPrice));
-        return restCallerService.callForObject(url, HttpMethod.POST, params, SwapResponse.class);
+        return restCaller.callForObject(url, HttpMethod.POST, params, SwapResponse.class);
     }
 
     public TransferResponse transfer(String recipient, String tokenId, double amount, Integer gasLimit, Integer gasPrice) {
@@ -56,6 +54,6 @@ public class DEXServiceImpl implements DEXService {
                                             "gas_limit", String.valueOf(gasLimit),
                                             "gas_price", String.valueOf(gasPrice));
 
-        return restCallerService.callForObject(url, HttpMethod.POST, params, TransferResponse.class);
+        return restCaller.callForObject(url, HttpMethod.POST, params, TransferResponse.class);
     }
 }

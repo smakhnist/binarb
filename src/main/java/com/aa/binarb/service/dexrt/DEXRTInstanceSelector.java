@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import javax.annotation.PostConstruct;
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.service.dexrt.exception.DexrtClusterNotResponding;
 import com.aa.binarb.util.NetUtil;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +35,7 @@ public class DEXRTInstanceSelector {
     @Value("${dexrt.secondary.websocket.endpoint}")
     private String SECONDARY_DEXRT_WEBSOCKET_ENDPOINT;
 
-    private final RestCallerService restCallerService;
+    private final RestCaller restCaller;
 
     private List<String> dexrtInstances;
     private String activeInstance;
@@ -75,7 +75,7 @@ public class DEXRTInstanceSelector {
         for (String endpoint : dexrtInstances) {
             if (StringUtils.isNotEmpty(endpoint)) {
                 try {
-                    String response = restCallerService.callForObject(NetUtil.buildUrl(endpoint, HEALTH_CHECK_REST_PATH), HttpMethod.GET, Map.of(), String.class);
+                    String response = restCaller.callForObject(NetUtil.buildUrl(endpoint, HEALTH_CHECK_REST_PATH), HttpMethod.GET, Map.of(), String.class);
                     if (Boolean.parseBoolean(response)) {
                         return endpoint;
                     }

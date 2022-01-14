@@ -2,6 +2,7 @@ package com.aa.binarb.component;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -19,7 +20,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
 @RequiredArgsConstructor
-public class RestCallerService {
+public class RestCaller {
 
     private final RestTemplate restTemplate;
 
@@ -34,8 +35,13 @@ public class RestCallerService {
                 UriComponentsBuilder uriComponentsBuilder = UriComponentsBuilder.fromUri(uriExpandedWithPathVars);
                 for (Map.Entry<String, Object> entry : parameters.entrySet()) {
                     String paramName = entry.getKey();
+                    Object value = entry.getValue();
                     if (!pathVars.contains(paramName)) {
-                        uriComponentsBuilder.queryParam(paramName, entry.getValue());
+                        if (value instanceof Collection) {
+                            uriComponentsBuilder.queryParam(paramName, (Collection<?>) value);
+                        } else {
+                            uriComponentsBuilder.queryParam(paramName, value);
+                        }
                     }
                 }
                 String getUrl = uriComponentsBuilder.toUriString();

@@ -1,6 +1,6 @@
 package com.aa.binarb.service.databank;
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import org.junit.jupiter.api.Disabled;
@@ -33,8 +33,8 @@ public class DatabankServiceIntegrationTest extends OffSpringBootTest {
         }
 
         @Bean
-        public RestCallerService restCallerService() {
-            return new RestCallerService(restTemplate());
+        public RestCaller restCallerService() {
+            return new RestCaller(restTemplate());
         }
 
         @Bean

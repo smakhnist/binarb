@@ -2,7 +2,7 @@ package com.aa.binarb.service.blockchain.bscscan;
 
 import java.util.Map;
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
@@ -19,7 +19,7 @@ public class BscscanService {
 
     private static final int CALL_DELAY_MILLIS = 300; // rate limit is 5 per second. let's use 300 millis
 
-    private final RestCallerService restCallerService;
+    private final RestCaller restCaller;
 
     @Value("${bscscan.api.url}")
     private String BSCSCAN_API_URL;
@@ -36,7 +36,7 @@ public class BscscanService {
                 "action", "eth_getTransactionByHash",
                 "txhash", txHash,
                 "apikey", APIKEY);
-        return restCallerService.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, GetTransactionByHashResponse.class);
+        return restCaller.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, GetTransactionByHashResponse.class);
     }
 
 
@@ -47,7 +47,7 @@ public class BscscanService {
                 "action", "eth_getTransactionReceipt",
                 "txhash", txHash,
                 "apikey", APIKEY);
-        return restCallerService.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, GetTransactionReceiptResponse.class);
+        return restCaller.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, GetTransactionReceiptResponse.class);
     }
 
     public BnbPricePriceResponse getBnbPrice() {
@@ -56,7 +56,7 @@ public class BscscanService {
                 "module", "stats",
                 "action", "bnbprice",
                 "apikey", APIKEY);
-        return restCallerService.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, BnbPricePriceResponse.class);
+        return restCaller.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, BnbPricePriceResponse.class);
     }
 
     private synchronized void ensureRateLimit(){

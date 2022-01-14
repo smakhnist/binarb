@@ -1,7 +1,7 @@
 package com.aa.binarb.service.dex;
 
 
-import com.aa.binarb.component.RestCallerService;
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.junit.OffSpringBootTest;
 
 import com.aa.binarb.service.dex.dto.SwapResponse;
@@ -67,8 +67,8 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
         }
 
         @Bean
-        public RestCallerService restCallerService() {
-            return new RestCallerService(restTemplate());
+        public RestCaller restCallerService() {
+            return new RestCaller(restTemplate());
         }
 
         @Bean
