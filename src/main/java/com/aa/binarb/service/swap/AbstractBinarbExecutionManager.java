@@ -113,7 +113,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                         List<Number> auditScaleAmountListRequest = AUDIT_SCALE_AMOUNT_LIST.stream().map(x -> x.doubleValue() * multiplierPerUSD).collect(Collectors.toList());
 
                         String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
-                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, auditScaleAmountListRequest, "");
+                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, auditScaleAmountListRequest, instrument.getExchangeTokenId());
 
                         Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
                         for (DexPriceResponse dexBidOffer : bidOfferList) {
