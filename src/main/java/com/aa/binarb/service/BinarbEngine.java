@@ -44,7 +44,7 @@ public class BinarbEngine {
     private final HealthMonitor healthMonitor;
     private final AuditService auditService;
 
-    private final Map<String, String> activePositions = new HashMap<>(); // instrument.pair -> positionId
+    private final Map<InstrumentKey, String> activePositions = new HashMap<>(); // instrument.key -> positionId
     private List<Instrument> instruments;
 
     @PostConstruct
@@ -63,14 +63,15 @@ public class BinarbEngine {
             log.info("following pairs will be excluded due to not consistent with SUPPORTED_QUOTE_CURRENCIES list {}", filteredOut);
         }
 
-        Set<String> supportedPairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
+        Set<InstrumentKey> supportedPairs = instruments.stream().map(Instrument::getKey).collect(Collectors.toSet());
 
         List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
 
         for (SwapPosition swapPosition : activePositionsList) {
-            if (supportedPairs.contains(swapPosition.getInstrument())) {
+            InstrumentKey instrumentKey = new InstrumentKey(swapPosition.getInstrument(), swapPosition.getDexName());
+            if (supportedPairs.contains(instrumentKey)) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
-                activePositions.put(swapPosition.getInstrument(), swapPosition.getId());
+                activePositions.put(instrumentKey, swapPosition.getId());
             }
         }
     }
@@ -98,7 +99,7 @@ public class BinarbEngine {
     }
 
     private void processInstrument(Instrument instrument, PriceRecord priceRecord) {
-        SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
+        SwapPosition activeSwapPosition = getActivePosition(instrument.getKey());
 
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
@@ -110,30 +111,30 @@ public class BinarbEngine {
                 priceRecordSupplier.onEntrySignal(priceRecord, instrument);
                 log.info(String.format("got signal on %s", instrument.getPair()));
                 SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
-                activePositions.put(instrument.getPair(), newPosition.getId());
+                activePositions.put(instrument.getKey(), newPosition.getId());
             }
         }
         priceRecorder.save(instrument.getKey(), priceRecord);
         healthMonitor.getCurrentDiffPercent().put(new InstrumentKey(priceRecord.getInstrument(), priceRecord.getDexName()), priceRecord.calculateAndGetDiffPercent());
     }
 
-    private SwapPosition getActivePosition(String pair) {
-        String positionId = activePositions.get(pair);
+    private SwapPosition getActivePosition(InstrumentKey instrumentKey) {
+        String positionId = activePositions.get(instrumentKey);
         if (positionId != null) {
-            handleActivePositions(pair, positionId);
+            handleActivePositions(instrumentKey, positionId);
             return swapPositionRepository.findById(positionId).orElse(null);
         } else {
             return null;
         }
     }
 
-    private void handleActivePositions(String pair, String positionId) {
+    private void handleActivePositions(InstrumentKey instrumentKey, String positionId) {
         SwapPosition swapPosition;
 
         // if position was deleted (by admin) from db
         Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
         if (swapPositionOptional.isEmpty()) {
-            activePositions.remove(pair);
+            activePositions.remove(instrumentKey);
             return;
         } else {
             swapPosition = swapPositionOptional.get();
@@ -146,7 +147,7 @@ public class BinarbEngine {
 //            SwapTransaction entryTransaction = transactionRepository.getById(swapPosition.getEntryTransactionId());
 //            if (entryTransaction.getStatus().isError() && entryTransaction.getErrorReason().equalsIgnoreCase("execution_reverted")) {
 //                swapPositionService.deleteById(positionId);
-//                activePositions.remove(pair);
+//                activePositions.remove(instrumentKey);
 //                return;
 //            }
 //        }
@@ -156,11 +157,11 @@ public class BinarbEngine {
             if (exitTransactionOptional.isPresent()) {
                 SwapTransaction exitTransaction = exitTransactionOptional.get();
                 if (exitTransaction.getStatus().isAccomplished()) {
-                    activePositions.remove(pair);
+                    activePositions.remove(instrumentKey);
                 }
             } else { // unlikely it's possible scenario, but let's log
-                log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), pair);
-                activePositions.remove(pair);
+                log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), instrumentKey);
+                activePositions.remove(instrumentKey);
             }
         }
     }
