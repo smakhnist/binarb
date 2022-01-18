@@ -50,7 +50,9 @@ public class SwapPosition {
     private PriceRecord entryPriceRecord;
     private PriceRecord exitPriceRecord;
 
+    private Double entryDiffPercent;
     private Double entrySlippagePercent;
+
     private Double exitSlippagePercent;
 
     private Double quoteCurrencyUsd;
