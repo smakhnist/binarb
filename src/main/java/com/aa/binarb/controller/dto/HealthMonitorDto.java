@@ -28,5 +28,4 @@ public class HealthMonitorDto {
 
     private Map<String, Long> currentTimeLagSeconds;
     private Map<String, Double> currentPositiveOppositeDiffPercent;
-    private Map<String, Double> currentDexSpread;
 }

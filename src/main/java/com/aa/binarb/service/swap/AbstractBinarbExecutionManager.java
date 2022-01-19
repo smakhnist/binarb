@@ -69,6 +69,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("#{${binarb.audit.scaleAmountList}}")
     private List<Number> AUDIT_SCALE_AMOUNT_LIST;
 
+    @ReloadableValue("${binarb.audit.oppositeDiffPercent.value}")
+    private Double AUDIT_OPPOSITE_DIFF_PERCENT_VALUE;
+
     protected final AuditService auditService;
     private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
     private final DEXRTService dexrtService;
@@ -88,15 +91,34 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         if (AUDIT_DIFF_PERCENT_VALUE != null) {
             auditDiffPercent(priceRecord, diffPercent, instrument);
         }
+
+        if (AUDIT_OPPOSITE_DIFF_PERCENT_VALUE != null) {
+            double oppositeDiffPercent = 100.0 * (priceRecord.getPrimaryDexBid() - priceRecord.getBenchmarkAsk()) / priceRecord.getPrimaryDexBid();
+            auditOppositeDiffPercent(priceRecord, oppositeDiffPercent, instrument);
+            healthMonitor.getCurrentOppositeDiffPercent().put(instrument.getKey(), oppositeDiffPercent);
+        }
         return diffPercent >= ENTRY_DIFF_PERCENT;
+    }
+
+    private void auditOppositeDiffPercent(PriceRecord priceRecord, double oppositeDiffPercent, Instrument instrument) {
+        if (oppositeDiffPercent > AUDIT_OPPOSITE_DIFF_PERCENT_VALUE &&
+                healthMonitor.getCurrentOppositeDiffPercent().getOrDefault(instrument.getKey(), -100.0) < AUDIT_OPPOSITE_DIFF_PERCENT_VALUE // prev value
+        ) {
+            double benchmarkSpreadPercent = 100.0 * (priceRecord.getBenchmarkAsk() - priceRecord.getBenchmarkBid()) / priceRecord.getBenchmarkAsk();
+            DiffAuditObj diffAuditObj = DiffAuditObj.builder()
+                    .priceRecord(priceRecord)
+                    .benchmarkSpreadPercent(benchmarkSpreadPercent)
+                    .build();
+            auditService.audit(AuditType.OPPOSITE_DIFF_PERCENT, "oppositeDiffPercent: " + oppositeDiffPercent, instrument.getKey().toString(), diffAuditObj);
+        }
     }
 
     private void auditDiffPercent(PriceRecord priceRecord, double diffPercent, Instrument instrument) {
          if (diffPercent >= AUDIT_DIFF_PERCENT_VALUE &&
-             healthMonitor.getCurrentDiffPercent().getOrDefault(new InstrumentKey(priceRecord.getInstrument(), priceRecord.getDexName()), -100.0) < AUDIT_DIFF_PERCENT_VALUE// prev value
+             healthMonitor.getCurrentDiffPercent().getOrDefault(instrument.getKey(), -100.0) < AUDIT_DIFF_PERCENT_VALUE// prev value
              ) {
 
-            double benchmarkSpreadPercent = 100.0 * (priceRecord.getBenchmarkAsk() - priceRecord.getBenchmarkBid()) / priceRecord.getPrimaryDexAsk();
+            double benchmarkSpreadPercent = 100.0 * (priceRecord.getBenchmarkAsk() - priceRecord.getBenchmarkBid()) / priceRecord.getBenchmarkAsk();
             DiffAuditObj diffAuditObj = DiffAuditObj.builder()
                     .priceRecord(priceRecord)
                     .inOutSpreadPercent(pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord))
