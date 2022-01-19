@@ -83,6 +83,9 @@ public class DtoMapper {
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);
 
         Map<String, Long> currentTimeLagSeconds = new HashMap<>();
+        Map<String, Double> positiveOppositeDiff = new HashMap<>();
+        Map<String, Double> currentDexSpread = new HashMap<>();
+
         Map<InstrumentKey, PriceRecord> lastPrices = priceRecorder.getLastPrices();
         for (Map.Entry<InstrumentKey, PriceRecord> entry : lastPrices.entrySet()) {
             String instrument = entry.getKey().toString();
@@ -91,8 +94,16 @@ public class DtoMapper {
             if (Math.abs(diffSeconds) > 300) { // > 5 min
                 currentTimeLagSeconds.put(instrument, diffSeconds);
             }
+
+            double oppositeDiffVal = 100.0 * (priceRecord.getPrimaryDexBid() - priceRecord.getBenchmarkAsk()) / priceRecord.getPrimaryDexBid();
+            if (oppositeDiffVal > 0.0) {
+                positiveOppositeDiff.put(instrument, oppositeDiffVal);
+            }
+            currentDexSpread.put(instrument, 100.0 * (priceRecord.getPrimaryDexAsk() - priceRecord.getPrimaryDexBid()) / priceRecord.getPrimaryDexAsk());
         }
         healthMonitorDto.setCurrentTimeLagSeconds(currentTimeLagSeconds);
+        healthMonitorDto.setCurrentPositiveOppositeDiffPercent(positiveOppositeDiff);
+        healthMonitorDto.setCurrentDexSpread(currentDexSpread);
 
         return healthMonitorDto;
     }
