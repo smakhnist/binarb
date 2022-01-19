@@ -117,6 +117,16 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 }
 
                 @Override
+                public void handleTransportError(WebSocketSession session, Throwable exception) throws Exception {
+                    log.error("dexrt session {} transport error: {}", session.getId(), exception.getMessage(), exception);
+                }
+
+                @Override
+                public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
+                    log.error("dexrt session {} connection has been closed with status: {}", session.getId(), status);
+                }
+
+                @Override
                 public void handleTextMessage(WebSocketSession session, TextMessage message) {
                     String payload = message.getPayload();
                     try {
