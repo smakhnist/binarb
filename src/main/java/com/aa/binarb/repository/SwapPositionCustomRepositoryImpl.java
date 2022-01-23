@@ -12,7 +12,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
-import org.springframework.data.mongodb.core.aggregation.LookupOperation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
@@ -26,7 +25,6 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
     @Override
     public List<SwapPosition> getActivePositions() {
         Aggregation aggregation = Aggregation.newAggregation(
-                buildLookup(),
                 Aggregation.match(Criteria.where("positionStatus").nin(PositionStatus.FINISHED)),
                 Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
         );
@@ -41,7 +39,6 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         long count = mongoTemplate.count(countQuery, SwapPosition.class);
 
         Aggregation aggregation = Aggregation.newAggregation(
-                buildLookup(),
                 Aggregation.match(criteria),
                 Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate")),
                 Aggregation.skip((long) pageable.getPageNumber() * pageable.getPageSize()),
@@ -50,14 +47,5 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
 
         return new PageImpl<>(aggregate.getMappedResults(), pageable, count);
-    }
-
-    // todo kaniztra we need it?
-    private LookupOperation buildLookup() {
-        return LookupOperation.newLookup()
-                .from("swapTransaction")
-                .localField("exitTransactionOid")
-                .foreignField("_id")
-                .as("exitTransaction");
     }
 }
