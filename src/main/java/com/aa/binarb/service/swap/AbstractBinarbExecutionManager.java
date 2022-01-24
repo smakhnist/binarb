@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
@@ -58,6 +57,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
+    protected final SwapPositionCoreService swapPositionCoreService;
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final BlockchainSwapService blockchainSwapService;
     protected final HealthMonitor healthMonitor;

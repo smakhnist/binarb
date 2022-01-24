@@ -36,9 +36,9 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private final BlockchainTransferService blockchainTransferService;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                       BlockchainTransferService blockchainTransferService, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
+                                       SwapPositionCoreService swapPositionCoreService, BlockchainTransferService blockchainTransferService, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
                                        AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator, DEXRTService dexrtService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, dexrtService);
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapPositionCoreService, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, dexrtService);
         this.blockchainTransferService = blockchainTransferService;
     }
 
