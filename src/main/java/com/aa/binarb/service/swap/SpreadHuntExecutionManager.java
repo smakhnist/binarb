@@ -50,6 +50,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 int progressPositionsAmountOfQuoteCurrency = swapPositionCoreService.getProgressPositionsAmountOfQuoteCurrency(instrument.getQuoteCurrency());
                 if (progressPositionsAmountOfQuoteCurrency >= MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY) {
                     log.info("There are already {} simultaneous positions in progress for quote currency {}", progressPositionsAmountOfQuoteCurrency, instrument.getQuoteCurrency());
+                    return false;
                 }
             }
             // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
