@@ -62,7 +62,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             } else {
                 auditService.audit(AuditType.SKIP_TRADE_BY_SPREAD,
                         String.format("Skip signal by spread. Current spread: %.2f, targetProfitConsiderSpread: %.2f", spread, targetProfitConsiderSpread),
-                        priceRecord.getInstrument());
+                        instrument.getKey().toString());
                 return false;
             }
         } else {
