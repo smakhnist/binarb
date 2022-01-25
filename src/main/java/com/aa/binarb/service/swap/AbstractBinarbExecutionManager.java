@@ -182,7 +182,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
         double acceptableSlippagePercent = entryDiffPercent - EXIT_DIFF_PERCENT - inOutSpreadPercent - MIN_DESIRED_PROFIT_PERCENT;
         // we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
-        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, ENTRY_DIFF_PERCENT - EXIT_DIFF_PERCENT);
+        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, ENTRY_DIFF_PERCENT - EXIT_DIFF_PERCENT - MIN_DESIRED_PROFIT_PERCENT);
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
