@@ -50,14 +50,18 @@ public class SwapPositionService {
             if (swapPosition.getEntryTransactionId() != null) {
                 SwapTransaction entryTransaction = swapTransactionMap.get(swapPosition.getEntryTransactionId());
                 if (entryTransaction.getStatus() == TransactionStatus.FINISHED) {
-                    Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
-                    PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
-
-                    double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getExecutionPrice(), entryTransaction.getActualAmountOut());
-                    swapPosition.setPnl(pnl);
-                    Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());
-                    if (quoteCurrencyPrice != null) {
-                        swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
+                    try {
+                        Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
+                        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
+                        double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getExecutionPrice(), entryTransaction.getActualAmountOut());
+                        swapPosition.setPnl(pnl);
+                        Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());
+                        if (quoteCurrencyPrice != null) {
+                            swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
+                        }
+                    } catch (Exception e) {
+                        log.error(String.format("Can not calculate pnl for swap position %s - %s",
+                                swapPosition.getId(), swapPosition.getInstrument()), e);
                     }
                 }
             }
