@@ -58,10 +58,10 @@ public class TransactionStatusManager {
                         try {
                             doOnTransactionFinish(swapTransaction, transactionReceiptResponse);
                             sendTGStatusSuccess(swapTransaction);
+                            setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
                         } catch (Exception e) {
                             logAndSendTGError(String.format("Error on extracting finished transaction details '%s'", transactionHash), e);
-                        } finally {
-                            setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
+                            setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);
                         }
                     } else {
                         swapTransaction.setErrorReason("Transaction reverted"); // TODO: can implement getting full error
