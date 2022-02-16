@@ -6,4 +6,5 @@ public enum AuditType {
     DIFF_PERCENT,
     SCALE_PROJECTION,
     OPPOSITE_DIFF_PERCENT,
+    SWAP_ERROR
 }
