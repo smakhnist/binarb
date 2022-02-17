@@ -2,9 +2,11 @@ package com.aa.binarb.controller;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
+import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.service.swap.SwapPositionService;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +43,11 @@ public class BinarbController {
     @DeleteMapping("/delete-position/{positionId}")
     public void deletePosition(@PathVariable String positionId) {
         swapPositionService.deleteById(positionId);
+    }
+
+    @DeleteMapping("/delete-all-errors")
+    public void deleteAllErrorsPositions() {
+       swapPositionService.getActivePositions().stream().filter(swapPosition -> swapPosition.getPositionStatus().isError()).forEach(swapPosition -> deletePosition(swapPosition.getId()));
     }
 
     @PostMapping("/close-position/{positionId}")
