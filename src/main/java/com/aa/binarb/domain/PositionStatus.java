@@ -1,5 +1,8 @@
 package com.aa.binarb.domain;
 
+import java.util.Arrays;
+import java.util.List;
+
 public enum PositionStatus {
     SWAP_INITIALIZED,
     SWAP_ERROR,
@@ -19,4 +22,10 @@ public enum PositionStatus {
     BINANCE_EXCHANGE_DONE,
 
     FINISHED;
+
+    public static final List<PositionStatus> ERROR_STATUSES = Arrays.asList(SWAP_ERROR, REVERSE_SWAP_ERROR, BINANCE_DEPOSIT_FAILED, BINANCE_EXCHANGE_FAILED);
+
+    public boolean isError() {
+        return ERROR_STATUSES.contains(this);
+    }
 }

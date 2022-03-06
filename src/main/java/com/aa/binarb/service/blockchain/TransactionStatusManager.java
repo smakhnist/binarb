@@ -5,13 +5,20 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.exception.ExternalApiException;
+import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.PriceRecorder;
+import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.bscscan.BscscanService;
 import com.aa.binarb.service.blockchain.bscscan.BscscanSwapCoreInfoBuilder;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
@@ -38,6 +45,9 @@ public class TransactionStatusManager {
     private final BscscanService bscscanService;
     private final BscscanSwapCoreInfoBuilder bscscanSwapCoreInfoBuilder;
     private final TelegramSender telegramSender;
+    private final PriceRecorder priceRecorder;
+    private final InstrumentRepository instrumentRepository;
+    private final AuditService auditService;
 
     @Value("${binarb.telegram.receiver.channel}")
     private String TELEGRAM_CHANNEL;
@@ -67,6 +77,17 @@ public class TransactionStatusManager {
                         swapTransaction.setErrorReason("Transaction reverted"); // TODO: can implement getting full error
                         setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
                         sendTGStatusError(swapTransaction);
+
+                        SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
+                        Instrument instrument = instrumentRepository.getById(swapPosition.getInstrumentId());
+                        PriceRecord priceRecord = priceRecorder.getLatest(instrument.getKey());
+
+                        auditService.audit(AuditType.SWAP_ERROR,
+                                String.format("Transaction error. Entry ask price: %.8f, ask price on error:%.8f",
+                                        swapPosition.getEntryPriceRecord().getPrimaryDexAsk(),
+                                        priceRecord.getPrimaryDexAsk()),
+                                instrument.getKey().toString());
+
                     }
                 }
             } catch (Exception e) {
