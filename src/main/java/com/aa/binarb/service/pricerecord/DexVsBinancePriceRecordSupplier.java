@@ -89,6 +89,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .primaryDexAsk(dexOfferRT.getAsk())
                 .primaryDexBidSize(dexOfferRT.getAmount())
                 .primaryDexAskSize(dexOfferRT.getAmount())
+                .primaryDexBidPath(dexOfferRT.getBidPath())
+                .primaryDexAskPath(dexOfferRT.getAskPath())
 
                 .benchmarkBid(databankQuote.getBid())
                 .benchmarkAsk(databankQuote.getAsk())

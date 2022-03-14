@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.util.List;
+
 @Getter
 @Builder
 @AllArgsConstructor
@@ -25,6 +27,12 @@ public class DexOfferRT extends RTMessage {
 
     @JsonProperty(value = "ask")
     private Double ask;
+
+    @JsonProperty(value = "bid_path")
+    private List<String> bidPath;
+
+    @JsonProperty(value = "ask_path")
+    private List<String> askPath;
 
     @JsonProperty(value = "amount")
     private double amount;

@@ -1,6 +1,7 @@
 package com.aa.binarb.domain.transaction;
 
 import java.util.Date;
+import java.util.List;
 
 import javax.validation.constraints.NotNull;
 
@@ -26,6 +27,8 @@ public class SwapTransaction {
     private String positionId;
 
     private String transactionHash;
+
+    private List<String> executionPath;
 
     @NotNull
     private String instrumentName;

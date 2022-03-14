@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -16,6 +18,8 @@ public class DexPriceResponse {
     long time;
     Double askPrice;
     Double bidPrice;
+    List<String> askPath;
+    List<String> bidPath;
     double amount;
     long requestTime;
 }

@@ -1,6 +1,7 @@
 package com.aa.binarb.domain;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -25,6 +26,9 @@ public class PriceRecord {
     private double primaryDexAsk;
     private double primaryDexBidSize;
     private double primaryDexAskSize;
+
+    private List<String> primaryDexBidPath;
+    private List<String> primaryDexAskPath;
 
     private Date benchmarkTime;
     private double benchmarkBid;

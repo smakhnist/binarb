@@ -1,6 +1,7 @@
 package com.aa.binarb.controller.dto;
 
 import java.util.Date;
+import java.util.List;
 
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
@@ -14,6 +15,7 @@ public class SwapTransactionDto {
     private String id;
     private String positionId;
     private String transactionHash;
+    private List<String> executionPath;
 
     private String instrumentName;
 
