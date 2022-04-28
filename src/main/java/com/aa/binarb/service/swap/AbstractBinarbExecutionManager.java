@@ -1,12 +1,12 @@
 package com.aa.binarb.service.swap;
 
 import java.util.Date;
-import java.util.LinkedHashMap;
+
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
-import java.util.stream.Collectors;
+
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
@@ -21,18 +21,14 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.audit.domain.DiffAuditObj;
-import com.aa.binarb.service.audit.domain.ScaleProjectionObj;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.dexrt.DEXRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
-import com.aa.dexrt.api.DexPriceResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.util.CollectionUtils;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -74,7 +70,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     protected final AuditService auditService;
     private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
-    private final DEXRTService dexrtService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
@@ -126,33 +121,33 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                     .build();
             auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, instrument.getKey().toString(), diffAuditObj);
 
-            if (!CollectionUtils.isEmpty(AUDIT_SCALE_AMOUNT_LIST)){
-                auditHelperExecutor.execute(() -> {
-                    try {
-                        // get amounts request
-                        double thisCoinTradeSize = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-                        double multiplierPerUSD = thisCoinTradeSize / TRADESIZE.getOrDefault("USDT", TRADESIZE.get("BUSD")).doubleValue();
-                        List<Number> auditScaleAmountListRequest = AUDIT_SCALE_AMOUNT_LIST.stream().map(x -> x.doubleValue() * multiplierPerUSD).collect(Collectors.toList());
-
-                        String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
-                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, auditScaleAmountListRequest, instrument.getExchangeTokenId());
-
-                        Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
-                        for (DexPriceResponse dexBidOffer : bidOfferList) {
-                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
-                            amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
-                        }
-                        ScaleProjectionObj build = ScaleProjectionObj.builder()
-                                .diffPercent(diffPercent)
-                                .amountToDiffPercent(amountToDiffPercent)
-                                .offerList(bidOfferList)
-                                .build();
-                        auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getKey().toString(), build);
-                    } catch (Exception e) {
-                        log.error("Error on SCALE_PROJECTION audit:", e);
-                    }
-                });
-            }
+//            if (!CollectionUtils.isEmpty(AUDIT_SCALE_AMOUNT_LIST)){
+//                auditHelperExecutor.execute(() -> {
+//                    try {
+//                        // get amounts request
+//                        double thisCoinTradeSize = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+//                        double multiplierPerUSD = thisCoinTradeSize / TRADESIZE.getOrDefault("USDT", TRADESIZE.get("BUSD")).doubleValue();
+//                        List<Number> auditScaleAmountListRequest = AUDIT_SCALE_AMOUNT_LIST.stream().map(x -> x.doubleValue() * multiplierPerUSD).collect(Collectors.toList());
+//
+//                        String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
+//                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, auditScaleAmountListRequest, instrument.getExchangeTokenId());
+//
+//                        Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
+//                        for (DexPriceResponse dexBidOffer : bidOfferList) {
+//                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
+//                            amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
+//                        }
+//                        ScaleProjectionObj build = ScaleProjectionObj.builder()
+//                                .diffPercent(diffPercent)
+//                                .amountToDiffPercent(amountToDiffPercent)
+//                                .offerList(bidOfferList)
+//                                .build();
+//                        auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getKey().toString(), build);
+//                    } catch (Exception e) {
+//                        log.error("Error on SCALE_PROJECTION audit:", e);
+//                    }
+//                });
+//            }
         }
     }
 
@@ -172,7 +167,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
         swapPosition.setInstrumentId(instrument.getId());
         swapPosition.setInstrument(instrument.getPair());
-        swapPosition.setDexName(instrument.getPrimaryDexName());
+        swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
         double entryDiffPercent = entryPriceRecord.calculateAndGetDiffPercent();

@@ -15,7 +15,6 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.dexrt.DEXRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -38,8 +37,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                       SwapTransactionRepository swapTransactionRepository,
                                       SwapPositionCoreService swapPositionCoreService, BlockchainSwapService blockchainSwapService,
                                       HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService,
-                                      PnlAndSpreadCalculator pnlAndSpreadCalculator, DEXRTService dexrtService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapPositionCoreService, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, dexrtService);
+                                      PnlAndSpreadCalculator pnlAndSpreadCalculator) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapPositionCoreService, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService);
     }
 
     @Override

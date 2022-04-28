@@ -18,7 +18,7 @@ public class PriceRecord {
     @JsonIgnore
     private String instrument;
     @JsonIgnore
-    private DexName dexName;
+    private DexInfo dexInfo;
     private Date createdDate;
 
     private Date primaryDexTime;

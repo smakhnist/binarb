@@ -68,7 +68,7 @@ public class BinarbEngine {
         List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
 
         for (SwapPosition swapPosition : activePositionsList) {
-            InstrumentKey instrumentKey = new InstrumentKey(swapPosition.getInstrument(), swapPosition.getDexName());
+            InstrumentKey instrumentKey = new InstrumentKey(swapPosition.getInstrument(), swapPosition.getDexInfo());
             if (supportedPairs.contains(instrumentKey)) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
                 activePositions.put(instrumentKey, swapPosition.getId());

@@ -1,4 +1,4 @@
-package com.aa.dexrt.api;
+package com.aa.binarb.service.blockchain.price.service.entities;
 
 
 import lombok.AllArgsConstructor;
@@ -14,12 +14,14 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 @ToString
-public class DexPriceResponse {
+public class PriceResponse {
+    long requestTime;
     long time;
     Double askPrice;
     Double bidPrice;
+    String pair;
+    String dex;
     List<String> askPath;
     List<String> bidPath;
     double amount;
-    long requestTime;
 }
