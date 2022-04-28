@@ -92,6 +92,7 @@ public class BlockchainSwapService {
 
                 if (0 == defaultIfNull(swapResponse.getError(), 0)) { // no error
                     swapTransaction.setTransactionHash(swapResponse.getTransactionHash());
+                    swapTransaction.setExecutionPath(swapResponse.getPath());
                     swapTransaction.setSubmittedDate(new Date());
                     swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
                     sendTGTransactionInitiated(swapTransaction);
