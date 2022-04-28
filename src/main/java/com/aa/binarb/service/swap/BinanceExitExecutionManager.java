@@ -17,6 +17,7 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.BlockchainTransferService;
+import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
 import com.aa.binarb.service.databank.DatabankService;
 
 import com.aa.binarb.service.support.HealthMonitor;
@@ -37,8 +38,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                        SwapPositionCoreService swapPositionCoreService, BlockchainTransferService blockchainTransferService, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
-                                       AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapPositionCoreService, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService);
+                                       AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator, BlockChainPriceService blockChainPriceService) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapPositionCoreService, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, blockChainPriceService);
         this.blockchainTransferService = blockchainTransferService;
     }
 
