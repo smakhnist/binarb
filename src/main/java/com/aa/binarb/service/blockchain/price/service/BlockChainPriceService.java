@@ -259,7 +259,6 @@ public class BlockChainPriceService {
                 }
             } catch (BlockChainCalculatePriceException e) {
                 // no price. skip
-
             } catch (Exception e) {
                 log.error(String.format("Error during get price for %s in %s", tokenId, currencyTokenId), e);
             }
@@ -383,11 +382,11 @@ public class BlockChainPriceService {
 
 
     private BigInteger getAmountOut(BigInteger weiAmountIn, DexInfo dexInfo, BigInteger reserveIn, BigInteger reserveOut) {
-        if (weiAmountIn.longValue() <= 0) {
+        if (weiAmountIn.compareTo(BigInteger.valueOf(0)) <= 0) {
             throw new BlockChainCalculatePriceException("INSUFFICIENT_INPUT_AMOUNT");
         }
 
-        if (reserveIn.longValue() <= 0 || reserveOut.longValue() <=0) {
+        if (reserveIn.compareTo(BigInteger.valueOf(0)) <= 0 || reserveOut.compareTo(BigInteger.valueOf(0)) <= 0) {
             throw new BlockChainCalculatePriceException("INSUFFICIENT_LIQUIDITY");
         }
 
@@ -413,11 +412,11 @@ public class BlockChainPriceService {
 
 
     private BigInteger getAmountIn(BigInteger weiAmountOut, DexInfo dexInfo, BigInteger reserveIn, BigInteger reserveOut) {
-        if (weiAmountOut.longValue() <= 0) {
+        if (weiAmountOut.compareTo(BigInteger.valueOf(0)) <= 0) {
             throw new BlockChainCalculatePriceException("INSUFFICIENT_OUTPUT_AMOUNT");
         }
 
-        if (reserveIn.longValue() <= 0 || reserveOut.longValue() <=0) {
+        if (reserveIn.compareTo(BigInteger.valueOf(0)) <= 0 || reserveOut.compareTo(BigInteger.valueOf(0)) <= 0) {
             throw new BlockChainCalculatePriceException("INSUFFICIENT_LIQUIDITY");
         }
 
