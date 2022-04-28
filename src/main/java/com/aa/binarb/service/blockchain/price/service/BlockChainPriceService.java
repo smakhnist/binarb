@@ -127,28 +127,34 @@ public class BlockChainPriceService {
 
                     if (!pairIdToPair.containsKey(pairId1) || !pairIdToPair.containsKey(pairId2)) {
                         try {
-
                             String pairTokenId = factoryAbiProvider.get(factoryId).getPair(tokenFrom, tokenTo).send();
-                            PairAbi pairAbi = pairAbiProvider.get(pairTokenId);
-                            // Need to know the order of coins in this pair
-                            String token0 = pairAbi.token0().send();
-                            String token1 = pairAbi.token1().send();
+                            // if pair exists
+                            if (!pairTokenId.equalsIgnoreCase("0x0000000000000000000000000000000000000000")) {
+                                PairAbi pairAbi = pairAbiProvider.get(pairTokenId);
 
-                            Pair pair = new Pair(dexName, token0, token1, new Reserves(BigInteger.valueOf(0), BigInteger.valueOf(0)));
+                                // Need to know the order of coins in this pair
+                                String token0 = pairAbi.token0().send();
+                                String token1 = pairAbi.token1().send();
 
-                            Disposable filter = pairAbiProvider.get(pairTokenId).syncEventFlowable(block, block).subscribe(syncEventResponse -> onSync(pair, syncEventResponse),
-                                    throwable -> onError(instrument, throwable));
+                                Pair pair = new Pair(dexName, token0, token1, new Reserves(BigInteger.valueOf(0), BigInteger.valueOf(0)));
 
-                            pairIdToPair.put(pairId1, pair);
-                            pairIdToPair.put(pairId2, pair);
+                                Disposable filter = pairAbiProvider.get(pairTokenId).syncEventFlowable(block, block).subscribe(syncEventResponse -> onSync(pair, syncEventResponse),
+                                        throwable -> onError(instrument, throwable));
 
-                            filters.add(filter);
+                                pairIdToPair.put(pairId1, pair);
+                                pairIdToPair.put(pairId2, pair);
+
+                                filters.add(filter);
+
+                                instrumentKeyToPairs.get(instrument.getKey()).add(pair);
+                            }
+
                         }catch (Exception e) {
                             throw new BlockChainPriceServiceException(String.format("Failed subscribe to pair %s", instrument.getPair()), e);
                         }
                     }
 
-                    instrumentKeyToPairs.get(instrument.getKey()).add(pairIdToPair.get(pairId1));
+
                 }
             }
         }
@@ -229,7 +235,7 @@ public class BlockChainPriceService {
 
         if (bestPath == null) {
             // can't get price for any path
-            throw new BlockChainPriceServiceException(String.format("Can not get ask price from %s to %s", tokenId, currencyTokenId));
+            throw new BlockChainPriceServiceException(String.format("Can not get bid price from %s to %s", tokenId, currencyTokenId));
         }
 
         return new BestPriceResponse(bestPath, bestBid);
