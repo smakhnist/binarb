@@ -104,6 +104,7 @@ public class BlockChainPriceService {
     }
 
     public void start(List<Instrument> instrumentsList) {
+        int subscribed = 0;
         for (Instrument instrument : instrumentsList) {
             String factoryId = instrument.getPrimaryDexInfo().getFactoryContractTokenId();
 
@@ -158,6 +159,9 @@ public class BlockChainPriceService {
 
                 }
             }
+
+            subscribed++;
+            log.info(String.format("Subscribed to %s of %s instruments", subscribed, instrumentsList.size()));
         }
 
         log.info(String.format("Service started. %s filters created", filters.size()));
@@ -166,10 +170,11 @@ public class BlockChainPriceService {
     private void onSync(Pair pair, PairAbi.SyncEventResponse syncEventResponse) {
         pair.getReserves().setReserve0(syncEventResponse.reserve0);
         pair.getReserves().setReserve1(syncEventResponse.reserve1);
-
-        for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
-            if (entry.getValue().contains(pair)) {
-                priceUpdateListener.onPriceUpdate(entry.getKey());
+        if (priceUpdateListener != null) {
+            for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
+                if (entry.getValue().contains(pair)) {
+                    priceUpdateListener.onPriceUpdate(entry.getKey());
+                }
             }
         }
     }

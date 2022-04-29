@@ -115,9 +115,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             pairToInstruments.putIfAbsent(instr.getPair(), new ArrayList<>());
             pairToInstruments.get(instr.getPair()).add(instr);
         }
-
-        blockChainPriceService.addPriceUpdateListener(this::onPriceUpdate);
         blockChainPriceService.start(instrumentsList);
+        blockChainPriceService.addPriceUpdateListener(this::onPriceUpdate);
 
 
         new Thread(() -> {
