@@ -1,5 +1,6 @@
 package com.aa.binarb.service.dex;
 
+import java.util.List;
 import java.util.Map;
 
 import com.aa.binarb.component.RestCaller;
@@ -31,7 +32,7 @@ public class DEXServiceImpl implements DEXService {
         return restCaller.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, TokenInfoResponse.class);
     }
 
-    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId,int deadlineSeconds, Integer gasLimit, Integer gasPrice)
+    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId,int deadlineSeconds, Integer gasLimit, Integer gasPrice, List<String> path)
             throws BlockchainNodesNotResponding {
         String url = NetUtil.buildUrl(dexNodeSelector.getActiveNodeEndpoint(), "swap");
         Map<String, Object> params = Map.of("token_from", tokenFrom,
@@ -41,7 +42,8 @@ public class DEXServiceImpl implements DEXService {
                                             "min_amount_out", String.valueOf(minAmountOut),
                                             "dex_token_id", dexTokenId,
                                             "gas_limit",String.valueOf(gasLimit),
-                                            "gas_price",String.valueOf(gasPrice));
+                                            "gas_price",String.valueOf(gasPrice),
+                                            "path",String.join(",", path));
         return restCaller.callForObject(url, HttpMethod.POST, params, SwapResponse.class);
     }
 

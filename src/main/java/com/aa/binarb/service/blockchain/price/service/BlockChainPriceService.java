@@ -16,6 +16,7 @@ import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
 import io.reactivex.disposables.Disposable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.util.Base64Utils;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
@@ -74,7 +75,7 @@ public class BlockChainPriceService {
     private String PRICE_BLOCK_NAME;
 
 
-    private IPriceUpdateListener updatePriceListener;
+    private IPriceUpdateListener priceUpdateListener;
 
     private FactoryAbiProvider factoryAbiProvider;
     private PairAbiProvider pairAbiProvider;
@@ -158,6 +159,8 @@ public class BlockChainPriceService {
                 }
             }
         }
+
+        log.info(String.format("Service started. %s filters created", filters.size()));
     }
 
     private void onSync(Pair pair, PairAbi.SyncEventResponse syncEventResponse) {
@@ -166,7 +169,7 @@ public class BlockChainPriceService {
 
         for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
             if (entry.getValue().contains(pair)) {
-                updatePriceListener.onPriceUpdate(entry.getKey());
+                priceUpdateListener.onPriceUpdate(entry.getKey());
             }
         }
     }
@@ -200,8 +203,8 @@ public class BlockChainPriceService {
         }
     }
 
-    public void addFeedListener(IPriceUpdateListener priceFeedListener) {
-        updatePriceListener = priceFeedListener;
+    public void addPriceUpdateListener(IPriceUpdateListener priceUpdateListener) {
+        this.priceUpdateListener = priceUpdateListener;
     }
 
     private BestPriceResponse bestBidPrice(String tokenId, String currencyTokenId, double amount, DexInfo dexInfo) {
@@ -214,7 +217,6 @@ public class BlockChainPriceService {
 
         double bestBid = Double.NEGATIVE_INFINITY;
         List<String> bestPath = null;
-
 
         for (List<String> path : bidPaths) {
             try {
@@ -251,7 +253,6 @@ public class BlockChainPriceService {
 
         double bestAsk = Double.POSITIVE_INFINITY;
         List<String> bestPath = null;
-
 
         for (List<String> path : askPaths) {
             try {
@@ -381,6 +382,9 @@ public class BlockChainPriceService {
         amounts[0] = weiAmountIn;
         for (int i = 0; i < path.size() - 1; i++) {
             Reserves reserves = getReserves(dexInfo, path.get(i), path.get(i + 1));
+            if (reserves == null) {
+                throw new BlockChainCalculatePriceException("Pair not exists");
+            }
             amounts[i + 1] = getAmountOut(amounts[i], dexInfo, reserves.getReserve0(), reserves.getReserve1());
         }
         return amounts;
@@ -411,6 +415,9 @@ public class BlockChainPriceService {
         amounts[path.size() - 1] = weiAmountOut;
         for (int i = path.size() - 1; i > 0; i--) {
             Reserves reserves = getReserves(dexInfo, path.get(i - 1), path.get(i));
+            if (reserves == null) {
+                throw new BlockChainCalculatePriceException("Pair not exists");
+            }
             amounts[i - 1] = getAmountIn(amounts[i], dexInfo, reserves.getReserve0(), reserves.getReserve1());
         }
         return amounts;
@@ -435,8 +442,12 @@ public class BlockChainPriceService {
     private Reserves getReserves(DexInfo dexInfo, String tokenA, String tokenB) {
         String pairId = Pair.buildPairId(dexInfo.name(), tokenA, tokenB);
         Pair pair = pairIdToPair.get(pairId);
-        Reserves reserves = pair.getReserves();
-        return tokenA.equalsIgnoreCase(pair.getToken0()) ? reserves : new Reserves(reserves.getReserve1(), reserves.getReserve0());
+        if (pair != null) {
+            Reserves reserves = pair.getReserves();
+            return tokenA.equalsIgnoreCase(pair.getToken0()) ? reserves : new Reserves(reserves.getReserve1(), reserves.getReserve0());
+        } else {
+            return null;
+        }
     }
 
 

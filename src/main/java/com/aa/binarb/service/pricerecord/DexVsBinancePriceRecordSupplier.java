@@ -6,10 +6,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
@@ -118,7 +116,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             pairToInstruments.get(instr.getPair()).add(instr);
         }
 
-        blockChainPriceService.addFeedListener(this::onPriceUpdate);
+        blockChainPriceService.addPriceUpdateListener(this::onPriceUpdate);
         blockChainPriceService.start(instrumentsList);
 
 
