@@ -69,6 +69,10 @@ public class SwapPositionService {
         return activePositions;
     }
 
+    public List<SwapPosition> getEntryErrorPositions() {
+        return swapPositionCustomRepository.getEntryErrorPositions();
+    }
+
     public Page<SwapPosition> getClosedPositions(PageRequest pageRequest) {
         return swapPositionCustomRepository.getClosedPositions(pageRequest);
     }

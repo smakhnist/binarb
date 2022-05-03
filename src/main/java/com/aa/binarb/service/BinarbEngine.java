@@ -14,6 +14,7 @@ import javax.annotation.PostConstruct;
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
+import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
@@ -138,19 +139,12 @@ public class BinarbEngine {
             return;
         } else {
             swapPosition = swapPositionOptional.get();
+
+            if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR) {
+                activePositions.remove(instrumentKey);
+                return;
+            }
         }
-
-        //  Temporarily commented.
-
-//        // if entry transaction has "execution_reverted" error
-//        if (!StringUtils.isEmpty(swapPosition.getEntryTransactionId())) {
-//            SwapTransaction entryTransaction = transactionRepository.getById(swapPosition.getEntryTransactionId());
-//            if (entryTransaction.getStatus().isError() && entryTransaction.getErrorReason().equalsIgnoreCase("execution_reverted")) {
-//                swapPositionService.deleteById(positionId);
-//                activePositions.remove(instrumentKey);
-//                return;
-//            }
-//        }
 
         if (!StringUtils.isEmpty(swapPosition.getExitTransactionId())) {
             Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());

@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.aa.binarb.domain.DexInfo;
@@ -135,6 +136,18 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         List<Instrument> instruments = pairToInstruments.get(pair);
                         if (!CollectionUtils.isEmpty(instruments)) { // yes all quotes from binance may have excessive pairs prices
                             DatabankQuote quote = entry.getValue();
+                            DatabankQuote prevQuote = databankQuoteMap.put(pair, quote);
+                            if (!Objects.equals(quote, prevQuote)) {
+                                for (Instrument instrument : instruments) {
+                                    PriceRecord priceRecord = buildPriceRecord(priceResponseMap.get(instrument.getKey()), quote);
+                                    if (priceRecord != null) {
+                                        synchronized (feedListener) {
+                                            feedListener.onPriceRecord(instrument, priceRecord);
+
+                                        }
+                                    }
+                                }
+                            }
                             databankQuoteMap.put(pair, quote);
                         }
                     }

@@ -25,13 +25,14 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
     @Override
     public List<SwapPosition> getActivePositions() {
         Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("positionStatus").nin(PositionStatus.FINISHED)),
+                Aggregation.match(Criteria.where("positionStatus").nin(PositionStatus.FINISHED, PositionStatus.SWAP_ERROR)),
                 Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
         );
         AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
         return aggregate.getMappedResults();
     }
 
+    @Override
     public Page<SwapPosition> getClosedPositions(Pageable pageable) {
         Criteria criteria = Criteria.where("positionStatus").is(PositionStatus.FINISHED);
         Query countQuery = new Query();
@@ -47,5 +48,16 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
 
         return new PageImpl<>(aggregate.getMappedResults(), pageable, count);
+    }
+
+
+    @Override
+    public List<SwapPosition> getEntryErrorPositions() {
+        Aggregation aggregation = Aggregation.newAggregation(
+                Aggregation.match(Criteria.where("positionStatus").is(PositionStatus.SWAP_ERROR)),
+                Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
+        );
+        AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
+        return aggregate.getMappedResults();
     }
 }

@@ -71,8 +71,8 @@ public class BlockChainPriceService {
     @Value("${blockchain.node.wallet.private.key}")
     private String WALLET_PRIVATE_KEY;
 
-    @Value("${blockchain.price.block.name}")
-    private String PRICE_BLOCK_NAME;
+    @Value("${blockchain.price.check_is_alive}")
+    private boolean CHECK_IS_ALIVE;
 
 
     private IPriceUpdateListener priceUpdateListener;
@@ -116,7 +116,7 @@ public class BlockChainPriceService {
 
             instrumentKeyToPairs.put(instrument.getKey(), new ArrayList<>());
 
-            DefaultBlockParameterName block = DefaultBlockParameterName.fromString(PRICE_BLOCK_NAME);
+            DefaultBlockParameterName latestBlock = DefaultBlockParameterName.LATEST;
 
             for (List<String> path : paths) {
                 for (int i = 0; i < path.size() - 1; i++) {
@@ -140,7 +140,7 @@ public class BlockChainPriceService {
 
                                 Pair pair = new Pair(dexName, token0, token1, new Reserves(BigInteger.valueOf(0), BigInteger.valueOf(0)));
 
-                                Disposable filter = pairAbiProvider.get(pairTokenId).syncEventFlowable(block, block).subscribe(syncEventResponse -> onSync(pair, syncEventResponse),
+                                Disposable filter = pairAbiProvider.get(pairTokenId).syncEventFlowable(latestBlock, latestBlock).subscribe(syncEventResponse -> onSync(pair, syncEventResponse),
                                         throwable -> onError(instrument, throwable));
 
                                 pairIdToPair.put(pairId1, pair);
