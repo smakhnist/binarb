@@ -16,17 +16,22 @@ import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
 import io.reactivex.disposables.Disposable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.util.Base64Utils;
+import org.web3j.abi.EventEncoder;
+import org.web3j.abi.EventValues;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.Web3jService;
 import org.web3j.protocol.core.DefaultBlockParameterName;
+import org.web3j.protocol.core.methods.request.EthFilter;
 import org.web3j.protocol.core.methods.response.EthSyncing;
+import org.web3j.protocol.core.methods.response.Log;
 import org.web3j.protocol.websocket.WebSocketService;
+import org.web3j.tx.Contract;
 import org.web3j.tx.gas.StaticGasProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.web3j.utils.Async;
 import org.web3j.utils.Numeric;
 
 import javax.annotation.PostConstruct;
@@ -74,6 +79,9 @@ public class BlockChainPriceService {
     @Value("${blockchain.price.check_is_alive}")
     private boolean CHECK_IS_ALIVE;
 
+    @Value("${blockchain.price.poll.interval}")
+    private long POLL_INTERVAL;
+
 
     private IPriceUpdateListener priceUpdateListener;
 
@@ -81,12 +89,16 @@ public class BlockChainPriceService {
     private PairAbiProvider pairAbiProvider;
 
     private final Map<String, Pair> pairIdToPair = new HashMap<>();
-    private final List<Disposable> filters = new ArrayList<>();
+    private final Map<String, Pair> pairTokenIdToPair = new HashMap<>();
     private final Map<InstrumentKey, List<Pair>> instrumentKeyToPairs = new HashMap<>();
+
+    private String syncEventHash;
+
+    private Disposable filter;
 
     @PostConstruct
     private void postConstruct() {
-        web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
+        web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD), POLL_INTERVAL, Async.defaultExecutorService());
 
         credentials = Credentials.create(WALLET_PRIVATE_KEY);
         // for getting price we don't need gas
@@ -94,17 +106,24 @@ public class BlockChainPriceService {
 
         factoryAbiProvider = new FactoryAbiProvider(web3j, credentials, staticGasProvider);
         pairAbiProvider = new PairAbiProvider(web3j, credentials, staticGasProvider);
+
+        syncEventHash = EventEncoder.encode(PairAbi.SYNC_EVENT);
     }
 
     public void stop() throws IOException {
-        filters.forEach(Disposable::dispose);
+        filter.dispose();
         pairIdToPair.clear();
-        filters.clear();
+        pairTokenIdToPair.clear();
         instrumentKeyToPairs.clear();
     }
 
     public void start(List<Instrument> instrumentsList) {
-        int subscribed = 0;
+        int count = 0;
+
+        DefaultBlockParameterName latestBlock = DefaultBlockParameterName.LATEST;
+
+        List<String> addresses = new ArrayList<>();
+
         for (Instrument instrument : instrumentsList) {
             String factoryId = instrument.getPrimaryDexInfo().getFactoryContractTokenId();
 
@@ -115,8 +134,6 @@ public class BlockChainPriceService {
             List<List<String>> paths = buildPaths(quoteCurrencyTokenId, instrument.getPrimaryDexTokenId());
 
             instrumentKeyToPairs.put(instrument.getKey(), new ArrayList<>());
-
-            DefaultBlockParameterName latestBlock = DefaultBlockParameterName.LATEST;
 
             for (List<String> path : paths) {
                 for (int i = 0; i < path.size() - 1; i++) {
@@ -133,43 +150,60 @@ public class BlockChainPriceService {
                             // if pair exists
                             if (!pairTokenId.equalsIgnoreCase("0x0000000000000000000000000000000000000000")) {
                                 PairAbi pairAbi = pairAbiProvider.get(pairTokenId);
-
                                 // Need to know the order of coins in this pair
                                 String token0 = pairAbi.token0().send();
                                 String token1 = pairAbi.token1().send();
 
                                 Pair pair = new Pair(dexName, token0, token1, new Reserves(BigInteger.valueOf(0), BigInteger.valueOf(0)));
 
-                                Disposable filter = pairAbiProvider.get(pairTokenId).syncEventFlowable(latestBlock, latestBlock).subscribe(syncEventResponse -> onSync(pair, syncEventResponse),
-                                        throwable -> onError(instrument, throwable));
-
                                 pairIdToPair.put(pairId1, pair);
                                 pairIdToPair.put(pairId2, pair);
 
-                                filters.add(filter);
+                                pairTokenIdToPair.put(pairTokenId, pair);
 
                                 instrumentKeyToPairs.get(instrument.getKey()).add(pair);
+
+                                addresses.add(pairTokenId);
                             }
-
                         }catch (Exception e) {
-                            throw new BlockChainPriceServiceException(String.format("Failed subscribe to pair %s", instrument.getPair()), e);
+                            throw new BlockChainPriceServiceException(String.format("Failed to get pair info %s", instrument.getPair()), e);
                         }
+                    }else {
+                        instrumentKeyToPairs.get(instrument.getKey()).add(pairIdToPair.get(pairId1));
                     }
-
-
                 }
             }
-
-            subscribed++;
-            log.info(String.format("Subscribed to %s of %s instruments", subscribed, instrumentsList.size()));
+            count++;
+            log.info(String.format("Got addresses for %s of %s instruments", count, instrumentsList.size()));
         }
 
-        log.info(String.format("Service started. %s filters created", filters.size()));
+
+
+        EthFilter ethFilter = new EthFilter(latestBlock, latestBlock, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
+
+        filter = web3j.ethLogFlowable(ethFilter).subscribe(this::onLog);
+
+        log.info(String.format("Service started. Filter created with %s addresses", addresses.size()));
     }
 
-    private void onSync(Pair pair, PairAbi.SyncEventResponse syncEventResponse) {
-        pair.getReserves().setReserve0(syncEventResponse.reserve0);
-        pair.getReserves().setReserve1(syncEventResponse.reserve1);
+    private void onLog(Log eventLog) {
+        try {
+            String eventHash = eventLog.getTopics().get(0);
+            if (eventHash.equals(syncEventHash)) {
+                Pair pair = pairTokenIdToPair.get(eventLog.getAddress());
+                EventValues eventValues = Contract.staticExtractEventParameters(PairAbi.SYNC_EVENT, eventLog);
+                BigInteger reserve0 = (BigInteger) eventValues.getNonIndexedValues().get(0).getValue();
+                BigInteger reserve1 = (BigInteger) eventValues.getNonIndexedValues().get(1).getValue();
+                onSync(pair, reserve0, reserve1);
+            }
+        } catch (Exception e) {
+            log.error("Failed process log", e);
+        }
+    }
+
+    private void onSync(Pair pair, BigInteger reserve0, BigInteger reserve1) {
+        pair.getReserves().setReserve0(reserve0);
+        pair.getReserves().setReserve1(reserve1);
         if (priceUpdateListener != null) {
             for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
                 if (entry.getValue().contains(pair)) {
@@ -179,13 +213,9 @@ public class BlockChainPriceService {
         }
     }
 
-    private void onError(Instrument instrument, Throwable throwable) {
-        log.error(String.format("Error in sync filter for %s", instrument.getPair()), throwable);
-    }
-
 
     public PriceResponse getPrice(Instrument instrument, double amount) {
-        if (isAlive()) {
+        if (!CHECK_IS_ALIVE || isAlive()) {
             long requestTime = System.currentTimeMillis();
             String quoteCurrency = instrument.getQuoteCurrency();
             String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
