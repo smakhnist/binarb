@@ -16,7 +16,7 @@
 
         <aa-loggly.version>0.0.1</aa-loggly.version>
         <guava.version>31.0.1-jre</guava.version>
-        <web3j.version>5.0.0</web3j.version>
+        <web3j.version>4.9.1</web3j.version>
         <resilience4j.version>1.7.1</resilience4j.version>
     </properties>
 

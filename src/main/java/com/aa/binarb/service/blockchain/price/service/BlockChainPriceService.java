@@ -274,7 +274,16 @@ public class BlockChainPriceService {
                 String quoteCurrency = instrument.getQuoteCurrency();
                 String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
                 BestPriceResponse bestAskPriceResponse = bestAskPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
+
+                if (bestAskPriceResponse == null) {
+                    return null;
+                }
+
                 BestPriceResponse bestBidPriceResponse = bestBidPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
+
+                if (bestBidPriceResponse == null) {
+                    return null;
+                }
 
                 return PriceResponse.builder()
                         .bidPrice(bestBidPriceResponse.getBestPrice())
@@ -327,8 +336,7 @@ public class BlockChainPriceService {
         }
 
         if (bestPath == null) {
-            // can't get price for any path
-            throw new BlockChainPriceServiceException(String.format("Can not get bid price from %s to %s", tokenId, currencyTokenId));
+            return null;
         }
 
         return new BestPriceResponse(bestPath, bestBid);
@@ -363,8 +371,7 @@ public class BlockChainPriceService {
         }
 
         if (bestPath == null) {
-            // can't get price for any path
-            throw new BlockChainPriceServiceException(String.format("Can not get ask price from %s to %s", tokenId, currencyTokenId));
+            return null;
         }
 
         return new BestPriceResponse(bestPath, bestAsk);
