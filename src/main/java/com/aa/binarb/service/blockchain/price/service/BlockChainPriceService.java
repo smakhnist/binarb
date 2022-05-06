@@ -14,6 +14,7 @@ import com.aa.binarb.service.blockchain.price.service.entities.Pair;
 import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
 import com.aa.binarb.service.support.HealthMonitor;
+import io.reactivex.Flowable;
 import io.reactivex.disposables.Disposable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -192,7 +193,13 @@ public class BlockChainPriceService {
 
         EthFilter ethFilter = new EthFilter(latestBlock, latestBlock, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
 
-        filter = web3j.ethLogFlowable(ethFilter).subscribe(this::onLog, this::onError, this::onComplete);
+        Flowable<Log> flowable = web3j.ethLogFlowable(ethFilter);
+        flowable.doAfterTerminate(() -> log.info("TERMINATE"));
+        flowable.doOnCancel(() -> log.info("CANCEL"));
+        flowable.doFinally(() -> log.info("FINALLY"));
+        flowable.doOnError(throwable -> log.info("ERROR", throwable));
+
+        filter = flowable.subscribe(this::onLog);
 
         log.info(String.format("Service started. Filter created with %s addresses. %s instruments marked as unsupported", addresses.size(), notSupportedInstruments.size()));
     }
@@ -238,9 +245,11 @@ public class BlockChainPriceService {
         }
     }
 
-    private void onError(Throwable error) {
-        log.error("Filter error",error);
+    private void onTerminate() {
+        log.error("Filter terminate");
     }
+
+
 
     private void onComplete() {
         log.info("Filter complete");
