@@ -238,7 +238,7 @@ public class BlockChainPriceService {
             log.error("Failed process log", e);
         }
     }
-    
+
     private void onSync(Pair pair, BigInteger reserve0, BigInteger reserve1) {
         pair.getReserves().setReserve0(reserve0);
         pair.getReserves().setReserve1(reserve1);
