@@ -26,6 +26,8 @@ public class HealthMonitor {
 
     private final Map<InstrumentKey, Double> currentOppositeDiffPercent = new HashMap<>();
 
+    private final AtomicLong lastDexPriceServiceUpdateTime = new AtomicLong();
+
     public void resetTimingStatistics(){
         maxBinanceQuotesCallTime.set(0);
         currentBinanceQuotesCallTime.set(0);

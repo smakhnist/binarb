@@ -15,7 +15,6 @@ import java.util.List;
 @Builder
 @ToString
 public class PriceResponse {
-    long requestTime;
     long time;
     Double askPrice;
     Double bidPrice;

@@ -13,6 +13,7 @@ import com.aa.binarb.service.blockchain.price.service.entities.BestPriceResponse
 import com.aa.binarb.service.blockchain.price.service.entities.Pair;
 import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
+import com.aa.binarb.service.support.HealthMonitor;
 import io.reactivex.disposables.Disposable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -61,6 +62,7 @@ public class BlockChainPriceService {
 
     private Credentials credentials;
     private StaticGasProvider staticGasProvider;
+    private final HealthMonitor healthMonitor;
     private Web3j web3j;
     private final Map<String, Integer> decimalsMap = new ConcurrentHashMap<>();
 
@@ -91,8 +93,11 @@ public class BlockChainPriceService {
     private final Map<String, Pair> pairIdToPair = new HashMap<>();
     private final Map<String, Pair> pairTokenIdToPair = new HashMap<>();
     private final Map<InstrumentKey, List<Pair>> instrumentKeyToPairs = new HashMap<>();
+    private final List<InstrumentKey> notSupportedInstruments = new ArrayList<>();
 
     private String syncEventHash;
+
+    private long lastUpdateTime;
 
     private Disposable filter;
 
@@ -115,6 +120,7 @@ public class BlockChainPriceService {
         pairIdToPair.clear();
         pairTokenIdToPair.clear();
         instrumentKeyToPairs.clear();
+        notSupportedInstruments.clear();
     }
 
     public void start(List<Instrument> instrumentsList) {
@@ -173,6 +179,11 @@ public class BlockChainPriceService {
                     }
                 }
             }
+
+            if (!isHavePairsForInstrument(instrument, dexName, paths)) {
+                notSupportedInstruments.add(instrument.getKey());
+            }
+
             count++;
             log.info(String.format("Got addresses for %s of %s instruments", count, instrumentsList.size()));
         }
@@ -183,7 +194,31 @@ public class BlockChainPriceService {
 
         filter = web3j.ethLogFlowable(ethFilter).subscribe(this::onLog);
 
-        log.info(String.format("Service started. Filter created with %s addresses", addresses.size()));
+        log.info(String.format("Service started. Filter created with %s addresses. %s instruments marked as unsupported", addresses.size(), notSupportedInstruments.size()));
+    }
+
+    private boolean isHavePairsForInstrument(Instrument instrument, String dexName, List<List<String>> paths) {
+        // Checking that at least one path is available for instrument
+        for (List<String> path : paths) {
+            boolean pathExists = false;
+            for (int i = 0; i < path.size() - 1; i++) {
+                String tokenFrom = path.get(i);
+                String tokenTo = path.get(i + 1);
+                String pairId = Pair.buildPairId(dexName, tokenFrom, tokenTo);
+                Pair pair = pairIdToPair.get(pairId);
+                if (!instrumentKeyToPairs.get(instrument.getKey()).contains(pair)) {
+                    pathExists = false;
+                    break;
+                }else {
+                    pathExists = true;
+                }
+            }
+
+            if (pathExists) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void onLog(Log eventLog) {
@@ -196,6 +231,8 @@ public class BlockChainPriceService {
                 BigInteger reserve1 = (BigInteger) eventValues.getNonIndexedValues().get(1).getValue();
                 onSync(pair, reserve0, reserve1);
             }
+            lastUpdateTime = System.currentTimeMillis();
+            healthMonitor.getLastDexPriceServiceUpdateTime().set(lastUpdateTime);
         } catch (Exception e) {
             log.error("Failed process log", e);
         }
@@ -215,26 +252,28 @@ public class BlockChainPriceService {
 
 
     public PriceResponse getPrice(Instrument instrument, double amount) {
-        if (!CHECK_IS_ALIVE || isAlive()) {
-            long requestTime = System.currentTimeMillis();
-            String quoteCurrency = instrument.getQuoteCurrency();
-            String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
-            BestPriceResponse bestAskPriceResponse = bestAskPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
-            BestPriceResponse bestBidPriceResponse = bestBidPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
+        if (!notSupportedInstruments.contains(instrument.getKey())) {
+            if (!CHECK_IS_ALIVE || isAlive()) {
+                String quoteCurrency = instrument.getQuoteCurrency();
+                String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
+                BestPriceResponse bestAskPriceResponse = bestAskPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
+                BestPriceResponse bestBidPriceResponse = bestBidPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
 
-            return PriceResponse.builder()
-                    .bidPrice(bestBidPriceResponse.getBestPrice())
-                    .askPrice(bestAskPriceResponse.getBestPrice())
-                    .amount(amount)
-                    .bidPath(bestBidPriceResponse.getBestPath())
-                    .askPath(bestAskPriceResponse.getBestPath())
-                    .dex(instrument.getPrimaryDexInfo().name())
-                    .pair(instrument.getPair())
-                    .requestTime(requestTime)
-                    .time(System.currentTimeMillis())
-                    .build();
+                return PriceResponse.builder()
+                        .bidPrice(bestBidPriceResponse.getBestPrice())
+                        .askPrice(bestAskPriceResponse.getBestPrice())
+                        .amount(amount)
+                        .bidPath(bestBidPriceResponse.getBestPath())
+                        .askPath(bestAskPriceResponse.getBestPath())
+                        .dex(instrument.getPrimaryDexInfo().name())
+                        .pair(instrument.getPair())
+                        .time(lastUpdateTime)
+                        .build();
+            } else {
+                throw new BlockChainPriceServiceException("Node is not fully synchronized");
+            }
         }else {
-            throw new BlockChainPriceServiceException("Node is not fully synchronized");
+            return null;
         }
     }
 
