@@ -192,7 +192,7 @@ public class BlockChainPriceService {
 
         EthFilter ethFilter = new EthFilter(latestBlock, latestBlock, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
 
-        filter = web3j.ethLogFlowable(ethFilter).subscribe(this::onLog);
+        filter = web3j.ethLogFlowable(ethFilter).subscribe(this::onLog, this::onError, this::onComplete);
 
         log.info(String.format("Service started. Filter created with %s addresses. %s instruments marked as unsupported", addresses.size(), notSupportedInstruments.size()));
     }
@@ -236,6 +236,14 @@ public class BlockChainPriceService {
         } catch (Exception e) {
             log.error("Failed process log", e);
         }
+    }
+
+    private void onError(Throwable error) {
+        log.error("Filter error",error);
+    }
+
+    private void onComplete() {
+        log.info("Filter complete");
     }
 
     private void onSync(Pair pair, BigInteger reserve0, BigInteger reserve1) {
