@@ -301,11 +301,6 @@ public class BlockChainPriceService {
                     return null;
                 }
 
-
-
-                long latestBlock = Math.max(latestBlockFromPairs(bestAskPriceResponse.getPairs()), latestBlockFromPairs(bestBidPriceResponse.getPairs()));
-
-
                 return PriceResponse.builder()
                         .bidPrice(bestBidPriceResponse.getBestPrice())
                         .askPrice(bestAskPriceResponse.getBestPrice())
@@ -324,16 +319,6 @@ public class BlockChainPriceService {
         }else {
             return null;
         }
-    }
-
-    public long latestBlockFromPairs(List<Pair> pairs) {
-        long latestBlock = Long.MIN_VALUE;
-
-        for (Pair pair : pairs) {
-            latestBlock = Math.max(latestBlock, pair.getUpdateBlockNumber().longValue());
-        }
-
-        return latestBlock;
     }
 
     public void addPriceUpdateListener(IPriceUpdateListener priceUpdateListener) {
