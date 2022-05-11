@@ -22,5 +22,7 @@ public class PriceResponse {
     String dex;
     List<String> askPath;
     List<String> bidPath;
+    List<Pair> askPairs;
+    List<Pair> bidPairs;
     double amount;
 }

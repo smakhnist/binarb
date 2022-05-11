@@ -76,6 +76,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .primaryDexAskSize(priceResponse.getAmount())
                 .primaryDexBidPath(priceResponse.getBidPath())
                 .primaryDexAskPath(priceResponse.getAskPath())
+                .primaryDexBidPairs(priceResponse.getBidPairs())
+                .primaryDexAskPairs(priceResponse.getAskPairs())
 
                 .benchmarkBid(databankQuote.getBid())
                 .benchmarkAsk(databankQuote.getAsk())
@@ -116,9 +118,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             pairToInstruments.putIfAbsent(instr.getPair(), new ArrayList<>());
             pairToInstruments.get(instr.getPair()).add(instr);
         }
-        blockChainPriceService.start(instrumentsList);
-        blockChainPriceService.addPriceUpdateListener(this::onPriceUpdate);
-
 
         new Thread(() -> {
             isRunning.set(true);
@@ -162,6 +161,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 }
             }
         }).start();
+
+
+        blockChainPriceService.addPriceUpdateListener(this::onPriceUpdate);
+        blockChainPriceService.start(instrumentsList);
     }
 
     @Override

@@ -6,6 +6,8 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.web3j.crypto.Keys;
 
+import java.math.BigInteger;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -16,6 +18,7 @@ public class Pair {
     String token0;
     String token1;
     Reserves reserves;
+    BigInteger updateBlockNumber;
 
     public String getPairId() {
         return buildPairId(dexName, token0, token1);

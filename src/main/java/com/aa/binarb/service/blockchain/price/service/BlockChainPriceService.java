@@ -24,8 +24,10 @@ import org.web3j.abi.EventValues;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.Web3jService;
+import org.web3j.protocol.core.DefaultBlockParameter;
 import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.methods.request.EthFilter;
+import org.web3j.protocol.core.methods.response.EthBlock;
 import org.web3j.protocol.core.methods.response.EthSyncing;
 import org.web3j.protocol.core.methods.response.Log;
 import org.web3j.protocol.websocket.WebSocketService;
@@ -85,6 +87,16 @@ public class BlockChainPriceService {
     @Value("${blockchain.price.poll.interval}")
     private long POLL_INTERVAL;
 
+    @Value("${blockchain.price.block.from:}")
+    private Long PRICE_BLOCK_FROM;
+
+    @Value("${blockchain.price.block.to:}")
+    private Long PRICE_BLOCK_TO;
+
+    @Value("${get.time.from.latest.block:false}")
+    private boolean TIME_FROM_LATEST_BLOCK;
+
+
 
     private IPriceUpdateListener priceUpdateListener;
 
@@ -126,8 +138,19 @@ public class BlockChainPriceService {
 
     public void start(List<Instrument> instrumentsList) {
         int count = 0;
+        DefaultBlockParameter blockFrom;
+        DefaultBlockParameter blockTo;
 
-        DefaultBlockParameterName latestBlock = DefaultBlockParameterName.LATEST;
+        // for prod it must be latest blocks
+
+        if (PRICE_BLOCK_FROM != null && PRICE_BLOCK_TO != null) {
+            log.warn(String.format("filter run from %s block to %s", PRICE_BLOCK_FROM, PRICE_BLOCK_TO));
+            blockFrom = DefaultBlockParameter.valueOf(BigInteger.valueOf(PRICE_BLOCK_FROM));
+            blockTo = DefaultBlockParameter.valueOf(BigInteger.valueOf(PRICE_BLOCK_TO));
+        }else {
+            blockFrom = DefaultBlockParameterName.LATEST;
+            blockTo = DefaultBlockParameterName.LATEST;
+        }
 
         List<String> addresses = new ArrayList<>();
 
@@ -161,7 +184,7 @@ public class BlockChainPriceService {
                                 String token0 = pairAbi.token0().send();
                                 String token1 = pairAbi.token1().send();
 
-                                Pair pair = new Pair(dexName, token0, token1, new Reserves(BigInteger.valueOf(0), BigInteger.valueOf(0)));
+                                Pair pair = new Pair(dexName, token0, token1, new Reserves(BigInteger.valueOf(0), BigInteger.valueOf(0)), null);
 
                                 pairIdToPair.put(pairId1, pair);
                                 pairIdToPair.put(pairId2, pair);
@@ -191,7 +214,7 @@ public class BlockChainPriceService {
 
 
 
-        EthFilter ethFilter = new EthFilter(latestBlock, latestBlock, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
+        EthFilter ethFilter = new EthFilter(blockFrom, blockTo, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
 
         filter = web3j.ethLogFlowable(ethFilter).subscribe(this::onLog);
 
@@ -201,7 +224,7 @@ public class BlockChainPriceService {
     private boolean isHavePairsForInstrument(Instrument instrument, String dexName, List<List<String>> paths) {
         // Checking that at least one path is available for instrument
         for (List<String> path : paths) {
-            boolean pathExists = false;
+            boolean pathExists =false;
             for (int i = 0; i < path.size() - 1; i++) {
                 String tokenFrom = path.get(i);
                 String tokenTo = path.get(i + 1);
@@ -230,18 +253,27 @@ public class BlockChainPriceService {
                 EventValues eventValues = Contract.staticExtractEventParameters(PairAbi.SYNC_EVENT, eventLog);
                 BigInteger reserve0 = (BigInteger) eventValues.getNonIndexedValues().get(0).getValue();
                 BigInteger reserve1 = (BigInteger) eventValues.getNonIndexedValues().get(1).getValue();
-                onSync(pair, reserve0, reserve1);
+                onSync(pair, reserve0, reserve1, eventLog.getBlockNumber());
             }
-            lastUpdateTime = System.currentTimeMillis();
+            if (TIME_FROM_LATEST_BLOCK) {
+                // for debug
+                EthBlock ethBlock = web3j.ethGetBlockByHash(eventLog.getBlockHash(), false).send();
+                long timestamp = ethBlock.getBlock().getTimestamp().longValue();
+                lastUpdateTime = timestamp * 1000;
+
+            }else {
+                lastUpdateTime = System.currentTimeMillis();
+            }
             healthMonitor.getLastDexPriceServiceUpdateTime().set(lastUpdateTime);
         } catch (Exception e) {
             log.error("Failed process log", e);
         }
     }
 
-    private void onSync(Pair pair, BigInteger reserve0, BigInteger reserve1) {
+    private void onSync(Pair pair, BigInteger reserve0, BigInteger reserve1, BigInteger blockNumber) {
         pair.getReserves().setReserve0(reserve0);
         pair.getReserves().setReserve1(reserve1);
+        pair.setUpdateBlockNumber(blockNumber);
         if (priceUpdateListener != null) {
             for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
                 if (entry.getValue().contains(pair)) {
@@ -269,12 +301,19 @@ public class BlockChainPriceService {
                     return null;
                 }
 
+
+
+                long latestBlock = Math.max(latestBlockFromPairs(bestAskPriceResponse.getPairs()), latestBlockFromPairs(bestBidPriceResponse.getPairs()));
+
+
                 return PriceResponse.builder()
                         .bidPrice(bestBidPriceResponse.getBestPrice())
                         .askPrice(bestAskPriceResponse.getBestPrice())
                         .amount(amount)
                         .bidPath(bestBidPriceResponse.getBestPath())
                         .askPath(bestAskPriceResponse.getBestPath())
+                        .bidPairs(bestBidPriceResponse.getPairs())
+                        .askPairs(bestAskPriceResponse.getPairs())
                         .dex(instrument.getPrimaryDexInfo().name())
                         .pair(instrument.getPair())
                         .time(lastUpdateTime)
@@ -285,6 +324,16 @@ public class BlockChainPriceService {
         }else {
             return null;
         }
+    }
+
+    public long latestBlockFromPairs(List<Pair> pairs) {
+        long latestBlock = Long.MIN_VALUE;
+
+        for (Pair pair : pairs) {
+            latestBlock = Math.max(latestBlock, pair.getUpdateBlockNumber().longValue());
+        }
+
+        return latestBlock;
     }
 
     public void addPriceUpdateListener(IPriceUpdateListener priceUpdateListener) {
@@ -323,7 +372,7 @@ public class BlockChainPriceService {
             return null;
         }
 
-        return new BestPriceResponse(bestPath, bestBid);
+        return new BestPriceResponse(bestPath, bestBid, getPairsForPath(bestPath, dexInfo));
     }
 
     private BestPriceResponse bestAskPrice(String tokenId, String currencyTokenId, double amount, DexInfo dexInfo) {
@@ -358,7 +407,19 @@ public class BlockChainPriceService {
             return null;
         }
 
-        return new BestPriceResponse(bestPath, bestAsk);
+        return new BestPriceResponse(bestPath, bestAsk, getPairsForPath(bestPath, dexInfo));
+    }
+
+    private List<Pair> getPairsForPath(List<String> path, DexInfo dexInfo) {
+        List<Pair> pairs = new ArrayList<>();
+        for (int i = 0; i < path.size() - 1; i++) {
+            String tokenFrom = path.get(i);
+            String tokenTo = path.get(i + 1);
+
+            String pairId = Pair.buildPairId(dexInfo.name(), tokenFrom, tokenTo);
+            pairs.add(pairIdToPair.get(pairId));
+        }
+        return pairs;
     }
 
 

@@ -4,6 +4,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
+import com.aa.binarb.service.blockchain.price.service.entities.Pair;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,8 +28,12 @@ public class PriceRecord {
     private double primaryDexBidSize;
     private double primaryDexAskSize;
 
+    private List<Pair> primaryDexPairs;
+
     private List<String> primaryDexBidPath;
     private List<String> primaryDexAskPath;
+    private List<Pair> primaryDexAskPairs;
+    private List<Pair> primaryDexBidPairs;
 
     private Date benchmarkTime;
     private double benchmarkBid;
