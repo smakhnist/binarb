@@ -121,7 +121,7 @@ public class BlockChainPriceService {
 
     private long lastUpdateTime;
 
-    private Disposable filter;
+    private LogFilter filter;
 
     @PostConstruct
     private void postConstruct() {
@@ -138,7 +138,7 @@ public class BlockChainPriceService {
     }
 
     public void stop() throws IOException {
-        filter.dispose();
+        filter.cancel();
         pairIdToPair.clear();
         pairTokenIdToPair.clear();
         instrumentKeyToPairs.clear();
@@ -227,12 +227,12 @@ public class BlockChainPriceService {
 
         Flowable<Log> flowable = Flowable.create(
                 subscriber -> {
-                    LogFilter logFilter = new CustomLogFilter(web3j, subscriber::onNext, ethFilter, this::onProcessed);
-                    logFilter.run(Async.defaultExecutorService(), POLL_INTERVAL);
+                    filter = new CustomLogFilter(web3j, subscriber::onNext, ethFilter, this::onProcessed);
+                    filter.run(Async.defaultExecutorService(), POLL_INTERVAL);
                 },
                 BackpressureStrategy.BUFFER);
 
-        filter = flowable.subscribe(this::onLog);
+        flowable.subscribe(this::onLog);
 
 
         log.info(String.format("Service started. Filter created with %s addresses. %s instruments marked as unsupported", addresses.size(), notSupportedInstruments.size()));
