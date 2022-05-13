@@ -13,9 +13,13 @@ import com.aa.binarb.service.blockchain.price.service.entities.BestPriceResponse
 import com.aa.binarb.service.blockchain.price.service.entities.Pair;
 import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
+import com.aa.binarb.service.blockchain.price.service.web3j.CustomLogFilter;
 import com.aa.binarb.service.support.HealthMonitor;
+import io.reactivex.BackpressureStrategy;
 import io.reactivex.Flowable;
+import io.reactivex.Scheduler;
 import io.reactivex.disposables.Disposable;
+import io.reactivex.schedulers.Schedulers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.Base64Utils;
@@ -26,6 +30,7 @@ import org.web3j.protocol.Web3j;
 import org.web3j.protocol.Web3jService;
 import org.web3j.protocol.core.DefaultBlockParameter;
 import org.web3j.protocol.core.DefaultBlockParameterName;
+import org.web3j.protocol.core.filters.LogFilter;
 import org.web3j.protocol.core.methods.request.EthFilter;
 import org.web3j.protocol.core.methods.response.EthBlock;
 import org.web3j.protocol.core.methods.response.EthSyncing;
@@ -51,6 +56,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 
 @Service
 @RequiredArgsConstructor
@@ -96,8 +104,6 @@ public class BlockChainPriceService {
     @Value("${get.time.from.latest.block:false}")
     private boolean TIME_FROM_LATEST_BLOCK;
 
-
-
     private IPriceUpdateListener priceUpdateListener;
 
     private FactoryAbiProvider factoryAbiProvider;
@@ -108,6 +114,9 @@ public class BlockChainPriceService {
     private final Map<InstrumentKey, List<Pair>> instrumentKeyToPairs = new HashMap<>();
     private final List<InstrumentKey> notSupportedInstruments = new ArrayList<>();
 
+    private final List<InstrumentKey> instrumentsUpdated = new ArrayList<>();
+    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
+
     private String syncEventHash;
 
     private long lastUpdateTime;
@@ -116,7 +125,7 @@ public class BlockChainPriceService {
 
     @PostConstruct
     private void postConstruct() {
-        web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD), POLL_INTERVAL, Async.defaultExecutorService());
+        web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
 
         credentials = Credentials.create(WALLET_PRIVATE_KEY);
         // for getting price we don't need gas
@@ -216,7 +225,15 @@ public class BlockChainPriceService {
 
         EthFilter ethFilter = new EthFilter(blockFrom, blockTo, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
 
-        filter = web3j.ethLogFlowable(ethFilter).subscribe(this::onLog);
+        Flowable<Log> flowable = Flowable.create(
+                subscriber -> {
+                    LogFilter logFilter = new CustomLogFilter(web3j, subscriber::onNext, ethFilter, this::onProcessed);
+                    logFilter.run(Async.defaultExecutorService(), POLL_INTERVAL);
+                },
+                BackpressureStrategy.BUFFER);
+
+        filter = flowable.subscribe(this::onLog);
+
 
         log.info(String.format("Service started. Filter created with %s addresses. %s instruments marked as unsupported", addresses.size(), notSupportedInstruments.size()));
     }
@@ -243,6 +260,14 @@ public class BlockChainPriceService {
             }
         }
         return false;
+    }
+
+    private void onProcessed() {
+        if (priceUpdateListener != null) {
+            List<InstrumentKey> updatedCopy = new ArrayList<>(instrumentsUpdated);
+            executorService.submit(() -> updatedCopy.forEach(instrumentKey ->priceUpdateListener.onPriceUpdate(instrumentKey)));
+        }
+        instrumentsUpdated.clear();
     }
 
     private void onLog(Log eventLog) {
@@ -274,11 +299,9 @@ public class BlockChainPriceService {
         pair.getReserves().setReserve0(reserve0);
         pair.getReserves().setReserve1(reserve1);
         pair.setUpdateBlockNumber(blockNumber);
-        if (priceUpdateListener != null) {
-            for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
-                if (entry.getValue().contains(pair)) {
-                    priceUpdateListener.onPriceUpdate(entry.getKey());
-                }
+        for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
+            if (entry.getValue().contains(pair)) {
+                instrumentsUpdated.add(entry.getKey());
             }
         }
     }
