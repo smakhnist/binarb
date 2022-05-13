@@ -221,8 +221,6 @@ public class BlockChainPriceService {
             log.info(String.format("Got addresses for %s of %s instruments", count, instrumentsList.size()));
         }
 
-
-
         EthFilter ethFilter = new EthFilter(blockFrom, blockTo, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
 
         Flowable<Log> flowable = Flowable.create(
@@ -233,7 +231,6 @@ public class BlockChainPriceService {
                 BackpressureStrategy.BUFFER);
 
         flowable.subscribe(this::onLog);
-
 
         log.info(String.format("Service started. Filter created with %s addresses. %s instruments marked as unsupported", addresses.size(), notSupportedInstruments.size()));
     }
@@ -263,11 +260,12 @@ public class BlockChainPriceService {
     }
 
     private void onProcessed() {
-        if (priceUpdateListener != null) {
-            List<InstrumentKey> updatedCopy = new ArrayList<>(instrumentsUpdated);
+        List<InstrumentKey> updatedCopy = new ArrayList<>(instrumentsUpdated);
+        instrumentsUpdated.clear();
+
+        if (priceUpdateListener != null && (!CHECK_IS_ALIVE || isAlive())) {
             executorService.submit(() -> updatedCopy.forEach(instrumentKey ->priceUpdateListener.onPriceUpdate(instrumentKey)));
         }
-        instrumentsUpdated.clear();
     }
 
     private void onLog(Log eventLog) {
@@ -309,36 +307,32 @@ public class BlockChainPriceService {
 
     public PriceResponse getPrice(Instrument instrument, double amount) {
         if (!notSupportedInstruments.contains(instrument.getKey())) {
-            if (!CHECK_IS_ALIVE || isAlive()) {
-                String quoteCurrency = instrument.getQuoteCurrency();
-                String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
-                BestPriceResponse bestAskPriceResponse = bestAskPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
+            String quoteCurrency = instrument.getQuoteCurrency();
+            String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
+            BestPriceResponse bestAskPriceResponse = bestAskPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
 
-                if (bestAskPriceResponse == null) {
-                    return null;
-                }
-
-                BestPriceResponse bestBidPriceResponse = bestBidPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
-
-                if (bestBidPriceResponse == null) {
-                    return null;
-                }
-
-                return PriceResponse.builder()
-                        .bidPrice(bestBidPriceResponse.getBestPrice())
-                        .askPrice(bestAskPriceResponse.getBestPrice())
-                        .amount(amount)
-                        .bidPath(bestBidPriceResponse.getBestPath())
-                        .askPath(bestAskPriceResponse.getBestPath())
-                        .bidPairs(bestBidPriceResponse.getPairs())
-                        .askPairs(bestAskPriceResponse.getPairs())
-                        .dex(instrument.getPrimaryDexInfo().name())
-                        .pair(instrument.getPair())
-                        .time(lastUpdateTime)
-                        .build();
-            } else {
-                throw new BlockChainPriceServiceException("Node is not fully synchronized");
+            if (bestAskPriceResponse == null) {
+                return null;
             }
+
+            BestPriceResponse bestBidPriceResponse = bestBidPrice(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, amount, instrument.getPrimaryDexInfo());
+
+            if (bestBidPriceResponse == null) {
+                return null;
+            }
+
+            return PriceResponse.builder()
+                    .bidPrice(bestBidPriceResponse.getBestPrice())
+                    .askPrice(bestAskPriceResponse.getBestPrice())
+                    .amount(amount)
+                    .bidPath(bestBidPriceResponse.getBestPath())
+                    .askPath(bestAskPriceResponse.getBestPath())
+                    .bidPairs(bestBidPriceResponse.getPairs())
+                    .askPairs(bestAskPriceResponse.getPairs())
+                    .dex(instrument.getPrimaryDexInfo().name())
+                    .pair(instrument.getPair())
+                    .time(lastUpdateTime)
+                    .build();
         }else {
             return null;
         }
