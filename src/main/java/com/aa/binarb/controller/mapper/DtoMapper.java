@@ -98,14 +98,6 @@ public class DtoMapper {
         }
         healthMonitorDto.setCurrentTimeLagSeconds(currentTimeLagSeconds);
 
-        Map<String, Double> positiveOppositeDiff = new HashMap<>();
-        for (Map.Entry<InstrumentKey, Double> entry : healthMonitor.getCurrentOppositeDiffPercent().entrySet()) {
-            if (entry.getValue() > 0.0) {
-                positiveOppositeDiff.put(entry.getKey().toString(), entry.getValue());
-            }
-        }
-        healthMonitorDto.setCurrentPositiveOppositeDiffPercent(positiveOppositeDiff);
-
         return healthMonitorDto;
     }
 }
