@@ -50,8 +50,9 @@ public class AdminController {
 
     @PostMapping("/engine/restart")
     public String restart() {
-        binarbEngine.stop();
-        // may be pause
+        if (binarbEngine.getStatus() == EngineStatus.RUNNING) {
+            binarbEngine.stop();
+        }
         binarbEngine.start();
         return "Restarted";
     }
