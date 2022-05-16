@@ -20,6 +20,7 @@ import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.IOUtils;
+import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.aa.ira.common.template.TemplateUtils;
 import com.aa.ira.notifier.TelegramSender;
@@ -94,7 +95,7 @@ public class BlockchainSwapService {
                 if (0 == defaultIfNull(swapResponse.getError(), 0)) { // no error
                     swapTransaction.setTransactionHash(swapResponse.getTransactionHash());
                     swapTransaction.setExecutionPath(swapResponse.getPath());
-                    swapTransaction.setSubmittedDate(new Date());
+                    swapTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
                     swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
                     sendTGTransactionInitiated(swapTransaction);
                 } else {

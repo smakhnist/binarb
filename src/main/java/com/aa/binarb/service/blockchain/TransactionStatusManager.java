@@ -27,6 +27,7 @@ import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptRespons
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.util.CachedSupplier;
 import com.aa.ira.common.IOUtils;
+import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.aa.ira.common.template.TemplateUtils;
 import com.aa.ira.notifier.TelegramSender;
@@ -100,7 +101,7 @@ public class TransactionStatusManager {
 
     private void setStatusAndSave(SwapTransaction swapTransaction, TransactionStatus status) {
         swapTransaction.setStatus(status);
-        swapTransaction.setFinishDate(new Date());
+        swapTransaction.setFinishDate(NtpDateProvider.getAsDate());
         swapTransactionRepository.save(swapTransaction);
         TransactionFinishedHandler transactionFinishedHandler = swapTransaction.getTransactionFinishedHandler();
         try {

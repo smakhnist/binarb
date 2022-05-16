@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.aa.binarb.service.BinarbEngine;
+import com.aa.ira.common.ntp.NtpDateProvider;
+import com.aa.ira.common.ntp.NtpException;
 import com.aa.ira.notifier.TelegramSender;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.impl.client.CloseableHttpClient;
@@ -97,7 +99,8 @@ public class ApplicationConfiguration {
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void applicationReady(ApplicationReadyEvent event) {
+    public void applicationReady(ApplicationReadyEvent event) throws NtpException {
+        NtpDateProvider.initialize();
         BinarbEngine binarbEngine = event.getApplicationContext().getBean(BinarbEngine.class);
         binarbEngine.start();
     }

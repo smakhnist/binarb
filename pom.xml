@@ -16,6 +16,7 @@
 
         <aa-loggly.version>0.0.1</aa-loggly.version>
         <guava.version>31.0.1-jre</guava.version>
+        <commons-net.version>3.9.0</commons-net.version>
         <web3j.version>4.9.1</web3j.version>
         <resilience4j.version>1.7.1</resilience4j.version>
     </properties>
@@ -40,6 +41,12 @@
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>commons-net</groupId>
+            <artifactId>commons-net</artifactId>
+            <version>3.8.0</version>
         </dependency>
 
         <dependency>

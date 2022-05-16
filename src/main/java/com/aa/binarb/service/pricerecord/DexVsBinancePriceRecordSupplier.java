@@ -22,6 +22,7 @@ import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.binarb.util.ThreadUtil;
+import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
@@ -84,7 +85,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .benchmarkBidSize(databankQuote.getBidSize())
                 .benchmarkAskSize(databankQuote.getAskSize())
                 .benchmarkTime(databankQuote.getTime())
-                .createdDate(new Date())
+                .createdDate(NtpDateProvider.getAsDate())
                 .build();
     }
 
