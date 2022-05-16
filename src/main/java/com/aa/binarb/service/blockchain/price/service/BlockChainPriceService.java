@@ -109,8 +109,6 @@ public class BlockChainPriceService {
     private FactoryAbiProvider factoryAbiProvider;
     private PairAbiProvider pairAbiProvider;
 
-    private List<Instrument> instrumentsList = new ArrayList<>();
-
     private final Map<String, Pair> pairIdToPair = new HashMap<>();
     private final Map<String, Pair> pairTokenIdToPair = new HashMap<>();
     private final Map<InstrumentKey, List<Pair>> instrumentKeyToPairs = new HashMap<>();
@@ -148,11 +146,6 @@ public class BlockChainPriceService {
     }
 
     public void start(List<Instrument> instrumentsList) {
-        this.instrumentsList = instrumentsList;
-        subscribe();
-    }
-
-    private void subscribe() {
         int count = 0;
         DefaultBlockParameter blockFrom;
         DefaultBlockParameter blockTo;
@@ -232,7 +225,7 @@ public class BlockChainPriceService {
 
         Flowable<Log> flowable = Flowable.create(
                 subscriber -> {
-                    filter = new CustomLogFilter(web3j, subscriber::onNext, ethFilter, this::onProcessed, this::onDisconnect);
+                    filter = new CustomLogFilter(web3j, subscriber::onNext, ethFilter, this::onProcessed);
                     filter.run(Async.defaultExecutorService(), POLL_INTERVAL);
                 },
                 BackpressureStrategy.BUFFER);
@@ -241,7 +234,6 @@ public class BlockChainPriceService {
 
         log.info(String.format("Service started. Filter created with %s addresses. %s instruments marked as unsupported", addresses.size(), notSupportedInstruments.size()));
     }
-
 
     private boolean isHavePairsForInstrument(Instrument instrument, String dexName, List<List<String>> paths) {
         // Checking that at least one path is available for instrument
@@ -265,10 +257,6 @@ public class BlockChainPriceService {
             }
         }
         return false;
-    }
-
-    private void onDisconnect() {
-        subscribe();
     }
 
     private void onProcessed() {
