@@ -15,9 +15,11 @@ import java.util.List;
 @Slf4j
 public class CustomLogFilter extends LogFilter {
     Action onProcessed;
-    public CustomLogFilter(Web3j web3j, Callback<Log> callback, EthFilter ethFilter, Action onProcessed) {
+    Action onDisconnect;
+    public CustomLogFilter(Web3j web3j, Callback<Log> callback, EthFilter ethFilter, Action onProcessed, Action onDisconnect) {
         super(web3j, callback, ethFilter);
         this.onProcessed = onProcessed;
+        this.onDisconnect = onDisconnect;
     }
 
     @Override
@@ -28,7 +30,20 @@ public class CustomLogFilter extends LogFilter {
         }catch (Exception e) {
             log.error("Exception while call onProcessed event", e);
         }
+    }
 
+    @Override
+    public void cancel() {
+        try {
+            super.cancel();
+        }catch (org.web3j.protocol.core.filters.FilterException e) {
+            log.error("Exception while call cancel filter", e);
+            try {
+                onDisconnect.run();
+            }catch (Exception e2) {
+                log.error("Exception while call onDisconnect event", e2);
+            }
 
+        }
     }
 }
