@@ -8,7 +8,7 @@ import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.BscscanTransactionReceiptResponse;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -34,7 +34,7 @@ public class BscscanServiceTest extends OffSpringBootTest {
 
     @Test
     public void testGetTransactionReceipt() {
-        GetTransactionReceiptResponse response = bscscanService.getTransactionReceipt(TEST_TX_HASH);
+        BscscanTransactionReceiptResponse response = bscscanService.getTransactionReceipt(TEST_TX_HASH);
         assertJsonEquals("/bscscan/eth_getTransactionReceipt.json", response);
     }
 

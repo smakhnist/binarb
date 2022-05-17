@@ -5,7 +5,7 @@ import java.util.Map;
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.service.blockchain.bscscan.dto.BnbPricePriceResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.BscscanTransactionReceiptResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,14 +40,14 @@ public class BscscanService {
     }
 
 
-    public GetTransactionReceiptResponse getTransactionReceipt(String txHash) {
+    public BscscanTransactionReceiptResponse getTransactionReceipt(String txHash) {
         ensureRateLimit();
         Map<String, Object> parameters = Map.of(
                 "module", "proxy",
                 "action", "eth_getTransactionReceipt",
                 "txhash", txHash,
                 "apikey", APIKEY);
-        return restCaller.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, GetTransactionReceiptResponse.class);
+        return restCaller.callForObject(BSCSCAN_API_URL, HttpMethod.GET, parameters, BscscanTransactionReceiptResponse.class);
     }
 
     public BnbPricePriceResponse getBnbPrice() {
@@ -70,6 +70,4 @@ public class BscscanService {
             log.error("Unexpected InterruptedException: ", e);
         }
     }
-
-
 }

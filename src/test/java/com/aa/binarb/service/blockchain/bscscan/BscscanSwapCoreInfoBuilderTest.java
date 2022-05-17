@@ -6,7 +6,7 @@ import java.math.BigInteger;
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionByHashResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.GetTransactionReceiptResponse;
+import com.aa.binarb.service.blockchain.bscscan.dto.BscscanTransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.DEXServiceImpl;
 import com.aa.binarb.service.dex.DexNodeSelector;
@@ -43,7 +43,8 @@ public class BscscanSwapCoreInfoBuilderTest extends OffSpringBootTest {
         Mockito.when(pancakeService.tokenInfo("0xe9e7cea3dedca5984780bafc599bd69add087d56")).thenAnswer(invocationOnMock -> new TokenInfoResponse(new TokenInfo(18, "BUSD"), "0", "", "0.1"));
 
         GetTransactionByHashResponse transactionByHashResponse = objectMapper.readValue(ResourceLoadUtil.load("/bscscan/eth_getTransactionByHash.json"), GetTransactionByHashResponse.class);
-        GetTransactionReceiptResponse transactionReceiptResponse = objectMapper.readValue(ResourceLoadUtil.load("/bscscan/eth_getTransactionReceipt.json"), GetTransactionReceiptResponse.class);
+        BscscanTransactionReceiptResponse
+                transactionReceiptResponse = objectMapper.readValue(ResourceLoadUtil.load("/bscscan/eth_getTransactionReceipt.json"), BscscanTransactionReceiptResponse.class);
 
         SwapCoreInfo swapCoreInfo = bscscanSwapCoreInfoBuilder.build(transactionByHashResponse.getResult(), transactionReceiptResponse.getResult(), BNB_USD_PRICE);
 
