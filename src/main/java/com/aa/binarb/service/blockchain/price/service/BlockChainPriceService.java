@@ -15,6 +15,7 @@ import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
 import com.aa.binarb.service.blockchain.price.service.web3j.CustomLogFilter;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.ira.common.ntp.NtpDateProvider;
 import io.reactivex.BackpressureStrategy;
 import io.reactivex.Flowable;
 import io.reactivex.Scheduler;
@@ -285,7 +286,7 @@ public class BlockChainPriceService {
                 lastUpdateTime = timestamp * 1000;
 
             }else {
-                lastUpdateTime = System.currentTimeMillis();
+                lastUpdateTime = NtpDateProvider.getAsDate().getTime();
             }
             healthMonitor.getLastDexPriceServiceUpdateTime().set(lastUpdateTime);
         } catch (Exception e) {
