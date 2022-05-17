@@ -286,7 +286,7 @@ public class BlockChainPriceService {
                 lastUpdateTime = timestamp * 1000;
 
             }else {
-                lastUpdateTime = NtpDateProvider.getAsDate().getTime();
+                lastUpdateTime = NtpDateProvider.getAsLong();
             }
             healthMonitor.getLastDexPriceServiceUpdateTime().set(lastUpdateTime);
         } catch (Exception e) {
