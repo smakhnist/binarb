@@ -13,7 +13,7 @@ import java.util.Arrays;
 public final class NTPUtils
 {
     public static final String[] NTP_SERVERS = new String[]{
-            "ntp0.nl.net", "clock.isc.org",
+            "pool.ntp.org", "ntp0.nl.net", "clock.isc.org",
 
             // google servers below
             "time.google.com", "time2.google.com ",
