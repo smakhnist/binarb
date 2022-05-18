@@ -40,7 +40,7 @@ public class SwapPosition {
     private String instrumentId;
     @NotNull
     private String instrument;
-    private DexName dexName;
+    private DexInfo dexInfo;
     @NotNull
     private String tokenFrom;
     @NotNull

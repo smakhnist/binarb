@@ -15,6 +15,9 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Arrays;
+import java.util.List;
+
 
 @Disabled
 public class DEXServiceIntegrationTest extends OffSpringBootTest {
@@ -33,8 +36,9 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
     @Disabled
     public void testSwap() {
         // bnb to busd
+        List<String> path = Arrays.asList("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56");
         SwapResponse pancakeSwapResult = dexService.swap("0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0xe9e7cea3dedca5984780bafc599bd69add087d56", 0.01, 3.3,"0x10ED43C718714eb63d5aA57B78B54704E256024E", 30,
-                600000, null);
+                600000, null, path);
         System.out.println(pancakeSwapResult);
     }
 

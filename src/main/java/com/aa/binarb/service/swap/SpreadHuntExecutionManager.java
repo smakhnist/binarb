@@ -14,8 +14,8 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.dexrt.DEXRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -38,8 +38,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                       SwapTransactionRepository swapTransactionRepository,
                                       SwapPositionCoreService swapPositionCoreService, BlockchainSwapService blockchainSwapService,
                                       HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService,
-                                      PnlAndSpreadCalculator pnlAndSpreadCalculator, DEXRTService dexrtService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapPositionCoreService, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, dexrtService);
+                                      PnlAndSpreadCalculator pnlAndSpreadCalculator, BlockChainPriceService blockChainPriceService) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapPositionCoreService, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, blockChainPriceService);
     }
 
     @Override
@@ -102,7 +102,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, SLIPPAGE_PERCENT);
         SwapTransaction exitTransaction = blockchainSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
-                position.getInstrument(), instrument.getExchangeTokenId(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor, TransactionType.EXIT,
+                position.getInstrument(), instrument.getExchangeTokenId(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor,
+                exitPriceRecord.getPrimaryDexBidPath(), TransactionType.EXIT,
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
 
         //better to set QuoteCurrencyUsd it in ChangePositionStatusTransactionHandler

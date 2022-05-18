@@ -2,7 +2,7 @@ package com.aa.binarb.controller.dto;
 
 import java.util.Date;
 
-import com.aa.binarb.domain.DexName;
+import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import lombok.Getter;
@@ -24,7 +24,7 @@ public class SwapPositionDto {
     private String tokenFrom;
     private String tokenTo;
 
-    private DexName dexName;
+    private DexInfo dexInfo;
 
     private Double entrySlippagePercent;
     private Double exitSlippagePercent;

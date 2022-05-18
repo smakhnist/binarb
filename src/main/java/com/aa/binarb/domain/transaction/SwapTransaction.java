@@ -5,6 +5,7 @@ import java.util.List;
 
 import javax.validation.constraints.NotNull;
 
+import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.pure.execution.api.ExchangeRequest;
 import com.aa.ira.pure.execution.api.ExchangeResponse;
 import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
@@ -78,7 +79,7 @@ public class SwapTransaction {
         this.requestedAmountIn = requestedAmountIn;
         this.minAmountOut = minAmountOut;
         this.transactionType = transactionType;
-        this.createdDate = new Date();
+        this.createdDate = NtpDateProvider.getAsDate();
         this.instrumentName = instrumentName;
         this.status = TransactionStatus.CREATED;
     }

@@ -11,6 +11,7 @@ import com.aa.binarb.service.dex.dto.TransferResponse;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.IOUtils;
+import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.aa.ira.common.template.TemplateUtils;
 import com.aa.ira.notifier.TelegramSender;
@@ -88,7 +89,7 @@ public class BlockchainTransferService {
 
                 if (0 == defaultIfNull(transferResponse.getError(), 0)) { // no error
                     transferTransaction.setTransactionHash(transferResponse.getTransactionHash());
-                    transferTransaction.setSubmittedDate(new Date());
+                    transferTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
                     transferTransaction.setStatus(TransactionStatus.IN_PROGRESS);
                     sendTGTransactionInitiated(transferTransaction);
                 } else {

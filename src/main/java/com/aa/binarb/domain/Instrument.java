@@ -18,11 +18,11 @@ public class Instrument {
     private String binanceBaseCoinTokenId;
     private String binanceQuoteCoinTokenId; // quote currency {BTC, ETH, USDT, BUSD, BNB} token Id
 
-    private DexName primaryDexName;
+    private DexInfo primaryDexInfo;
 
     // for 'dex_arbitrage' only!
     private String benchmarkDexTokenId;
-    private DexName benchmarkDexName;
+    private DexInfo benchmarkDexInfo;
 
     @JsonIgnore
     public String getQuoteCurrency() {
@@ -31,12 +31,12 @@ public class Instrument {
 
     @JsonIgnore
     public String getExchangeTokenId() {
-        return primaryDexName.getTokenId();
+        return primaryDexInfo.getContractTokenId();
     }
 
     @JsonIgnore
     public InstrumentKey getKey(){
-        return new InstrumentKey(pair, primaryDexName);
+        return new InstrumentKey(pair, primaryDexInfo);
     }
 
     public static String getQuoteCurrency(String pair){

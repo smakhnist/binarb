@@ -2,6 +2,7 @@ package com.aa.binarb.service.blockchain;
 
 import java.io.InputStream;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -19,6 +20,7 @@ import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.IOUtils;
+import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.common.properties.ResourceLoadUtil;
 import com.aa.ira.common.template.TemplateUtils;
 import com.aa.ira.notifier.TelegramSender;
@@ -63,7 +65,7 @@ public class BlockchainSwapService {
         executorService = (ThreadPoolExecutor) Executors.newFixedThreadPool(THREAD_POOL_SIZE);
     }
 
-    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, String dexTokenId, double amountIn, Double minAmountOut, Double requestedPrice, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
+    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, String dexTokenId, double amountIn, Double minAmountOut, Double requestedPrice, List<String> path, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
         // we must to precise size value, otherwise we could have insufficient of funds to swap
@@ -77,23 +79,23 @@ public class BlockchainSwapService {
         swapTransactionRepository.save(swapTransaction);
         log.info("save created transaction {} millis", stopWatch.stop());
 
-        perform(swapTransaction, entryTokenId, exitTokenId, dexTokenId);
+        perform(swapTransaction, entryTokenId, exitTokenId, dexTokenId, path);
 
         return swapTransaction;
     }
 
-    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId) {
+    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId, List<String> path) {
         executorService.execute(() -> {
             try {
                 SwapResponse swapResponse = dexService
-                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE);
+                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE, path);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 
                 if (0 == defaultIfNull(swapResponse.getError(), 0)) { // no error
                     swapTransaction.setTransactionHash(swapResponse.getTransactionHash());
                     swapTransaction.setExecutionPath(swapResponse.getPath());
-                    swapTransaction.setSubmittedDate(new Date());
+                    swapTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
                     swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
                     sendTGTransactionInitiated(swapTransaction);
                 } else {

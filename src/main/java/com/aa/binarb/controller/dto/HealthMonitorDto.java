@@ -1,5 +1,6 @@
 package com.aa.binarb.controller.dto;
 
+import java.util.Date;
 import java.util.Map;
 
 import lombok.AllArgsConstructor;
@@ -27,5 +28,6 @@ public class HealthMonitorDto {
 
 
     private Map<String, Long> currentTimeLagSeconds;
-    private Map<String, Double> currentPositiveOppositeDiffPercent;
+
+    private Date lastDexPriceServiceUpdateTime;
 }

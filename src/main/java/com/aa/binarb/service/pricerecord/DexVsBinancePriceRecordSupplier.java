@@ -9,37 +9,25 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.aa.binarb.configuration.ConfigurationConstants;
-import com.aa.binarb.domain.DexName;
+import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
+import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
+import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
-import com.aa.binarb.service.dexrt.DEXRTInstanceSelector;
-import com.aa.binarb.service.pricerecord.client.DexrtWebSocketClient;
-import com.aa.binarb.service.pricerecord.client.DexrtWebSocketClientHandler;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.binarb.util.ThreadUtil;
-import com.aa.dexrt.api.DexOfferRT;
-import com.aa.dexrt.api.RTErrorMessage;
-import com.aa.dexrt.api.RTMessage;
-import com.aa.dexrt.api.RTWelcomeMessage;
-import com.aa.dexrt.api.request.DexrtRequest;
-import com.aa.dexrt.api.request.InstrumentRequest;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.Lists;
+import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
-import org.springframework.web.socket.TextMessage;
-import org.springframework.web.socket.WebSocketSession;
 
 @Component
 @RequiredArgsConstructor
@@ -54,12 +42,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private Map<String, Number> AMOUNTS;
 
     private final DatabankService databankService;
-    private final DEXRTInstanceSelector dexrtInstanceSelector;
     private final HealthMonitor healthMonitor;
 
-    private DexrtWebSocketClient wsClient;
-    private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-    private final Map<InstrumentKey, DexOfferRT> dexOfferRTMap = new HashMap<>();
+    private final BlockChainPriceService blockChainPriceService;
+    private final Map<InstrumentKey, PriceResponse> priceResponseMap = new HashMap<>();
     private final Map<String, DatabankQuote> databankQuoteMap = new HashMap<>();
     private Map<InstrumentKey, Instrument> instruments = new HashMap<>();
     private Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
@@ -70,35 +56,60 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     public PriceRecord buildPriceRecord(Instrument instrument) {
 
-        DexOfferRT dexOfferRT = dexOfferRTMap.get(instrument.getKey());
+        PriceResponse priceResponse = priceResponseMap.get(instrument.getKey());
         DatabankQuote databankQuote = databankQuoteMap.get(instrument.getPair());
 
-        return buildPriceRecord(dexOfferRT, databankQuote);
+        return buildPriceRecord(priceResponse, databankQuote);
     }
 
-    private PriceRecord buildPriceRecord(DexOfferRT dexOfferRT, DatabankQuote databankQuote) {
-        if (databankQuote == null || dexOfferRT == null) {
+    private PriceRecord buildPriceRecord(PriceResponse priceResponse, DatabankQuote databankQuote) {
+        if (databankQuote == null || priceResponse == null) {
             return null;
         }
 
         return PriceRecord.builder()
-                .instrument(dexOfferRT.getPair())
-                .dexName(DexName.valueOf(dexOfferRT.getDex()))
-                .primaryDexTime(new Date(dexOfferRT.getTime()))
-                .primaryDexBid(dexOfferRT.getBid())
-                .primaryDexAsk(dexOfferRT.getAsk())
-                .primaryDexBidSize(dexOfferRT.getAmount())
-                .primaryDexAskSize(dexOfferRT.getAmount())
-                .primaryDexBidPath(dexOfferRT.getBidPath())
-                .primaryDexAskPath(dexOfferRT.getAskPath())
+                .instrument(priceResponse.getPair())
+                .dexInfo(DexInfo.valueOf(priceResponse.getDex()))
+                .primaryDexTime(new Date(priceResponse.getTime()))
+                .primaryDexBid(priceResponse.getBidPrice())
+                .primaryDexAsk(priceResponse.getAskPrice())
+                .primaryDexBidSize(priceResponse.getAmount())
+                .primaryDexAskSize(priceResponse.getAmount())
+                .primaryDexBidPath(priceResponse.getBidPath())
+                .primaryDexAskPath(priceResponse.getAskPath())
+                .primaryDexBidPairs(priceResponse.getBidPairs())
+                .primaryDexAskPairs(priceResponse.getAskPairs())
 
                 .benchmarkBid(databankQuote.getBid())
                 .benchmarkAsk(databankQuote.getAsk())
                 .benchmarkBidSize(databankQuote.getBidSize())
                 .benchmarkAskSize(databankQuote.getAskSize())
                 .benchmarkTime(databankQuote.getTime())
-                .createdDate(new Date())
+                .createdDate(NtpDateProvider.getAsDate())
                 .build();
+    }
+
+    private void onPriceUpdate(InstrumentKey instrumentKey) {
+        Instrument instrument = instruments.get(instrumentKey);
+        String pair = instrument.getPair();
+        PriceResponse priceResponse = null;
+        try {
+            priceResponse = blockChainPriceService.getPrice(instrument, AMOUNTS.get(instrument.getQuoteCurrency()).doubleValue());
+        } catch (Exception e) {
+            log.error("Can not get price", e);
+        }
+
+        if (priceResponse != null) {
+            priceResponseMap.put(instrumentKey, priceResponse);
+            if (feedListener != null) {
+                PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuoteMap.get(pair));
+                if (priceRecord != null) {
+                    synchronized (feedListener) {
+                        feedListener.onPriceRecord(instrument, priceRecord);
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -107,97 +118,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             instruments.put(instr.getKey(), instr);
             pairToInstruments.putIfAbsent(instr.getPair(), new ArrayList<>());
             pairToInstruments.get(instr.getPair()).add(instr);
-        }
-
-        wsClient = new DexrtWebSocketClient(dexrtInstanceSelector.getActiveWebsocketInstance(), new DexrtWebSocketClientHandler() {
-            @Override
-            public void onMessage(TextMessage message) {
-                String payload = message.getPayload();
-                try {
-                    RTMessage rtMessage = OBJECT_MAPPER.readValue(payload, RTMessage.class);
-                    if (rtMessage instanceof DexOfferRT) {
-                        DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
-                        String pair = dexOfferRT.getPair();
-                        DexName dexName = DexName.valueOf(dexOfferRT.getDex());
-                        InstrumentKey instrumentKey = new InstrumentKey(pair, dexName);
-                        dexOfferRTMap.put(instrumentKey, dexOfferRT);
-                        if (feedListener != null) {
-                            PriceRecord priceRecord = buildPriceRecord(dexOfferRT, databankQuoteMap.get(pair));
-                            if (priceRecord != null) {
-                                Instrument instrument = instruments.get(instrumentKey);
-                                synchronized (feedListener) {
-                                    feedListener.onPriceRecord(instrument, priceRecord);
-                                }
-                            }
-                        }
-                    } else if (rtMessage instanceof RTErrorMessage) {
-                        RTErrorMessage rtErrorMessage = (RTErrorMessage) rtMessage;
-                        log.error("Dexrt error: {}", rtErrorMessage.getErrorMessage());
-                    } else if (rtMessage instanceof RTWelcomeMessage) {
-                        RTWelcomeMessage rtWelcomeMessage = (RTWelcomeMessage) rtMessage;
-                        log.info("Welcome response from dexrt server: {}", rtWelcomeMessage.getWelcomeInfo());
-                    } else {
-                        log.error("Unexpected dexrt message: {}", payload);
-                    }
-                } catch (Exception e) {
-                    log.error("handleTextMessage error. Payload: '{}':", payload, e);
-                }
-            }
-
-            @Override
-            public void onConnected(WebSocketSession session) {
-                List<InstrumentRequest> allRequests = new ArrayList<>();
-                for (Instrument instrument : instrumentsList){
-                    String quoteCurrency = instrument.getQuoteCurrency();
-                    String quoteCurrencyTokenId = Objects.requireNonNull(ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(quoteCurrency));
-                    InstrumentRequest instrumentRequest = InstrumentRequest.builder()
-                            .pair(instrument.getPair())
-                            .tokenId(instrument.getPrimaryDexTokenId())
-                            .quoteCurrencyTokenId(quoteCurrencyTokenId)
-                            .amount(AMOUNTS.get(quoteCurrency).doubleValue())
-                            .dex(instrument.getPrimaryDexName().name())
-                            .dexTokenId(instrument.getExchangeTokenId())
-                            .build();
-
-                    allRequests.add(instrumentRequest);
-                }
-
-                List<List<InstrumentRequest>> chunks = Lists.partition(allRequests, 20); // 20 is pretty good value (payload length of chunk is about 4500 bytes)
-                for (List<InstrumentRequest> chunk : chunks) {
-                    DexrtRequest subscribeBidAsk = DexrtRequest.builder()
-                            .operation("subscribe")
-                            .instruments(chunk)
-                            .clientTokenId("binarbTokenId")
-                            .build();
-
-                    TextMessage requestMessage;
-
-                    try {
-                        requestMessage = new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeBidAsk));
-                    } catch (JsonProcessingException e) {
-                        throw new RuntimeException("Can't create request message", e);
-                    }
-
-                    if (requestMessage.getPayloadLength() >= 8196) { // max websocket payload
-                        log.error("!!! You're trying to send payload of length {} which isn't accepted", requestMessage.getPayloadLength());
-                    }
-
-
-                    try {
-                        session.sendMessage(requestMessage);
-                    } catch (IOException e) {
-                        log.error("Error during send message after connect", e);
-                    }
-
-                }
-            }
-        });
-
-
-        try {
-            wsClient.connect();
-        } catch (Exception e) {
-            throw new RuntimeException("DexRT connection error", e);
         }
 
         new Thread(() -> {
@@ -217,16 +137,18 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         if (!CollectionUtils.isEmpty(instruments)) { // yes all quotes from binance may have excessive pairs prices
                             DatabankQuote quote = entry.getValue();
                             DatabankQuote prevQuote = databankQuoteMap.put(pair, quote);
-                            if (Objects.equals(quote, prevQuote)) {
+                            if (!Objects.equals(quote, prevQuote)) {
                                 for (Instrument instrument : instruments) {
-                                    PriceRecord priceRecord = buildPriceRecord(dexOfferRTMap.get(instrument.getKey()), quote);
+                                    PriceRecord priceRecord = buildPriceRecord(priceResponseMap.get(instrument.getKey()), quote);
                                     if (priceRecord != null) {
                                         synchronized (feedListener) {
                                             feedListener.onPriceRecord(instrument, priceRecord);
+
                                         }
                                     }
                                 }
                             }
+                            databankQuoteMap.put(pair, quote);
                         }
                     }
                 } catch (Exception e) {
@@ -240,18 +162,22 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 }
             }
         }).start();
+
+
+        blockChainPriceService.addPriceUpdateListener(this::onPriceUpdate);
+        blockChainPriceService.start(instrumentsList);
     }
 
     @Override
     public void stop() {
         isRunning.set(false);
         try {
-            wsClient.close();
+            blockChainPriceService.stop();
         } catch (IOException e) {
             log.error("Error on closing session", e);
         }
         feedListener = null;
-        dexOfferRTMap.clear();
+        priceResponseMap.clear();
         databankQuoteMap.clear();
         instruments.clear();
         healthMonitor.resetTimingStatistics();

@@ -1,12 +1,15 @@
 package com.aa.binarb.service.swap;
 
+import java.util.ArrayList;
 import java.util.Date;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
+
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
@@ -23,13 +26,14 @@ import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.audit.domain.DiffAuditObj;
 import com.aa.binarb.service.audit.domain.ScaleProjectionObj;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
+import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.dexrt.DEXRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
-import com.aa.dexrt.api.DexPriceResponse;
+import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.CollectionUtils;
@@ -69,12 +73,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("#{${binarb.audit.scaleAmountList}}")
     private List<Number> AUDIT_SCALE_AMOUNT_LIST;
 
-    @ReloadableValue("${binarb.audit.oppositeDiffPercent.value}")
-    private Double AUDIT_OPPOSITE_DIFF_PERCENT_VALUE;
-
     protected final AuditService auditService;
     private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
-    private final DEXRTService dexrtService;
+    private final BlockChainPriceService blockChainPriceService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
@@ -92,25 +93,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
             auditDiffPercent(priceRecord, diffPercent, instrument);
         }
 
-        if (AUDIT_OPPOSITE_DIFF_PERCENT_VALUE != null) {
-            double oppositeDiffPercent = 100.0 * (priceRecord.getPrimaryDexBid() - priceRecord.getBenchmarkAsk()) / priceRecord.getPrimaryDexBid();
-            auditOppositeDiffPercent(priceRecord, oppositeDiffPercent, instrument);
-            healthMonitor.getCurrentOppositeDiffPercent().put(instrument.getKey(), oppositeDiffPercent);
-        }
         return diffPercent >= ENTRY_DIFF_PERCENT;
-    }
-
-    private void auditOppositeDiffPercent(PriceRecord priceRecord, double oppositeDiffPercent, Instrument instrument) {
-        if (oppositeDiffPercent > AUDIT_OPPOSITE_DIFF_PERCENT_VALUE &&
-                healthMonitor.getCurrentOppositeDiffPercent().getOrDefault(instrument.getKey(), -100.0) < AUDIT_OPPOSITE_DIFF_PERCENT_VALUE // prev value
-        ) {
-            double benchmarkSpreadPercent = 100.0 * (priceRecord.getBenchmarkAsk() - priceRecord.getBenchmarkBid()) / priceRecord.getBenchmarkAsk();
-            DiffAuditObj diffAuditObj = DiffAuditObj.builder()
-                    .priceRecord(priceRecord)
-                    .benchmarkSpreadPercent(benchmarkSpreadPercent)
-                    .build();
-            auditService.audit(AuditType.OPPOSITE_DIFF_PERCENT, "oppositeDiffPercent: " + oppositeDiffPercent, instrument.getKey().toString(), diffAuditObj);
-        }
     }
 
     private void auditDiffPercent(PriceRecord priceRecord, double diffPercent, Instrument instrument) {
@@ -134,13 +117,15 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                         double multiplierPerUSD = thisCoinTradeSize / TRADESIZE.getOrDefault("USDT", TRADESIZE.get("BUSD")).doubleValue();
                         List<Number> auditScaleAmountListRequest = AUDIT_SCALE_AMOUNT_LIST.stream().map(x -> x.doubleValue() * multiplierPerUSD).collect(Collectors.toList());
 
-                        String quoteCurrencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
-                        List<DexPriceResponse> bidOfferList = dexrtService.getBidOffer(instrument.getPrimaryDexTokenId(), quoteCurrencyTokenId, auditScaleAmountListRequest, instrument.getExchangeTokenId());
+                        List<PriceResponse> bidOfferList = new ArrayList<>();
+                        for (Number amount : auditScaleAmountListRequest) {
+                            bidOfferList.add(blockChainPriceService.getPrice(instrument, amount.doubleValue()));
+                        }
 
                         Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
-                        for (DexPriceResponse dexBidOffer : bidOfferList) {
-                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - dexBidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
-                            amountToDiffPercent.put(dexBidOffer.getAmount(), thisDiffPercent);
+                        for (PriceResponse bidOffer : bidOfferList) {
+                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - bidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
+                            amountToDiffPercent.put(bidOffer.getAmount(), thisDiffPercent);
                         }
                         ScaleProjectionObj build = ScaleProjectionObj.builder()
                                 .diffPercent(diffPercent)
@@ -166,13 +151,13 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();
-        swapPosition.setCreatedDate(new Date());
+        swapPosition.setCreatedDate(NtpDateProvider.getAsDate());
         swapPosition.setEntryPriceRecord(entryPriceRecord);
         swapPosition.setTokenFrom(entryTokenId);
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
         swapPosition.setInstrumentId(instrument.getId());
         swapPosition.setInstrument(instrument.getPair());
-        swapPosition.setDexName(instrument.getPrimaryDexName());
+        swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
         double entryDiffPercent = entryPriceRecord.calculateAndGetDiffPercent();
@@ -193,7 +178,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
-                instrument.getPair(), instrument.getExchangeTokenId(), tradeSize, minAmountOut, askPriceEntryFloor, TransactionType.ENTRY,
+                instrument.getPair(), instrument.getExchangeTokenId(), tradeSize, minAmountOut, askPriceEntryFloor,
+                entryPriceRecord.getPrimaryDexAskPath(), TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());

@@ -10,4 +10,6 @@ public interface SwapPositionCustomRepository {
     List<SwapPosition> getActivePositions();
 
     Page<SwapPosition> getClosedPositions(Pageable pageable);
+
+    List<SwapPosition> getEntryErrorPositions();
 }

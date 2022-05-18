@@ -3,6 +3,7 @@ package com.aa.binarb.controller;
 
 import java.util.Date;
 
+import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.pure.execution.api.ExchangeResponse;
 import com.aa.ira.pure.execution.api.OrderStatus;
 import com.aa.binarb.domain.PositionStatus;
@@ -35,7 +36,7 @@ public class IntegrationController {
         binanceExitTransaction.setActualAmountOut(exchangeResponse.getFilledQuantity());
         binanceExitTransaction.setExecutionPrice(exchangeResponse.getFilledPrice());
         binanceExitTransaction.setErrorReason(exchangeResponse.getRejectionReason());
-        binanceExitTransaction.setFinishDate(new Date());
+        binanceExitTransaction.setFinishDate(NtpDateProvider.getAsDate());
         TransactionStatus transactionStatus = exchangeResponse.getOrderStatus() == OrderStatus.FILLED ? TransactionStatus.FINISHED : TransactionStatus.ERROR;
         binanceExitTransaction.setStatus(transactionStatus);
 

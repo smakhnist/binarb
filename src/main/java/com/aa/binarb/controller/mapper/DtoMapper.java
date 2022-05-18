@@ -2,6 +2,7 @@ package com.aa.binarb.controller.mapper;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,6 +75,8 @@ public class DtoMapper {
         healthMonitorDto.setMaxBinanceProcessingTime(healthMonitor.getMaxBinanceProcessingTime().get());
         healthMonitorDto.setAvgBinanceProcessingTime((int) healthMonitor.getAvgBinanceProcessingTime().get());
 
+        healthMonitorDto.setLastDexPriceServiceUpdateTime(new Date(healthMonitor.getLastDexPriceServiceUpdateTime().get()));
+
         // instruments statistics
         Map<String, Double> diffPercentDto = healthMonitor.getCurrentDiffPercent().entrySet().stream().collect(Collectors
                 .toMap(entry -> entry.getKey().toString(), Map.Entry::getValue, (a, b) -> b, () -> new HashMap<>(healthMonitor.getCurrentDiffPercent().size())));
@@ -94,14 +97,6 @@ public class DtoMapper {
             }
         }
         healthMonitorDto.setCurrentTimeLagSeconds(currentTimeLagSeconds);
-
-        Map<String, Double> positiveOppositeDiff = new HashMap<>();
-        for (Map.Entry<InstrumentKey, Double> entry : healthMonitor.getCurrentOppositeDiffPercent().entrySet()) {
-            if (entry.getValue() > 0.0) {
-                positiveOppositeDiff.put(entry.getKey().toString(), entry.getValue());
-            }
-        }
-        healthMonitorDto.setCurrentPositiveOppositeDiffPercent(positiveOppositeDiff);
 
         return healthMonitorDto;
     }
