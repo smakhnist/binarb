@@ -26,10 +26,12 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
+import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 
 @Component
 @RequiredArgsConstructor
@@ -46,7 +48,14 @@ public class BinarbEngine {
     private final AuditService auditService;
 
     private final Map<InstrumentKey, String> activePositions = new HashMap<>(); // instrument.key -> positionId
+    private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new HashMap<>();
     private List<Instrument> instruments;
+
+    @ReloadableValue("${binarb.max.error.positions}")
+    private int MAX_ERROR_POSITIONS_BY_INSTR;
+
+    @ReloadableValue("${binarb.max.error.window.minutes}")
+    private int MAX_ERROR_WINDOW_MINUTES;
 
     @PostConstruct
     private void init() {
@@ -109,10 +118,15 @@ public class BinarbEngine {
             }
         } else {
             if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument)) {
-                priceRecordSupplier.onEntrySignal(priceRecord, instrument);
-                log.info(String.format("got signal on %s", instrument.getPair()));
-                SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
-                activePositions.put(instrument.getKey(), newPosition.getId());
+                int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
+                if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
+                    priceRecordSupplier.onEntrySignal(priceRecord, instrument);
+                    log.info(String.format("got signal on %s", instrument.getPair()));
+                    SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
+                    activePositions.put(instrument.getKey(), newPosition.getId());
+                }else {
+                    log.info(String.format("Skip trade because current error positions is %s", errorsForInstr));
+                }
             }
         }
         priceRecorder.save(instrument.getKey(), priceRecord);
@@ -142,6 +156,9 @@ public class BinarbEngine {
 
             if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR) {
                 activePositions.remove(instrumentKey);
+
+                errorPositions.putIfAbsent(instrumentKey, new ArrayList<>());
+                errorPositions.get(instrumentKey).add(swapPosition);
                 return;
             }
         }
@@ -157,6 +174,17 @@ public class BinarbEngine {
                 log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), instrumentKey);
                 activePositions.remove(instrumentKey);
             }
+        }
+    }
+
+    private int getErrorPositionsByInstr(InstrumentKey instrumentKey) {
+        List<SwapPosition> positions = errorPositions.get(instrumentKey);
+        if (!CollectionUtils.isEmpty(positions)) {
+            long maxErrorWindowTime = System.currentTimeMillis() - MAX_ERROR_WINDOW_MINUTES * 60L * 1000L;
+            positions.removeIf(swapPosition -> swapPosition.getCreatedDate().getTime() < maxErrorWindowTime);
+            return positions.size();
+        }else {
+            return 0;
         }
     }
 }
