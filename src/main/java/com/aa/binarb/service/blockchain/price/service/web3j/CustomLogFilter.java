@@ -28,10 +28,12 @@ public class CustomLogFilter extends LogFilter {
     @Override
     protected void process(List<EthLog.LogResult> logResults) {
         super.process(logResults);
-        try {
-            onProcessed.run();
-        }catch (Exception e) {
-            log.error("Exception while call onProcessed event", e);
+        if (logResults.size() > 0) {
+            try {
+                onProcessed.run();
+            } catch (Exception e) {
+                log.error("Exception while call onProcessed event", e);
+            }
         }
     }
 
