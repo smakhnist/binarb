@@ -69,11 +69,15 @@ public class DtoMapper {
 
         healthMonitorDto.setCurrentBinanceQuotesCallTime(healthMonitor.getCurrentBinanceQuotesCallTime().get());
         healthMonitorDto.setMaxBinanceQuotesCallTime(healthMonitor.getMaxBinanceQuotesCallTime().get());
-        healthMonitorDto.setAvgBinanceQuotesCallTime((int) healthMonitor.getAvgBinanceQuotesCallTime().get());
+        healthMonitorDto.setAvgBinanceQuotesCallTime((long) healthMonitor.getAvgBinanceQuotesCallTime().get());
 
         healthMonitorDto.setCurrentBinanceProcessingTime(healthMonitor.getCurrentBinanceProcessingTime().get());
         healthMonitorDto.setMaxBinanceProcessingTime(healthMonitor.getMaxBinanceProcessingTime().get());
-        healthMonitorDto.setAvgBinanceProcessingTime((int) healthMonitor.getAvgBinanceProcessingTime().get());
+        healthMonitorDto.setAvgBinanceProcessingTime((long) healthMonitor.getAvgBinanceProcessingTime().get());
+
+        healthMonitorDto.setCurrentDexQuotesCallTime(healthMonitor.getCurrentDexQuotesCallTime().get());
+        healthMonitorDto.setMaxDexQuotesCallTime(healthMonitor.getMaxDexQuotesCallTime().get());
+        healthMonitorDto.setAvgDexQuotesCallTime((long) healthMonitor.getAvgDexQuotesCallTime().get());
 
         healthMonitorDto.setLastDexPriceServiceUpdateTime(new Date(healthMonitor.getLastDexPriceServiceUpdateTime().get()));
 

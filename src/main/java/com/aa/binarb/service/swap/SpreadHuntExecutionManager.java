@@ -31,28 +31,18 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
-    @ReloadableValue("${binarb.trading.maxSimultaneousTransactionsPerCoreCurrency}")
-    private Integer MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY;
-
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,
-                                      SwapPositionCoreService swapPositionCoreService, BlockchainSwapService blockchainSwapService,
+                                      BlockchainSwapService blockchainSwapService,
                                       HealthMonitor healthMonitor, AuditService auditService, DatabankService databankService,
                                       PnlAndSpreadCalculator pnlAndSpreadCalculator, BlockChainPriceService blockChainPriceService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapPositionCoreService, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, blockChainPriceService);
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, blockChainPriceService);
     }
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
         boolean chekEntryPosition = super.checkEntryPosition(priceRecord, instrument);
         if (chekEntryPosition) {
-            if (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY != null){
-                int progressPositionsAmountOfQuoteCurrency = swapPositionCoreService.getProgressPositionsAmountOfQuoteCurrency(instrument.getQuoteCurrency());
-                if (progressPositionsAmountOfQuoteCurrency >= MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY) {
-                    log.info("There are already {} simultaneous positions in progress for quote currency {}", progressPositionsAmountOfQuoteCurrency, instrument.getQuoteCurrency());
-                    return false;
-                }
-            }
             // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
             double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
             double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - spread;
@@ -105,11 +95,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 position.getInstrument(), instrument.getExchangeTokenId(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor,
                 exitPriceRecord.getPrimaryDexBidPath(), TransactionType.EXIT,
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
-
-        //better to set QuoteCurrencyUsd it in ChangePositionStatusTransactionHandler
-        String quoteCurrency = instrument.getQuoteCurrency();
-        Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
-        position.setQuoteCurrencyUsd(quoteCurrencyPrice);
 
         position.setExitTransactionId(exitTransaction.getId());
         swapPositionRepository.save(position);

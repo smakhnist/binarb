@@ -47,8 +47,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private final BlockChainPriceService blockChainPriceService;
     private final Map<InstrumentKey, PriceResponse> priceResponseMap = new HashMap<>();
     private final Map<String, DatabankQuote> databankQuoteMap = new HashMap<>();
-    private Map<InstrumentKey, Instrument> instruments = new HashMap<>();
-    private Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
+    private final Map<InstrumentKey, Instrument> instruments = new HashMap<>();
+    private final Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
 
 
     private IFeedListener feedListener;
@@ -100,15 +100,18 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         }
 
         if (priceResponse != null) {
-            priceResponseMap.put(instrumentKey, priceResponse);
             if (feedListener != null) {
-                PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuoteMap.get(pair));
-                if (priceRecord != null) {
-                    synchronized (feedListener) {
-                        feedListener.onPriceRecord(instrument, priceRecord);
+                PriceResponse prevResponse = priceResponseMap.get(instrumentKey);
+                if (priceResponse.hasPriceChanged(prevResponse)) {
+                    PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuoteMap.get(pair));
+                    if (priceRecord != null) {
+                        synchronized (feedListener) {
+                            feedListener.onPriceRecord(instrument, priceRecord);
+                        }
                     }
                 }
             }
+            priceResponseMap.put(instrumentKey, priceResponse);
         }
     }
 
