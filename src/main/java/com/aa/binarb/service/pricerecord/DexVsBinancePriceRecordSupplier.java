@@ -102,7 +102,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         if (priceResponse != null) {
             if (feedListener != null) {
                 PriceResponse prevResponse = priceResponseMap.get(instrumentKey);
-                if (prevResponse.hasPriceChanged(prevResponse)) {
+                if (priceResponse.hasPriceChanged(prevResponse)) {
                     PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuoteMap.get(pair));
                     if (priceRecord != null) {
                         synchronized (feedListener) {
