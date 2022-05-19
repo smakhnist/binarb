@@ -15,12 +15,10 @@ import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
 import com.aa.binarb.service.blockchain.price.service.web3j.CustomLogFilter;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import io.reactivex.BackpressureStrategy;
 import io.reactivex.Flowable;
-import io.reactivex.Scheduler;
-import io.reactivex.disposables.Disposable;
-import io.reactivex.schedulers.Schedulers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.Base64Utils;
@@ -59,7 +57,6 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 
 @Service
 @RequiredArgsConstructor
@@ -123,9 +120,11 @@ public class BlockChainPriceService {
     private long lastUpdateTime;
 
     private LogFilter filter;
+    private List<List<String>> generatedPathVariants;
 
     @PostConstruct
     private void postConstruct() {
+        generatedPathVariants = BlockchainPriceServiceUtils.generatePaths(ConfigurationConstants.PRICE_ROUTE_COINS, MAX_LEN_ROUTE);
         web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
 
         credentials = Credentials.create(WALLET_PRIVATE_KEY);
@@ -154,7 +153,7 @@ public class BlockChainPriceService {
         // for prod it must be latest blocks
 
         if (PRICE_BLOCK_FROM != null && PRICE_BLOCK_TO != null) {
-            log.warn(String.format("filter run from %s block to %s", PRICE_BLOCK_FROM, PRICE_BLOCK_TO));
+            log.warn("filter run from {} block to {}", PRICE_BLOCK_FROM, PRICE_BLOCK_TO);
             blockFrom = DefaultBlockParameter.valueOf(BigInteger.valueOf(PRICE_BLOCK_FROM));
             blockTo = DefaultBlockParameter.valueOf(BigInteger.valueOf(PRICE_BLOCK_TO));
         }else {
@@ -219,7 +218,7 @@ public class BlockChainPriceService {
             }
 
             count++;
-            log.info(String.format("Got addresses for %s of %s instruments", count, instrumentsList.size()));
+            log.info("Got addresses for {} of {} instruments", count, instrumentsList.size());
         }
 
         EthFilter ethFilter = new EthFilter(blockFrom, blockTo, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
@@ -233,7 +232,7 @@ public class BlockChainPriceService {
 
         flowable.subscribe(this::onLog);
 
-        log.info(String.format("Service started. Filter created with %s addresses. %s instruments marked as unsupported", addresses.size(), notSupportedInstruments.size()));
+        log.info("Service started. Filter created with {} addresses. {} instruments marked as unsupported", addresses.size(), notSupportedInstruments.size());
     }
 
     private boolean isHavePairsForInstrument(Instrument instrument, String dexName, List<List<String>> paths) {
@@ -265,7 +264,17 @@ public class BlockChainPriceService {
         instrumentsUpdated.clear();
 
         if (priceUpdateListener != null && (!CHECK_IS_ALIVE || isAlive())) {
-            executorService.submit(() -> updatedCopy.forEach(instrumentKey ->priceUpdateListener.onPriceUpdate(instrumentKey)));
+            executorService.submit(new Runnable() {
+                @Override
+                public void run() {
+                    StopWatch2 stopWatch = new StopWatch2();
+                    updatedCopy.forEach(instrumentKey -> priceUpdateListener.onPriceUpdate(instrumentKey));
+                    long callTime = stopWatch.time();
+                    healthMonitor.getCurrentDexQuotesCallTime().set(callTime);
+                    healthMonitor.getMaxDexQuotesCallTime().accumulateAndGet(callTime, Math::max);
+                    healthMonitor.getAvgDexQuotesCallTime().addAngGet(callTime);
+                }
+            });
         }
     }
 
@@ -367,7 +376,7 @@ public class BlockChainPriceService {
                 // no price. skip
 
             } catch (Exception e) {
-                log.error(String.format("Error during get price for %s in %s", tokenId, currencyTokenId), e);
+                log.error("Error during get price for {} in {}", tokenId, currencyTokenId, e);
             }
         }
 
@@ -402,7 +411,7 @@ public class BlockChainPriceService {
             } catch (BlockChainCalculatePriceException e) {
                 // no price. skip
             } catch (Exception e) {
-                log.error(String.format("Error during get price for %s in %s", tokenId, currencyTokenId), e);
+                log.error("Error during get price for {} in {}", tokenId, currencyTokenId, e);
             }
         }
 
@@ -459,18 +468,17 @@ public class BlockChainPriceService {
     }
 
     private List<List<String>> buildPaths(String tokenFrom, String tokenTo) {
-        List<List<String>> paths = BlockchainPriceServiceUtils.generatePaths(ConfigurationConstants.PRICE_ROUTE_COINS, MAX_LEN_ROUTE);
-
         List<List<String>> result = new ArrayList<>();
         // add direct path
         result.add(Arrays.asList(tokenFrom, tokenTo));
 
-        for (List<String> p : paths) {
+        for (List<String> constPathVariant : generatedPathVariants) {
             // get paths without target coins and add from and to addresses
-            if (!p.contains(tokenFrom) && !p.contains(tokenTo)) {
-                p.add(0, tokenFrom);
-                p.add(tokenTo);
-                result.add(p);
+            if (!constPathVariant.contains(tokenFrom) && !constPathVariant.contains(tokenTo)) {
+                List<String> path = new ArrayList<>(constPathVariant);
+                path.add(0, tokenFrom);
+                path.add(tokenTo);
+                result.add(path);
             }
         }
 

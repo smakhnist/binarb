@@ -49,7 +49,9 @@ public class BinarbEngine {
 
     private final Map<InstrumentKey, String> activePositions = new HashMap<>(); // instrument.key -> positionId
     private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new HashMap<>();
-    private List<Instrument> instruments;
+
+    @ReloadableValue("${binarb.trading.maxSimultaneousTransactionsPerCoreCurrency}")
+    private Integer MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY;
 
     @ReloadableValue("${binarb.max.error.positions}")
     private int MAX_ERROR_POSITIONS_BY_INSTR;
@@ -87,7 +89,7 @@ public class BinarbEngine {
     }
 
     public void start() {
-        instruments = instrumentRepository.findAll();
+        List<Instrument> instruments = instrumentRepository.findAll();
         EngineStatus status = getStatus();
         if (status != EngineStatus.STOPPED) {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
@@ -113,7 +115,7 @@ public class BinarbEngine {
 
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
-                log.info(String.format("got close condition for %s", instrument.getPair()));
+                log.info("got close condition for {}", instrument.getPair());
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord, instrument);
             }
         } else {
@@ -122,10 +124,13 @@ public class BinarbEngine {
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
                     priceRecordSupplier.onEntrySignal(priceRecord, instrument);
                     log.info(String.format("got signal on %s", instrument.getPair()));
-                    SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
-                    activePositions.put(instrument.getKey(), newPosition.getId());
-                }else {
-                    log.info(String.format("Skip trade because current error positions is %s", errorsForInstr));
+
+                    if (checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(instrument)) {
+                        SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
+                        activePositions.put(instrument.getKey(), newPosition.getId());
+                    }
+                } else {
+                    log.info("Skip trade because current error positions is {}", errorsForInstr);
                 }
             }
         }
@@ -186,5 +191,27 @@ public class BinarbEngine {
         }else {
             return 0;
         }
+    }
+
+    private boolean checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(Instrument instrument) {
+        if (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY != null){
+            String quoteCurrency = instrument.getQuoteCurrency();
+            int progressPositionsAmountOfQuoteCurrency = getProgressPositionsAmountOfQuoteCurrency(quoteCurrency);
+            if (progressPositionsAmountOfQuoteCurrency >= MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY) {
+                log.info("There are already {} simultaneous positions in progress for quote currency {}", progressPositionsAmountOfQuoteCurrency, quoteCurrency);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private int getProgressPositionsAmountOfQuoteCurrency(String quoteCurrency) {
+        int amount = 0;
+        for (InstrumentKey instrumentKey : activePositions.keySet()){
+            if (quoteCurrency.equals(Instrument.getQuoteCurrency(instrumentKey.getPair()))) {
+                ++amount;
+            }
+        }
+        return amount;
     }
 }
