@@ -267,8 +267,11 @@ public class BlockChainPriceService {
     }
 
     private void onProcessed() {
-        List<List<InstrumentKey>> chunks = Lists.partition(instrumentsUpdated, DEX_PRICE_EXECUTOR_POOL_SIZE);
-        instrumentsUpdated.clear();
+        List<List<InstrumentKey>> chunks;
+        synchronized (instrumentsUpdated) {
+            chunks = Lists.partition(instrumentsUpdated, DEX_PRICE_EXECUTOR_POOL_SIZE);
+            instrumentsUpdated.clear();
+        }
 
         CountDownLatch countDownLatch = new CountDownLatch(chunks.size());
 
@@ -328,7 +331,9 @@ public class BlockChainPriceService {
         pair.setUpdateBlockNumber(blockNumber);
         for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
             if (entry.getValue().contains(pair)) {
-                instrumentsUpdated.add(entry.getKey());
+                synchronized (instrumentsUpdated) {
+                    instrumentsUpdated.add(entry.getKey());
+                }
             }
         }
     }
