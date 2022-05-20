@@ -267,19 +267,19 @@ public class BlockChainPriceService {
     }
 
     private void onProcessed() {
-        List<List<InstrumentKey>> chunks;
-        synchronized (instrumentsUpdated) {
-            ArrayList<InstrumentKey> listCopy = new ArrayList<>(instrumentsUpdated); // yes it's important to make copy
-            int partitionSize = Math.max(listCopy.size() / (DEX_PRICE_EXECUTOR_POOL_SIZE - 1), 1);
-            chunks = Lists.partition(listCopy, partitionSize);
-            instrumentsUpdated.clear();
-        }
-
-        CountDownLatch countDownLatch = new CountDownLatch(chunks.size());
-
         if (priceUpdateListener != null && (!CHECK_IS_ALIVE || isAlive())) {
+            List<List<InstrumentKey>> chunks;
+            synchronized (instrumentsUpdated) {
+                ArrayList<InstrumentKey> listCopy = new ArrayList<>(instrumentsUpdated); // yes it's important to make copy
+                int partitionSize = Math.max(listCopy.size() / (DEX_PRICE_EXECUTOR_POOL_SIZE - 1), 1);
+                chunks = Lists.partition(listCopy, partitionSize);
+                instrumentsUpdated.clear();
+            }
+
+            CountDownLatch countDownLatch = new CountDownLatch(chunks.size());
+            StopWatch2 totalStopWatch = new StopWatch2();
+
             for (List<InstrumentKey> chunk : chunks) {
-                StopWatch2 totalStopWatch = new StopWatch2();
                 executorService.submit(new Runnable() {
                     @Override
                     public void run() {
