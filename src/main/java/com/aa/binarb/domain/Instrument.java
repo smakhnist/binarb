@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
+import org.springframework.util.ObjectUtils;
 
 @Data
 public class Instrument {
@@ -29,10 +30,11 @@ public class Instrument {
     @Transient
     private String quoteCurrency;
 
-    // override explicitly setPair to have quoteCurrency initialized
-    public void setPair(String pair) {
-        this.pair = pair;
-        this.quoteCurrency = getQuoteCurrency(pair);
+    public String getQuoteCurrency() {
+        if (ObjectUtils.isEmpty(quoteCurrency)) {
+            quoteCurrency = getQuoteCurrency(pair);
+        }
+        return quoteCurrency;
     }
 
     @JsonIgnore

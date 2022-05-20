@@ -6,9 +6,9 @@ import lombok.Getter;
 
 @Getter
 public class CurrMaxAvg {
-    private AtomicLong max;
-    private AtomicLong current;
-    private AtomicAverage avg;
+    private final AtomicLong max = new AtomicLong();
+    private final AtomicLong current = new AtomicLong();
+    private final AtomicAverage avg = new AtomicAverage();
 
     public void add(long value) {
         current.set(value);
