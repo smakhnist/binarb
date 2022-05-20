@@ -17,6 +17,7 @@ public class HealthMonitor {
     private final CurrMaxAvg binanceProcessingTime = new CurrMaxAvg();
 
     private final CurrMaxAvg dexQuotesCallTime = new CurrMaxAvg();
+    private final CurrMaxAvg dexQuotesCallTotalTime = new CurrMaxAvg();
     private final CurrMaxAvg dexQuotesPoolQueueSize = new CurrMaxAvg();
 
     // current diffPercent

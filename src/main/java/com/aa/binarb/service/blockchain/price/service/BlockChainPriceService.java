@@ -15,9 +15,11 @@ import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
 import com.aa.binarb.service.blockchain.price.service.web3j.CustomLogFilter;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.binarb.util.ThreadUtil;
 import com.aa.ira.common.ntp.NtpDateProvider;
+import com.google.common.collect.Lists;
 import io.reactivex.BackpressureStrategy;
 import io.reactivex.Flowable;
 import lombok.RequiredArgsConstructor;
@@ -56,6 +58,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
 
 @Service
@@ -102,6 +105,9 @@ public class BlockChainPriceService {
     @Value("${get.time.from.latest.block:false}")
     private boolean TIME_FROM_LATEST_BLOCK;
 
+    @Value("${binarb.dex.price.executor.pool.size:1}")
+    private int DEX_PRICE_EXECUTOR_POOL_SIZE;
+
     private IPriceUpdateListener priceUpdateListener;
 
     private FactoryAbiProvider factoryAbiProvider;
@@ -113,7 +119,7 @@ public class BlockChainPriceService {
     private final List<InstrumentKey> notSupportedInstruments = new ArrayList<>();
 
     private final List<InstrumentKey> instrumentsUpdated = new ArrayList<>();
-    private final ThreadPoolExecutor executorService = ThreadUtil.newSingleThreadExecutorExposed();
+    private ThreadPoolExecutor executorService;
 
     private String syncEventHash;
 
@@ -124,6 +130,7 @@ public class BlockChainPriceService {
 
     @PostConstruct
     private void postConstruct() {
+        executorService = ThreadUtil.newFixedThreadPoolExposed(DEX_PRICE_EXECUTOR_POOL_SIZE);
         generatedPathVariants = BlockchainPriceServiceUtils.generatePaths(ConfigurationConstants.PRICE_ROUTE_COINS, MAX_LEN_ROUTE);
         web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
 
@@ -260,23 +267,35 @@ public class BlockChainPriceService {
     }
 
     private void onProcessed() {
-        List<InstrumentKey> updatedCopy = new ArrayList<>(instrumentsUpdated);
-        instrumentsUpdated.clear();
+        List<List<InstrumentKey>> chunks;
+        synchronized (instrumentsUpdated) {
+            chunks = Lists.partition(new ArrayList<>(instrumentsUpdated), DEX_PRICE_EXECUTOR_POOL_SIZE);
+            instrumentsUpdated.clear();
+        }
+
+        CountDownLatch countDownLatch = new CountDownLatch(chunks.size());
 
         if (priceUpdateListener != null && (!CHECK_IS_ALIVE || isAlive())) {
-            executorService.submit(new Runnable() {
-                @Override
-                public void run() {
-                    StopWatch2 stopWatch = new StopWatch2();
-                    try {
-                        updatedCopy.forEach(instrumentKey -> priceUpdateListener.onPriceUpdate(instrumentKey));
-                    } catch (Throwable e){
-                        log.error("Error onProcessed():", e);
-                    } finally {
-                        healthMonitor.getDexQuotesCallTime().add(stopWatch.stop());
+            for (List<InstrumentKey> chunk : chunks) {
+                StopWatch2 totalStopWatch = new StopWatch2();
+                executorService.submit(new Runnable() {
+                    @Override
+                    public void run() {
+                        StopWatch2 stopWatch = new StopWatch2();
+                        try {
+                            chunk.forEach(instrumentKey -> priceUpdateListener.onPriceUpdate(instrumentKey));
+                        } catch (Throwable e) {
+                            log.error("Error onProcessed():", e);
+                        } finally {
+                            countDownLatch.countDown();
+                            if (countDownLatch.getCount() == 0){
+                                healthMonitor.getDexQuotesCallTotalTime().add(totalStopWatch.stop());
+                            }
+                            healthMonitor.getDexQuotesCallTime().add(stopWatch.stop());
+                        }
                     }
-                }
-            });
+                });
+            }
             healthMonitor.getDexQuotesPoolQueueSize().add(executorService.getQueue().size());
         }
     }
@@ -312,7 +331,9 @@ public class BlockChainPriceService {
         pair.setUpdateBlockNumber(blockNumber);
         for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
             if (entry.getValue().contains(pair)) {
-                instrumentsUpdated.add(entry.getKey());
+                synchronized (instrumentsUpdated) {
+                    instrumentsUpdated.add(entry.getKey());
+                }
             }
         }
     }
