@@ -19,6 +19,7 @@ public class HealthMonitorDto {
     private CurrMaxAvgDto binanceProcessingTime;
 
     private CurrMaxAvgDto dexQuotesCallTime;
+    private CurrMaxAvgDto dexQuotesCallTotalTime;
     private CurrMaxAvgDto dexQuotesPoolQueueSize;
 
     private Map<String, Double> currentDiffPercent;
