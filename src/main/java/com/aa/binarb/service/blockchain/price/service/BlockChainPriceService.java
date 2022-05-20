@@ -16,6 +16,7 @@ import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
 import com.aa.binarb.service.blockchain.price.service.web3j.CustomLogFilter;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.util.StopWatch2;
+import com.aa.binarb.util.ThreadUtil;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import io.reactivex.BackpressureStrategy;
 import io.reactivex.Flowable;
@@ -55,8 +56,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 
 @Service
 @RequiredArgsConstructor
@@ -113,7 +113,7 @@ public class BlockChainPriceService {
     private final List<InstrumentKey> notSupportedInstruments = new ArrayList<>();
 
     private final List<InstrumentKey> instrumentsUpdated = new ArrayList<>();
-    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
+    private final ThreadPoolExecutor executorService = ThreadUtil.newSingleThreadExecutorExposed();
 
     private String syncEventHash;
 
@@ -268,13 +268,16 @@ public class BlockChainPriceService {
                 @Override
                 public void run() {
                     StopWatch2 stopWatch = new StopWatch2();
-                    updatedCopy.forEach(instrumentKey -> priceUpdateListener.onPriceUpdate(instrumentKey));
-                    long callTime = stopWatch.time();
-                    healthMonitor.getCurrentDexQuotesCallTime().set(callTime);
-                    healthMonitor.getMaxDexQuotesCallTime().accumulateAndGet(callTime, Math::max);
-                    healthMonitor.getAvgDexQuotesCallTime().addAngGet(callTime);
+                    try {
+                        updatedCopy.forEach(instrumentKey -> priceUpdateListener.onPriceUpdate(instrumentKey));
+                    } catch (Throwable e){
+                        log.error("Error onProcessed():", e);
+                    } finally {
+                        healthMonitor.getDexQuotesCallTime().add(stopWatch.stop());
+                    }
                 }
             });
+            healthMonitor.getDexQuotesPoolQueueSize().add(executorService.getQueue().size());
         }
     }
 

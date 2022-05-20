@@ -25,8 +25,12 @@ public class Instrument {
     private DexInfo benchmarkDexInfo;
 
     @JsonIgnore
-    public String getQuoteCurrency() {
-        return getQuoteCurrency(pair);
+    private String quoteCurrency;
+
+    // override explicitly setPair to have quoteCurrency initialized
+    public void setPair(String pair) {
+        this.pair = pair;
+        this.quoteCurrency = getQuoteCurrency(pair);
     }
 
     @JsonIgnore

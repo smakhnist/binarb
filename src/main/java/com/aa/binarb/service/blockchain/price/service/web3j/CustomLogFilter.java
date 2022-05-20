@@ -1,18 +1,17 @@
 package com.aa.binarb.service.blockchain.price.service.web3j;
 
+import java.util.List;
+import java.util.concurrent.ScheduledExecutorService;
+
 import com.aa.binarb.util.ThreadUtil;
 import io.reactivex.functions.Action;
 import lombok.extern.slf4j.Slf4j;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.filters.Callback;
-
 import org.web3j.protocol.core.filters.LogFilter;
 import org.web3j.protocol.core.methods.request.EthFilter;
 import org.web3j.protocol.core.methods.response.EthLog;
 import org.web3j.protocol.core.methods.response.Log;
-
-import java.util.List;
-import java.util.concurrent.ScheduledExecutorService;
 
 @Slf4j
 public class CustomLogFilter extends LogFilter {
@@ -28,7 +27,7 @@ public class CustomLogFilter extends LogFilter {
     @Override
     protected void process(List<EthLog.LogResult> logResults) {
         super.process(logResults);
-        if (logResults.size() > 0) {
+        if (!logResults.isEmpty()) {
             try {
                 onProcessed.run();
             } catch (Exception e) {
