@@ -4,6 +4,8 @@ import com.aa.binarb.configuration.ConfigurationConstants;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.util.ObjectUtils;
 
 @Data
 public class Instrument {
@@ -25,8 +27,14 @@ public class Instrument {
     private DexInfo benchmarkDexInfo;
 
     @JsonIgnore
+    @Transient
+    private String quoteCurrency;
+
     public String getQuoteCurrency() {
-        return getQuoteCurrency(pair);
+        if (ObjectUtils.isEmpty(quoteCurrency)) {
+            quoteCurrency = getQuoteCurrency(pair);
+        }
+        return quoteCurrency;
     }
 
     @JsonIgnore

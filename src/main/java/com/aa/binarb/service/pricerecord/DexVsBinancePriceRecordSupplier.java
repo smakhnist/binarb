@@ -130,9 +130,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 try {
                     Map<String, DatabankQuote> allQuotes = databankService.lastQuotes();
                     long callTime = stopWatch.time();
-                    healthMonitor.getCurrentBinanceQuotesCallTime().set(callTime);
-                    healthMonitor.getMaxBinanceQuotesCallTime().accumulateAndGet(callTime, Math::max);
-                    healthMonitor.getAvgBinanceQuotesCallTime().addAngGet(callTime);
+                    healthMonitor.getBinanceQuotesCallTime().add(callTime);
 
                     for (Map.Entry<String, DatabankQuote> entry : allQuotes.entrySet()) {
                         String pair = entry.getKey();
@@ -158,9 +156,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                     log.error("Error in binance feed thread", e);
                 } finally {
                     long iterationTime = stopWatch.stop();
-                    healthMonitor.getCurrentBinanceProcessingTime().set(iterationTime);
-                    healthMonitor.getMaxBinanceProcessingTime().accumulateAndGet(iterationTime, Math::max);
-                    healthMonitor.getAvgBinanceProcessingTime().addAngGet(iterationTime);
+                    healthMonitor.getBinanceProcessingTime().add(iterationTime);
                     ThreadUtil.safeSleep(DATABANK_DELAY);
                 }
             }

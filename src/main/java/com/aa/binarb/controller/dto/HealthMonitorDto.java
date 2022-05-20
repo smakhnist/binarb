@@ -2,6 +2,7 @@ package com.aa.binarb.controller.dto;
 
 import java.util.Date;
 import java.util.Map;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,18 +13,13 @@ import lombok.Setter;
 @Getter
 @Setter
 public class HealthMonitorDto {
-    private long maxBinanceQuotesCallTime;
-    private long currentBinanceQuotesCallTime;
-    private long avgBinanceQuotesCallTime;
+    private CurrMaxAvgDto binanceQuotesCallTime;
 
     // binance process iterations
-    private long maxBinanceProcessingTime;
-    private long currentBinanceProcessingTime;
-    private long avgBinanceProcessingTime;
+    private CurrMaxAvgDto binanceProcessingTime;
 
-    private long maxDexQuotesCallTime;
-    private long currentDexQuotesCallTime;
-    private long avgDexQuotesCallTime;
+    private CurrMaxAvgDto dexQuotesCallTime;
+    private CurrMaxAvgDto dexQuotesPoolQueueSize;
 
     private Map<String, Double> currentDiffPercent;
     private Map<String, Double> currentPositiveDiffPercent;
