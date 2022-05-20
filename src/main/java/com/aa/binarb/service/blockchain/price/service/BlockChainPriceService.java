@@ -269,7 +269,9 @@ public class BlockChainPriceService {
     private void onProcessed() {
         List<List<InstrumentKey>> chunks;
         synchronized (instrumentsUpdated) {
-            chunks = Lists.partition(new ArrayList<>(instrumentsUpdated), DEX_PRICE_EXECUTOR_POOL_SIZE);
+            ArrayList<InstrumentKey> listCopy = new ArrayList<>(instrumentsUpdated); // yes it's important to make copy
+            int partitionSize = Math.max(listCopy.size() / (DEX_PRICE_EXECUTOR_POOL_SIZE - 1), 1);
+            chunks = Lists.partition(listCopy, partitionSize);
             instrumentsUpdated.clear();
         }
 
