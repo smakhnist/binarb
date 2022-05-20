@@ -269,7 +269,7 @@ public class BlockChainPriceService {
     private void onProcessed() {
         List<List<InstrumentKey>> chunks;
         synchronized (instrumentsUpdated) {
-            chunks = Lists.partition(instrumentsUpdated, DEX_PRICE_EXECUTOR_POOL_SIZE);
+            chunks = Lists.partition(new ArrayList<>(instrumentsUpdated), DEX_PRICE_EXECUTOR_POOL_SIZE);
             instrumentsUpdated.clear();
         }
 
