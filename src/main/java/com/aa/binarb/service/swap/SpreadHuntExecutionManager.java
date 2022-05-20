@@ -41,23 +41,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        boolean chekEntryPosition = super.checkEntryPosition(priceRecord, instrument);
-        if (chekEntryPosition) {
-            // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
-            double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
-            double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - spread;
-            if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT) {
-                log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
-                return true;
-            } else {
-                auditService.audit(AuditType.SKIP_TRADE_BY_SPREAD,
-                        String.format("Skip signal by spread. Current spread: %.2f, targetProfitConsiderSpread: %.2f", spread, targetProfitConsiderSpread),
-                        instrument.getKey().toString());
-                return false;
-            }
-        } else {
-            return false;
-        }
+        return super.checkEntryPosition(priceRecord, instrument);
     }
 
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
@@ -82,14 +66,14 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
         position.setExitPriceRecord(exitPriceRecord);
         position.setStatusChangeListener(new SpreadHuntPositionStatusChangeListener());
-        position.setExitSlippagePercent(SLIPPAGE_PERCENT);
+        position.setExitSlippagePercent(EXIT_SLIPPAGE_PERCENT);
         swapPositionRepository.save(position);
 
         SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
 
         double exitAmountIn = entryTransaction.getActualAmountOut();
         double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
-        double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, SLIPPAGE_PERCENT);
+        double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, EXIT_SLIPPAGE_PERCENT);
         SwapTransaction exitTransaction = blockchainSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
                 position.getInstrument(), instrument.getExchangeTokenId(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor,
