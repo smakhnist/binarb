@@ -4,6 +4,7 @@ import com.aa.binarb.configuration.ConfigurationConstants;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
 
 @Data
 public class Instrument {
@@ -25,6 +26,7 @@ public class Instrument {
     private DexInfo benchmarkDexInfo;
 
     @JsonIgnore
+    @Transient
     private String quoteCurrency;
 
     // override explicitly setPair to have quoteCurrency initialized
