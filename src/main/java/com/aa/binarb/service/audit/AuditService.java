@@ -6,7 +6,11 @@ public interface AuditService {
     void audit(Audit audit);
 
     default void audit(AuditType auditType, String message){
-        audit(auditType, message, null);
+        audit(auditType, message, null, null, null);
+    }
+
+    default void audit(AuditType auditType, String message, Throwable exception){
+        audit(auditType, message, null, null, exception);
     }
 
     default void audit(AuditType auditType, String message, Object object){
@@ -19,7 +23,7 @@ public interface AuditService {
 
     default void audit(AuditType auditType, String message, String pair) {audit(auditType, message, pair, null, null);}
 
-    default void audit(AuditType auditType, String message, String pair, Object object, Exception exception) {
+    default void audit(AuditType auditType, String message, String pair, Object object, Throwable exception) {
         Audit audit = Audit.builder().type(auditType)
                 .message(message)
                 .pair(pair)

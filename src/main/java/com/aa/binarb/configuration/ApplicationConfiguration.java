@@ -41,10 +41,11 @@ public class ApplicationConfiguration {
 
     @Bean // fast impl of asynchronous RestTemplate
     public RestTemplate restTemplate() {
+        final int CONNECT_TIMEOUT = 3000;
         RequestConfig requestConfig = RequestConfig.custom()
-                .setConnectTimeout(120000)
-                .setConnectionRequestTimeout(120000)
-                .setSocketTimeout(120000)
+                .setConnectTimeout(CONNECT_TIMEOUT)
+                .setConnectionRequestTimeout(CONNECT_TIMEOUT)
+                .setSocketTimeout(CONNECT_TIMEOUT)
                 .build();
 
         PoolingHttpClientConnectionManager poolingConnectionManager = new PoolingHttpClientConnectionManager();
