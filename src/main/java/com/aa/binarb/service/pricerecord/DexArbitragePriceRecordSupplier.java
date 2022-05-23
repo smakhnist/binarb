@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(value = StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.DEX_ARBITRAGE)
 public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
 
-    public PriceRecord buildPriceRecord(Instrument instrument) {
+    public PriceRecord buildPriceRecord(Instrument instrument, double size) {
         // todo build primaryDex + benchmarkDex record
         throw new NotImplementedException("todo");
     }

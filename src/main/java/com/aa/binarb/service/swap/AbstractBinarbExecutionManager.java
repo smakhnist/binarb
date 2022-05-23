@@ -1,7 +1,6 @@
 package com.aa.binarb.service.swap;
 
 import java.util.ArrayList;
-import java.util.Date;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -77,7 +76,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     private final BlockChainPriceService blockChainPriceService;
 
     @Override
-    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
         long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
         if (Math.abs(diffSeconds) > ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS) {
             String message = String.format("There is a significant time gap in quotes for instrument %s. Diff seconds: %s. Dex time: %s, Benchmark time: %s",
@@ -95,7 +94,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
         double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - spread;
-        if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+        if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT / multiplier + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
             return true;
         } else {
@@ -152,7 +151,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     public abstract boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
 
     @Override
-    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
+    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
         String coinFrom = instrument.getQuoteCurrency();
         double tradeSize = getTradeSize(coinFrom);
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
@@ -164,6 +163,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
         swapPosition.setInstrumentId(instrument.getId());
         swapPosition.setInstrument(instrument.getPair());
+        swapPosition.setSize(entryPriceRecord.getPrimaryDexAskSize());
+        swapPosition.setSetupMultiplier(sizeMultiplier);
         swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
@@ -172,11 +173,14 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         double inOutSpreadPercent = pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord);
         // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
-        double acceptableSlippagePercent = entryDiffPercent - EXIT_DIFF_PERCENT - inOutSpreadPercent - MIN_DESIRED_PROFIT_PERCENT;
+
+        final double minDesiredProfitPercent = MIN_DESIRED_PROFIT_PERCENT / sizeMultiplier;
+        swapPosition.setMinDesiredProfitPercent(minDesiredProfitPercent);
+
+        double acceptableSlippagePercent = entryDiffPercent - EXIT_DIFF_PERCENT - inOutSpreadPercent - minDesiredProfitPercent;
         // we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
         // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT
-        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT);
-
+        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + minDesiredProfitPercent);
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 public class RecorderOnlyExecutionManager implements BinarbExecutionManager {
 
     @Override
-    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
         return false;
     }
 
@@ -22,7 +22,7 @@ public class RecorderOnlyExecutionManager implements BinarbExecutionManager {
     }
 
     @Override
-    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
+    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
         return null;
     }
 

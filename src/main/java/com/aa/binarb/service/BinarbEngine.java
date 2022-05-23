@@ -94,7 +94,7 @@ public class BinarbEngine {
         if (status != EngineStatus.STOPPED) {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
         }
-        priceRecordSupplier.addFeedListener(this::processInstrument);
+        priceRecordSupplier.addFeedListener((instrument, priceRecord, multiplier) -> processInstrument(instrument, priceRecord, multiplier));
         priceRecordSupplier.start(instruments);
     }
 
@@ -110,7 +110,7 @@ public class BinarbEngine {
         }
     }
 
-    private void processInstrument(Instrument instrument, PriceRecord priceRecord) {
+    private void processInstrument(Instrument instrument, PriceRecord priceRecord, double sizeMultiplier) {
         SwapPosition activeSwapPosition = getActivePosition(instrument.getKey());
 
         if (activeSwapPosition != null) {
@@ -119,14 +119,14 @@ public class BinarbEngine {
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord, instrument);
             }
         } else {
-            if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument)) {
+            if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument, sizeMultiplier)) {
                 int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
                     priceRecordSupplier.onEntrySignal(priceRecord, instrument);
                     log.info(String.format("got signal on %s", instrument.getPair()));
 
                     if (checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(instrument)) {
-                        SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
+                        SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, sizeMultiplier);
                         activePositions.put(instrument.getKey(), newPosition.getId());
                     }
                 } else {

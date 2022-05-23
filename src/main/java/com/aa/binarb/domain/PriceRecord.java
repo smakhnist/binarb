@@ -28,11 +28,16 @@ public class PriceRecord {
     private double primaryDexBidSize;
     private double primaryDexAskSize;
 
+    @JsonIgnore
     private List<Pair> primaryDexPairs;
 
+    @JsonIgnore
     private List<String> primaryDexBidPath;
+    @JsonIgnore
     private List<String> primaryDexAskPath;
+    @JsonIgnore
     private List<Pair> primaryDexAskPairs;
+    @JsonIgnore
     private List<Pair> primaryDexBidPairs;
 
     private Date benchmarkTime;

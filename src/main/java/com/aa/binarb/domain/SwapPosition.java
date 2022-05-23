@@ -40,6 +40,8 @@ public class SwapPosition {
     private String instrumentId;
     @NotNull
     private String instrument;
+    private Double size;
+    private Double setupMultiplier;
     private DexInfo dexInfo;
     @NotNull
     private String tokenFrom;
@@ -51,6 +53,7 @@ public class SwapPosition {
     private PriceRecord exitPriceRecord;
 
     private Double entryDiffPercent;
+    private Double minDesiredProfitPercent;
     private Double entrySlippagePercent;
 
     private Double exitSlippagePercent;
