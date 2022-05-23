@@ -44,24 +44,23 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
 
-    @ReloadableValue("${binarb.entry.diff.percent}")
-    protected double ENTRY_DIFF_PERCENT;
-
     @ReloadableValue("${binarb.exit.diff.percent}")
     protected double EXIT_DIFF_PERCENT;
 
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
 
-    @ReloadableValue("${binarb.trading.slippage.percent}")
-    protected Double SLIPPAGE_PERCENT; // slippage for exiting out of position
+    @ReloadableValue("${binarb.trading.min.entry.slippage.percent}")
+    protected Double MIN_ENTRY_SLIPPAGE_PERCENT; // minimal slippage for position entry
+
+    @ReloadableValue("${binarb.trading.exit.slippage.percent}")
+    protected Double EXIT_SLIPPAGE_PERCENT; // slippage for exiting out of position
 
     @ReloadableValue("${binarb.entry.max.quote.time.diff.seconds}")
     protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
 
     protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
-    protected final SwapPositionCoreService swapPositionCoreService;
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final BlockchainSwapService blockchainSwapService;
     protected final HealthMonitor healthMonitor;
@@ -93,7 +92,15 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
             auditDiffPercent(priceRecord, diffPercent, instrument);
         }
 
-        return diffPercent >= ENTRY_DIFF_PERCENT;
+        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
+        double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
+        double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - spread;
+        if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+            log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
+            return true;
+        } else {
+            return false;
+        }
     }
 
     private void auditDiffPercent(PriceRecord priceRecord, double diffPercent, Instrument instrument) {
@@ -167,7 +174,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
         double acceptableSlippagePercent = entryDiffPercent - EXIT_DIFF_PERCENT - inOutSpreadPercent - MIN_DESIRED_PROFIT_PERCENT;
         // we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
-        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, ENTRY_DIFF_PERCENT - EXIT_DIFF_PERCENT - MIN_DESIRED_PROFIT_PERCENT);
+        // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT
+        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT);
+
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();

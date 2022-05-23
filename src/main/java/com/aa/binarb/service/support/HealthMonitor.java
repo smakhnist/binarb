@@ -6,20 +6,19 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.util.AtomicAverage;
+import com.aa.binarb.util.CurrMaxAvg;
 import lombok.Getter;
 import org.springframework.stereotype.Component;
 
 @Component
 @Getter
 public class HealthMonitor {
-    private final AtomicLong maxBinanceQuotesCallTime = new AtomicLong();
-    private final AtomicLong currentBinanceQuotesCallTime = new AtomicLong();
-    private final AtomicAverage avgBinanceQuotesCallTime = new AtomicAverage();
+    private final CurrMaxAvg binanceQuotesCallTime = new CurrMaxAvg();
+    private final CurrMaxAvg binanceProcessingTime = new CurrMaxAvg();
 
-    // engine iterations
-    private final AtomicLong maxBinanceProcessingTime = new AtomicLong();
-    private final AtomicLong currentBinanceProcessingTime = new AtomicLong();
-    private final AtomicAverage avgBinanceProcessingTime = new AtomicAverage();
+    private final CurrMaxAvg dexQuotesCallTime = new CurrMaxAvg();
+    private final CurrMaxAvg dexQuotesCallTotalTime = new CurrMaxAvg();
+    private final CurrMaxAvg dexQuotesPoolQueueSize = new CurrMaxAvg();
 
     // current diffPercent
     private final Map<InstrumentKey, Double> currentDiffPercent = new HashMap<>();
@@ -29,12 +28,9 @@ public class HealthMonitor {
     private final AtomicLong lastDexPriceServiceUpdateTime = new AtomicLong();
 
     public void resetTimingStatistics(){
-        maxBinanceQuotesCallTime.set(0);
-        currentBinanceQuotesCallTime.set(0);
-        avgBinanceQuotesCallTime.reset();
+        binanceQuotesCallTime.reset();
+        binanceProcessingTime.reset();
 
-        maxBinanceProcessingTime.set(0);
-        currentBinanceProcessingTime.set(0);
-        avgBinanceProcessingTime.reset();
+        dexQuotesCallTime.reset();
     }
 }

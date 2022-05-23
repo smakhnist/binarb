@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.aa.binarb.controller.dto.CurrMaxAvgDto;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.dto.SwapTransactionDto;
@@ -20,6 +21,7 @@ import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.PriceRecorder;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.util.CurrMaxAvg;
 import com.aa.binarb.util.ReflectionUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -64,16 +66,23 @@ public class DtoMapper {
         return new PageImpl<>(toDtoList(swapPositionPage.getContent()), swapPositionPage.getPageable(), swapPositionPage.getTotalElements());
     }
 
+    public CurrMaxAvgDto toDto(CurrMaxAvg currMaxAvg){
+        CurrMaxAvgDto dto = new CurrMaxAvgDto();
+        dto.setMax(currMaxAvg.getMax().get());
+        dto.setCurrent(currMaxAvg.getCurrent().get());
+        dto.setAvg((long)currMaxAvg.getAvg().get());
+        return dto;
+    }
+
     public HealthMonitorDto toDto(HealthMonitor healthMonitor){
         HealthMonitorDto healthMonitorDto = new HealthMonitorDto();
 
-        healthMonitorDto.setCurrentBinanceQuotesCallTime(healthMonitor.getCurrentBinanceQuotesCallTime().get());
-        healthMonitorDto.setMaxBinanceQuotesCallTime(healthMonitor.getMaxBinanceQuotesCallTime().get());
-        healthMonitorDto.setAvgBinanceQuotesCallTime((int) healthMonitor.getAvgBinanceQuotesCallTime().get());
+        healthMonitorDto.setBinanceQuotesCallTime(toDto(healthMonitor.getBinanceQuotesCallTime()));
+        healthMonitorDto.setBinanceProcessingTime(toDto(healthMonitor.getBinanceProcessingTime()));
 
-        healthMonitorDto.setCurrentBinanceProcessingTime(healthMonitor.getCurrentBinanceProcessingTime().get());
-        healthMonitorDto.setMaxBinanceProcessingTime(healthMonitor.getMaxBinanceProcessingTime().get());
-        healthMonitorDto.setAvgBinanceProcessingTime((int) healthMonitor.getAvgBinanceProcessingTime().get());
+        healthMonitorDto.setDexQuotesCallTime(toDto(healthMonitor.getDexQuotesCallTime()));
+        healthMonitorDto.setDexQuotesCallTotalTime(toDto(healthMonitor.getDexQuotesCallTotalTime()));
+        healthMonitorDto.setDexQuotesPoolQueueSize(toDto(healthMonitor.getDexQuotesPoolQueueSize()));
 
         healthMonitorDto.setLastDexPriceServiceUpdateTime(new Date(healthMonitor.getLastDexPriceServiceUpdateTime().get()));
 

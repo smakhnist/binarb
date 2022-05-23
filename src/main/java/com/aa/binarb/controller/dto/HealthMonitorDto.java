@@ -13,15 +13,14 @@ import lombok.Setter;
 @Getter
 @Setter
 public class HealthMonitorDto {
-    private long maxBinanceQuotesCallTime;
-    private long currentBinanceQuotesCallTime;
-    private int avgBinanceQuotesCallTime;
+    private CurrMaxAvgDto binanceQuotesCallTime;
 
-    // engine iterations
-    private long maxBinanceProcessingTime;
-    private long currentBinanceProcessingTime;
-    private long avgBinanceProcessingTime;
+    // binance process iterations
+    private CurrMaxAvgDto binanceProcessingTime;
 
+    private CurrMaxAvgDto dexQuotesCallTime;
+    private CurrMaxAvgDto dexQuotesCallTotalTime;
+    private CurrMaxAvgDto dexQuotesPoolQueueSize;
 
     private Map<String, Double> currentDiffPercent;
     private Map<String, Double> currentPositiveDiffPercent;
