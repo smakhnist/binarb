@@ -129,13 +129,17 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                         }
 
                         Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
+                        Map<Double, Double> amountToSpreadPercent = new LinkedHashMap<>(bidOfferList.size());
                         for (PriceResponse bidOffer : bidOfferList) {
                             double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - bidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
                             amountToDiffPercent.put(bidOffer.getAmount(), thisDiffPercent);
+                            double thisDiffSpread = 100.0 * (bidOffer.getAskPrice() - bidOffer.getBidPrice()) / bidOffer.getAskPrice();
+                            amountToSpreadPercent.put(bidOffer.getAmount(), thisDiffSpread);
                         }
                         ScaleProjectionObj build = ScaleProjectionObj.builder()
                                 .diffPercent(diffPercent)
                                 .amountToDiffPercent(amountToDiffPercent)
+                                .amountToSpreadPercent(amountToSpreadPercent)
                                 .offerList(bidOfferList)
                                 .build();
                         auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getKey().toString(), build);
