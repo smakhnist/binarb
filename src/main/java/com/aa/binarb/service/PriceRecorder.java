@@ -21,12 +21,19 @@ public class PriceRecorder {
     private final Map<InstrumentKey, PriceRecord> lastPrices = new HashMap<>();
     private final Executor executor = Executors.newSingleThreadExecutor();
 
-    public void save(InstrumentKey instrumentKey, PriceRecord priceRecord) {
-        // saving price record asynchronously
-        if (priceRecord.hasChanged(lastPrices.get(instrumentKey))) {
-            executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
+    private double maxMultiplier = 0;
+
+    public void save(InstrumentKey instrumentKey, PriceRecord priceRecord, double sizeMultiplier) {
+        // save only max multiplier
+        if (sizeMultiplier >= maxMultiplier) {
+            maxMultiplier = sizeMultiplier;
+
+            // saving price record asynchronously
+            if (priceRecord.hasChanged(lastPrices.get(instrumentKey))) {
+                executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
+            }
+            lastPrices.put(instrumentKey, priceRecord);
         }
-        lastPrices.put(instrumentKey, priceRecord);
     }
 
     public PriceRecord getLatest(InstrumentKey instrumentKey) {

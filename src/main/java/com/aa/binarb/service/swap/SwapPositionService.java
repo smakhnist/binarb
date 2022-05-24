@@ -52,9 +52,7 @@ public class SwapPositionService {
                 if (entryTransaction.getStatus() == TransactionStatus.FINISHED) {
                     try {
                         Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
-                        // for backward compatibility with old positions
-                        double size = swapPosition.getSize() != null ? swapPosition.getSize() : swapPosition.getEntryPriceRecord().getPrimaryDexAskSize();
-                        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, size);
+                        PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, swapPosition.getSize());
                         double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getExecutionPrice(), entryTransaction.getActualAmountOut());
                         swapPosition.setPnl(pnl);
                         Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());

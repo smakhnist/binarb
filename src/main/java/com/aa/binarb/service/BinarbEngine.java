@@ -134,7 +134,7 @@ public class BinarbEngine {
                 }
             }
         }
-        priceRecorder.save(instrument.getKey(), priceRecord);
+        priceRecorder.save(instrument.getKey(), priceRecord, sizeMultiplier);
         healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), priceRecord.calculateAndGetDiffPercent());
     }
 
