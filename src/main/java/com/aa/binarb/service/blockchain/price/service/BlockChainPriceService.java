@@ -7,8 +7,12 @@ import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.exception.BlockChainCalculatePriceException;
 import com.aa.binarb.exception.BlockChainPriceServiceException;
 import com.aa.binarb.exception.BlockchainDataRetrievalException;
-import com.aa.binarb.service.blockchain.price.service.abi.CoinAbi;
-import com.aa.binarb.service.blockchain.price.service.abi.PairAbi;
+import com.aa.binarb.service.blockchain.BlockchainUtils;
+import com.aa.binarb.service.blockchain.TokenInfoService;
+import com.aa.binarb.service.blockchain.abi.CoinAbi;
+import com.aa.binarb.service.blockchain.abi.PairAbi;
+import com.aa.binarb.service.blockchain.abi.providers.FactoryAbiProvider;
+import com.aa.binarb.service.blockchain.abi.providers.PairAbiProvider;
 import com.aa.binarb.service.blockchain.price.service.entities.BestPriceResponse;
 import com.aa.binarb.service.blockchain.price.service.entities.Pair;
 import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
@@ -24,12 +28,10 @@ import io.reactivex.BackpressureStrategy;
 import io.reactivex.Flowable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.util.Base64Utils;
 import org.web3j.abi.EventEncoder;
 import org.web3j.abi.EventValues;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
-import org.web3j.protocol.Web3jService;
 import org.web3j.protocol.core.DefaultBlockParameter;
 import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.filters.LogFilter;
@@ -37,7 +39,6 @@ import org.web3j.protocol.core.methods.request.EthFilter;
 import org.web3j.protocol.core.methods.response.EthBlock;
 import org.web3j.protocol.core.methods.response.EthSyncing;
 import org.web3j.protocol.core.methods.response.Log;
-import org.web3j.protocol.websocket.WebSocketService;
 import org.web3j.tx.Contract;
 import org.web3j.tx.gas.StaticGasProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,9 +49,6 @@ import org.web3j.utils.Numeric;
 import javax.annotation.PostConstruct;
 import java.io.IOException;
 import java.math.BigInteger;
-import java.net.ConnectException;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -68,15 +66,12 @@ public class BlockChainPriceService {
 
     private final static int MAX_LEN_ROUTE = 1;
 
-    private final static int WEBSOCKET_RECONNECT_TIMEOUT_SECONDS = 5;
-
     private final static int MAX_UNSYNCED_BLOCKS = 0;
 
     private Credentials credentials;
     private StaticGasProvider staticGasProvider;
     private final HealthMonitor healthMonitor;
     private Web3j web3j;
-    private final Map<String, Integer> decimalsMap = new ConcurrentHashMap<>();
 
     @Value("${blockchain.node.url}")
     private String NODE_URL;
@@ -112,6 +107,7 @@ public class BlockChainPriceService {
 
     private FactoryAbiProvider factoryAbiProvider;
     private PairAbiProvider pairAbiProvider;
+    private TokenInfoService tokenInfoService;
 
     private final Map<String, Pair> pairIdToPair = new HashMap<>();
     private final Map<String, Pair> pairTokenIdToPair = new HashMap<>();
@@ -130,9 +126,9 @@ public class BlockChainPriceService {
 
     @PostConstruct
     private void postConstruct() {
+        web3j = Web3j.build(BlockchainUtils.getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
         executorService = ThreadUtil.newFixedThreadPoolExposed(DEX_PRICE_EXECUTOR_POOL_SIZE);
         generatedPathVariants = BlockchainPriceServiceUtils.generatePaths(ConfigurationConstants.PRICE_ROUTE_COINS, MAX_LEN_ROUTE);
-        web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
 
         credentials = Credentials.create(WALLET_PRIVATE_KEY);
         // for getting price we don't need gas
@@ -163,7 +159,7 @@ public class BlockChainPriceService {
             log.warn("filter run from {} block to {}", PRICE_BLOCK_FROM, PRICE_BLOCK_TO);
             blockFrom = DefaultBlockParameter.valueOf(BigInteger.valueOf(PRICE_BLOCK_FROM));
             blockTo = DefaultBlockParameter.valueOf(BigInteger.valueOf(PRICE_BLOCK_TO));
-        }else {
+        } else {
             blockFrom = DefaultBlockParameterName.LATEST;
             blockTo = DefaultBlockParameterName.LATEST;
         }
@@ -211,10 +207,10 @@ public class BlockChainPriceService {
 
                                 addresses.add(pairTokenId);
                             }
-                        }catch (Exception e) {
+                        } catch (Exception e) {
                             throw new BlockChainPriceServiceException(String.format("Failed to get pair info %s", instrument.getPair()), e);
                         }
-                    }else {
+                    } else {
                         instrumentKeyToPairs.get(instrument.getKey()).add(pairIdToPair.get(pairId1));
                     }
                 }
@@ -228,24 +224,26 @@ public class BlockChainPriceService {
             log.info("Got addresses for {} of {} instruments", count, instrumentsList.size());
         }
 
-        EthFilter ethFilter = new EthFilter(blockFrom, blockTo, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
+        if (!addresses.isEmpty()) {
+            EthFilter ethFilter = new EthFilter(blockFrom, blockTo, addresses).addSingleTopic(EventEncoder.encode(PairAbi.SYNC_EVENT));
 
-        Flowable<Log> flowable = Flowable.create(
-                subscriber -> {
-                    filter = new CustomLogFilter(web3j, subscriber::onNext, ethFilter, this::onProcessed);
-                    filter.run(Async.defaultExecutorService(), POLL_INTERVAL);
-                },
-                BackpressureStrategy.BUFFER);
+            Flowable<Log> flowable = Flowable.create(
+                    subscriber -> {
+                        filter = new CustomLogFilter(web3j, subscriber::onNext, ethFilter, this::onProcessed);
+                        filter.run(Async.defaultExecutorService(), POLL_INTERVAL);
+                    },
+                    BackpressureStrategy.BUFFER);
 
-        flowable.subscribe(this::onLog);
+            flowable.subscribe(this::onLog);
 
-        log.info("Service started. Filter created with {} addresses. {} instruments marked as unsupported", addresses.size(), notSupportedInstruments.size());
+            log.info("Service started. Filter created with {} addresses. {} instruments marked as unsupported", addresses.size(), notSupportedInstruments.size());
+        }
     }
 
     private boolean isHavePairsForInstrument(Instrument instrument, String dexName, List<List<String>> paths) {
         // Checking that at least one path is available for instrument
         for (List<String> path : paths) {
-            boolean pathExists =false;
+            boolean pathExists = false;
             for (int i = 0; i < path.size() - 1; i++) {
                 String tokenFrom = path.get(i);
                 String tokenTo = path.get(i + 1);
@@ -254,7 +252,7 @@ public class BlockChainPriceService {
                 if (!instrumentKeyToPairs.get(instrument.getKey()).contains(pair)) {
                     pathExists = false;
                     break;
-                }else {
+                } else {
                     pathExists = true;
                 }
             }
@@ -318,7 +316,7 @@ public class BlockChainPriceService {
                 long timestamp = ethBlock.getBlock().getTimestamp().longValue();
                 lastUpdateTime = timestamp * 1000;
 
-            }else {
+            } else {
                 lastUpdateTime = NtpDateProvider.getAsLong();
             }
             healthMonitor.getLastDexPriceServiceUpdateTime().set(lastUpdateTime);
@@ -369,7 +367,7 @@ public class BlockChainPriceService {
                     .pair(instrument.getPair())
                     .time(lastUpdateTime)
                     .build();
-        }else {
+        } else {
             return null;
         }
     }
@@ -379,12 +377,12 @@ public class BlockChainPriceService {
     }
 
     private BestPriceResponse bestBidPrice(String tokenId, String currencyTokenId, double amount, DexInfo dexInfo) {
-        int decimalsFrom = getDecimals(currencyTokenId);
-        int decimalsTo = getDecimals(tokenId);
+        int decimalsFrom = tokenInfoService.getTokenInfo(currencyTokenId).getDecimals();
+        int decimalsTo = tokenInfoService.getTokenInfo(tokenId).getDecimals();
 
         List<List<String>> bidPaths = buildPaths(tokenId, currencyTokenId);
 
-        BigInteger weiAmountOut = BlockchainPriceServiceUtils.toWei(amount, decimalsFrom);
+        BigInteger weiAmountOut = BlockchainUtils.toWei(amount, decimalsFrom);
 
         double bestBid = Double.NEGATIVE_INFINITY;
         List<String> bestPath = null;
@@ -392,7 +390,7 @@ public class BlockChainPriceService {
         for (List<String> path : bidPaths) {
             try {
                 BigInteger resultWei = getAmountsIn(weiAmountOut, dexInfo, path)[0];
-                double resultDouble = BlockchainPriceServiceUtils.fromWei(resultWei, decimalsTo);
+                double resultDouble = BlockchainUtils.fromWei(resultWei, decimalsTo);
                 double price = 1 / (resultDouble / amount);
                 if (price > bestBid) {
                     bestBid = price;
@@ -414,12 +412,12 @@ public class BlockChainPriceService {
     }
 
     private BestPriceResponse bestAskPrice(String tokenId, String currencyTokenId, double amount, DexInfo dexInfo) {
-        int decimalsFrom = getDecimals(currencyTokenId);
-        int decimalsTo = getDecimals(tokenId);
+        int decimalsFrom = tokenInfoService.getTokenInfo(currencyTokenId).getDecimals();
+        int decimalsTo = tokenInfoService.getTokenInfo(tokenId).getDecimals();
 
         List<List<String>> askPaths = buildPaths(currencyTokenId, tokenId);
 
-        BigInteger weiAmountIn = BlockchainPriceServiceUtils.toWei(amount, decimalsFrom);
+        BigInteger weiAmountIn = BlockchainUtils.toWei(amount, decimalsFrom);
 
         double bestAsk = Double.POSITIVE_INFINITY;
         List<String> bestPath = null;
@@ -428,7 +426,7 @@ public class BlockChainPriceService {
             try {
                 BigInteger[] resultArrayWei = getAmountsOut(weiAmountIn, dexInfo, path);
                 BigInteger resultWei = resultArrayWei[resultArrayWei.length - 1];
-                double resultDouble = BlockchainPriceServiceUtils.fromWei(resultWei, decimalsTo);
+                double resultDouble = BlockchainUtils.fromWei(resultWei, decimalsTo);
                 double price = 1 / resultDouble * amount;
                 if (price < bestAsk) {
                     bestAsk = price;
@@ -460,39 +458,6 @@ public class BlockChainPriceService {
         return pairs;
     }
 
-
-    private Web3jService getWeb3jService(String nodeUrl, String nodeLogin, String nodePass) {
-        Web3jService service;
-
-        if (nodeUrl.startsWith("ws")) {
-            Map<String, String> headers = new HashMap<>();
-            String authString = "Basic " + Base64Utils.encodeToString(String.format("%s:%s", nodeLogin, nodePass).getBytes());
-            headers.put("Authorization", authString);
-
-            URI uri;
-            try {
-                uri = new URI(nodeUrl);
-            } catch (URISyntaxException e) {
-                throw new IllegalArgumentException(String.format("Invalid ws address: %s", nodeUrl), e);
-            }
-
-            BlockchainWebSocketClient webSocketClient = new BlockchainWebSocketClient(uri, headers, WEBSOCKET_RECONNECT_TIMEOUT_SECONDS);
-            WebSocketService webSocketService = new WebSocketService(webSocketClient, false);
-
-            try {
-                webSocketService.connect();
-            }catch (ConnectException e) {
-                throw new IllegalStateException(String.format("Can't connect to ws: %s", nodeUrl), e);
-            }
-
-            service = webSocketService;
-        } else {
-            throw new IllegalArgumentException(String.format("Invalid node address: %s", nodeUrl));
-        }
-
-        return service;
-    }
-
     private List<List<String>> buildPaths(String tokenFrom, String tokenTo) {
         List<List<String>> result = new ArrayList<>();
         // add direct path
@@ -511,29 +476,11 @@ public class BlockChainPriceService {
         return result;
     }
 
-    private int getDecimals(String tokenId) {
-        if (!decimalsMap.containsKey(tokenId)) {
-            int decimals;
-            try {
-                decimals = getCoinAbi(tokenId).decimals().send().intValue();
-            } catch (Exception e) {
-                throw new BlockchainDataRetrievalException(String.format("Can't get decimals for tokenId: %s", tokenId), e);
-            }
-            decimalsMap.put(tokenId, decimals);
-        }
-        return decimalsMap.get(tokenId);
-    }
-
-    private CoinAbi getCoinAbi(String tokenId) {
-        return CoinAbi.load(tokenId, web3j, credentials, staticGasProvider);
-    }
-
-
-    public boolean isAlive(){
+    public boolean isAlive() {
         EthSyncing ethSyncing;
         try {
             ethSyncing = this.web3j.ethSyncing().send();
-        }catch (Exception e) {
+        } catch (Exception e) {
             return false;
         }
 
@@ -546,7 +493,7 @@ public class BlockChainPriceService {
 
             long toSync = highsetBlock - currentBlock;
             return toSync <= MAX_UNSYNCED_BLOCKS;
-        }else {
+        } else {
             return true;
         }
     }

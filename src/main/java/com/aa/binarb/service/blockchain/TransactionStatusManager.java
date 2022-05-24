@@ -31,6 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.web3j.protocol.core.methods.response.TransactionReceipt;
 
 @Component
 @RequiredArgsConstructor
@@ -56,6 +57,7 @@ public class TransactionStatusManager {
         for (SwapTransaction swapTransaction : inProgressTransactions) {
             String transactionHash = swapTransaction.getTransactionHash();
             try {
+                TransactionReceipt
                 TransactionReceiptApiResponse transactionReceiptResponse = blockchainTransactionInfoService.getTransactionReceiptApiResponse(swapTransaction.getTransactionHash());
                 if (transactionReceiptResponse.getStatus() == TransactionReceiptApiResponse.TransactionReceiptStatus.FINISHED) {
                     try {

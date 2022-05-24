@@ -1,0 +1,132 @@
+package com.aa.binarb.service.blockchain.transaction;
+
+import com.aa.binarb.service.blockchain.BlockchainUtils;
+import com.aa.binarb.service.blockchain.TokenInfoService;
+import com.aa.binarb.service.blockchain.abi.CoinAbi;
+import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
+import com.aa.binarb.service.dex.dto.TokenInfo;
+import com.aa.binarb.service.support.HealthMonitor;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.web3j.abi.EventEncoder;
+import org.web3j.abi.EventValues;
+import org.web3j.crypto.Credentials;
+import org.web3j.protocol.Web3j;
+import org.web3j.protocol.core.methods.response.EthGetTransactionReceipt;
+import org.web3j.protocol.core.methods.response.EthTransaction;
+import org.web3j.protocol.core.methods.response.Log;
+import org.web3j.protocol.core.methods.response.Transaction;
+import org.web3j.protocol.core.methods.response.TransactionReceipt;
+import org.web3j.tx.Contract;
+import org.web3j.tx.gas.StaticGasProvider;
+import org.web3j.utils.Numeric;
+
+import javax.annotation.PostConstruct;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static com.aa.binarb.service.blockchain.BlockchainUtils.getWeb3jService;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class Web3TransactionInfoService {
+
+    private static final String TRANSFER_COMMISSIONS_RECEIVER = "0x0000000000000000000000000000000000000000000000000000000000000000";
+    private static final BigDecimal GAS_MULTIPLIER = new BigDecimal("0.000000001");
+
+    private Credentials credentials;
+    private StaticGasProvider staticGasProvider;
+    private final HealthMonitor healthMonitor;
+    private Web3j web3j;
+
+    private final TokenInfoService tokenInfoService;
+
+    private final String transferHash = EventEncoder.encode(CoinAbi.TRANSFER_EVENT);
+
+    @Value("${blockchain.node.url}")
+    private String NODE_URL;
+
+    @Value("${blockchain.node.authorization.login}")
+    private String NODE_AUTHORIZATION_LOGIN;
+
+    @Value("${blockchain.node.authorization.password}")
+    private String NODE_AUTHORIZATION_PASSWORD;
+
+    @Value("${blockchain.node.wallet.private.key}")
+    private String WALLET_PRIVATE_KEY;
+
+
+    @PostConstruct
+    private void postConstruct() {
+        web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
+    }
+
+    public SwapCoreInfo getSwapCoreInfo(String tx, double bnbUsdPrice) {
+        TransactionReceipt transactionReceipt = getTransactionReceipt(tx);
+        Transaction transaction = getTransaction(tx);
+
+        SwapCoreInfo swapCoreInfo = SwapCoreInfo.builder()
+                .bnbUsdPrice(0.0)
+                .gas(transaction.getGas())
+                .gasPrice(transaction.getGasPrice())
+                .gasUsed(transactionReceipt.getGasUsed())
+                .bnbUsdPrice(bnbUsdPrice)
+                .build();
+
+        List<Log> eventLogs = transactionReceipt.getLogs();
+        List<Log> transferLogs = eventLogs.stream().filter(eventLog -> eventLog.getTopics().get(0).equals(transferHash) && !eventLog.getTopics().get(2).equals(TRANSFER_COMMISSIONS_RECEIVER))
+                .collect(Collectors.toList());
+
+        Log logFrom = transferLogs.get(0);
+        Log logTo = transferLogs.get(transferLogs.size() - 1);
+
+        EventValues eventValuesFrom = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logFrom);
+        TokenInfo coinFrom = tokenInfoService.getTokenInfo(logFrom.getAddress());
+        double fromValue = BlockchainUtils.fromWei((BigInteger) eventValuesFrom.getNonIndexedValues().get(0).getValue(), coinFrom.getDecimals());
+
+        EventValues eventValuesTo = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logTo);
+        TokenInfo coinTo = tokenInfoService.getTokenInfo(logTo.getAddress());
+        double toValue = BlockchainUtils.fromWei((BigInteger) eventValuesTo.getNonIndexedValues().get(0).getValue(), coinFrom.getDecimals());
+
+        swapCoreInfo.setFromSymbol(coinFrom.getSymbol());
+        swapCoreInfo.setToSymbol(coinTo.getSymbol());
+        swapCoreInfo.setFromValue(fromValue);
+        swapCoreInfo.setToValue(toValue);
+
+        double fee = GAS_MULTIPLIER.multiply(new BigDecimal(swapCoreInfo.getGasPrice())
+                .multiply(GAS_MULTIPLIER).multiply(new BigDecimal(swapCoreInfo.getGasUsed()))).doubleValue();
+        swapCoreInfo.setFee(fee);
+        swapCoreInfo.setFeeUsd(fee * bnbUsdPrice);
+
+        return swapCoreInfo;
+    }
+
+    public TransactionReceipt getTransactionReceipt(String tx) {
+        EthGetTransactionReceipt transactionReceipt;
+        try {
+            transactionReceipt = web3j.ethGetTransactionReceipt(tx).send();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to get transaction receipt", e);
+        }
+
+        return transactionReceipt.getResult();
+    }
+
+    private Transaction getTransaction(String tx) {
+        EthTransaction transaction;
+        try {
+            transaction = web3j.ethGetTransactionByHash(tx).send();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to get transaction", e);
+        }
+
+        return transaction.getResult();
+    }
+
+}
