@@ -1,4 +1,4 @@
-package com.aa.binarb.service.blockchain.bscscan.dto;
+package com.aa.binarb.service.blockchain.dto;
 
 import java.math.BigInteger;
 
