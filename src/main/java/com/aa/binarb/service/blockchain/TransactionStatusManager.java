@@ -9,7 +9,7 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
-import com.aa.binarb.domain.transaction.TransactionReceiptApiResponse;
+import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.InstrumentRepository;
@@ -18,8 +18,11 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.PriceRecorder;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
-import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
+import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.blockchain.transaction.BlockchainTransactionInfoService;
+import com.aa.binarb.domain.transaction.TransactionReceiptStatus;
+import com.aa.binarb.service.databank.DatabankService;
+import com.aa.binarb.service.swap.QuoteCurrencyHelper;
 import com.aa.binarb.util.CachedSupplier;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -31,7 +34,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.web3j.protocol.core.methods.response.TransactionReceipt;
 
 @Component
 @RequiredArgsConstructor
@@ -44,6 +46,7 @@ public class TransactionStatusManager {
     private final PriceRecorder priceRecorder;
     private final InstrumentRepository instrumentRepository;
     private final AuditService auditService;
+    private final DatabankService databankService;
 
     @Value("${binarb.telegram.receiver.channel}")
     private String TELEGRAM_CHANNEL;
@@ -57,9 +60,8 @@ public class TransactionStatusManager {
         for (SwapTransaction swapTransaction : inProgressTransactions) {
             String transactionHash = swapTransaction.getTransactionHash();
             try {
-                TransactionReceipt
-                TransactionReceiptApiResponse transactionReceiptResponse = blockchainTransactionInfoService.getTransactionReceiptApiResponse(swapTransaction.getTransactionHash());
-                if (transactionReceiptResponse.getStatus() == TransactionReceiptApiResponse.TransactionReceiptStatus.FINISHED) {
+                TransactionReceiptResponse transactionReceiptResponse = blockchainTransactionInfoService.getTransactionReceiptResponse(swapTransaction.getTransactionHash());
+                if (transactionReceiptResponse.getStatus() == TransactionReceiptStatus.FINISHED) {
                     try {
                         doOnTransactionFinish(swapTransaction, transactionReceiptResponse);
                         sendTGStatusSuccess(swapTransaction);
@@ -68,7 +70,7 @@ public class TransactionStatusManager {
                         logAndSendTGError(String.format("Error on extracting finished transaction details '%s'", transactionHash), e);
                         setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);
                     }
-                } else if (transactionReceiptResponse.getStatus() == TransactionReceiptApiResponse.TransactionReceiptStatus.ERROR) {
+                } else if (transactionReceiptResponse.getStatus() == TransactionReceiptStatus.ERROR) {
                     swapTransaction.setErrorReason("Transaction reverted"); // TODO: can implement getting full error
                     setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
                     sendTGStatusError(swapTransaction);
@@ -105,7 +107,7 @@ public class TransactionStatusManager {
         swapTransactionRepository.save(swapTransaction);
     }
 
-    private void doOnTransactionFinish(SwapTransaction swapTransaction, TransactionReceiptApiResponse transactionReceiptResponse) {
+    private void doOnTransactionFinish(SwapTransaction swapTransaction, TransactionReceiptResponse transactionReceiptResponse) {
         double bnbUsdPrice = bnbPriceCachedSupplier.get();
         SwapCoreInfo swapCoreInfo = populateTransactionCoreInfo(swapTransaction, transactionReceiptResponse, bnbUsdPrice);
 
@@ -133,15 +135,15 @@ public class TransactionStatusManager {
         }
     }
 
-    private SwapCoreInfo populateTransactionCoreInfo(SwapTransaction swapTransaction, TransactionReceiptApiResponse transactionReceiptResponse, double chainCoinUsdPrice) {
+    private SwapCoreInfo populateTransactionCoreInfo(SwapTransaction swapTransaction, TransactionReceiptResponse transactionReceiptResponse, double chainCoinUsdPrice) {
         SwapCoreInfo swapCoreInfo= blockchainTransactionInfoService.buildSwapCoreInfo(swapTransaction.getTransactionHash(), transactionReceiptResponse, chainCoinUsdPrice);
         swapTransaction.setSwapCoreInfo(swapCoreInfo);
-        swapTransaction.setTransactionReceiptApiResponse(transactionReceiptResponse);
+        swapTransaction.setTransactionReceiptResponse(transactionReceiptResponse);
         return swapCoreInfo;
     }
 
     private double getCurrentBnbUsdPrice() {
-        return blockchainTransactionInfoService.getCurrentChainCoinPriceUsd();
+        return QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, "BNB");
     }
 
     private void sendTGStatusSuccess(SwapTransaction transaction) {

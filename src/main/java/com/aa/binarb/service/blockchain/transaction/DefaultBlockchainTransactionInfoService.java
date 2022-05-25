@@ -1,9 +1,10 @@
 package com.aa.binarb.service.blockchain.transaction;
 
+import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.BlockchainUtils;
 import com.aa.binarb.service.blockchain.TokenInfoService;
 import com.aa.binarb.service.blockchain.abi.CoinAbi;
-import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
+import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.dto.TokenInfo;
 import com.aa.binarb.service.support.HealthMonitor;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +22,6 @@ import org.web3j.protocol.core.methods.response.Transaction;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
 import org.web3j.tx.Contract;
 import org.web3j.tx.gas.StaticGasProvider;
-import org.web3j.utils.Numeric;
 
 import javax.annotation.PostConstruct;
 import java.io.IOException;
@@ -35,14 +35,11 @@ import static com.aa.binarb.service.blockchain.BlockchainUtils.getWeb3jService;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class Web3TransactionInfoService {
+public class DefaultBlockchainTransactionInfoService implements BlockchainTransactionInfoService{
 
     private static final String TRANSFER_COMMISSIONS_RECEIVER = "0x0000000000000000000000000000000000000000000000000000000000000000";
     private static final BigDecimal GAS_MULTIPLIER = new BigDecimal("0.000000001");
 
-    private Credentials credentials;
-    private StaticGasProvider staticGasProvider;
-    private final HealthMonitor healthMonitor;
     private Web3j web3j;
 
     private final TokenInfoService tokenInfoService;
@@ -67,16 +64,22 @@ public class Web3TransactionInfoService {
         web3j = Web3j.build(getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
     }
 
-    public SwapCoreInfo getSwapCoreInfo(String tx, double bnbUsdPrice) {
-        TransactionReceipt transactionReceipt = getTransactionReceipt(tx);
-        Transaction transaction = getTransaction(tx);
+    @Override
+    public TransactionReceiptResponse getTransactionReceiptResponse(String transactionHash) {
+        return new TransactionReceiptResponse(getTransactionReceipt(transactionHash));
+    }
+
+    @Override
+    public SwapCoreInfo buildSwapCoreInfo(String transactionHash, TransactionReceiptResponse transactionReceiptResponse, double chainCoinUsdPrice) {
+        Transaction transaction = getTransaction(transactionHash);
+        TransactionReceipt transactionReceipt = transactionReceiptResponse.getTransactionReceipt();
 
         SwapCoreInfo swapCoreInfo = SwapCoreInfo.builder()
                 .bnbUsdPrice(0.0)
                 .gas(transaction.getGas())
                 .gasPrice(transaction.getGasPrice())
                 .gasUsed(transactionReceipt.getGasUsed())
-                .bnbUsdPrice(bnbUsdPrice)
+                .bnbUsdPrice(chainCoinUsdPrice)
                 .build();
 
         List<Log> eventLogs = transactionReceipt.getLogs();
@@ -102,20 +105,9 @@ public class Web3TransactionInfoService {
         double fee = GAS_MULTIPLIER.multiply(new BigDecimal(swapCoreInfo.getGasPrice())
                 .multiply(GAS_MULTIPLIER).multiply(new BigDecimal(swapCoreInfo.getGasUsed()))).doubleValue();
         swapCoreInfo.setFee(fee);
-        swapCoreInfo.setFeeUsd(fee * bnbUsdPrice);
+        swapCoreInfo.setFeeUsd(fee * chainCoinUsdPrice);
 
         return swapCoreInfo;
-    }
-
-    public TransactionReceipt getTransactionReceipt(String tx) {
-        EthGetTransactionReceipt transactionReceipt;
-        try {
-            transactionReceipt = web3j.ethGetTransactionReceipt(tx).send();
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to get transaction receipt", e);
-        }
-
-        return transactionReceipt.getResult();
     }
 
     private Transaction getTransaction(String tx) {
@@ -129,4 +121,14 @@ public class Web3TransactionInfoService {
         return transaction.getResult();
     }
 
+    private TransactionReceipt getTransactionReceipt(String transactionHash) {
+        EthGetTransactionReceipt transactionReceipt;
+        try {
+            transactionReceipt = web3j.ethGetTransactionReceipt(transactionHash).send();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to get transaction receipt", e);
+        }
+
+        return transactionReceipt.getResult();
+    }
 }

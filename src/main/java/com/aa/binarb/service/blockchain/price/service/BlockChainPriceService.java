@@ -103,11 +103,12 @@ public class BlockChainPriceService {
     @Value("${binarb.dex.price.executor.pool.size:1}")
     private int DEX_PRICE_EXECUTOR_POOL_SIZE;
 
+    private final TokenInfoService tokenInfoService;
+
     private IPriceUpdateListener priceUpdateListener;
 
     private FactoryAbiProvider factoryAbiProvider;
     private PairAbiProvider pairAbiProvider;
-    private TokenInfoService tokenInfoService;
 
     private final Map<String, Pair> pairIdToPair = new HashMap<>();
     private final Map<String, Pair> pairTokenIdToPair = new HashMap<>();

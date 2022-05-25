@@ -8,7 +8,7 @@ import javax.validation.constraints.NotNull;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.pure.execution.api.ExchangeRequest;
 import com.aa.ira.pure.execution.api.ExchangeResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
+import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.dex.dto.SwapResponse;
 import com.aa.binarb.service.dex.dto.TransferResponse;
 import lombok.AllArgsConstructor;
@@ -58,7 +58,7 @@ public class SwapTransaction {
     private Date finishDate;
 
     private TransactionDetailsApiResponse transactionDetailsApiResponse;
-    private TransactionReceiptApiResponse transactionReceiptApiResponse;
+    private TransactionReceiptResponse transactionReceiptResponse;
     private SwapCoreInfo swapCoreInfo;
 
     private SwapResponse initiateSwapResponse;

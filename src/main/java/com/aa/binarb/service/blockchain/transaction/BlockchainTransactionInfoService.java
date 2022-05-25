@@ -1,10 +1,9 @@
 package com.aa.binarb.service.blockchain.transaction;
 
-import com.aa.binarb.domain.transaction.TransactionReceiptApiResponse;
-import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
+import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
+import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 
 public interface BlockchainTransactionInfoService {
-    TransactionReceiptApiResponse getTransactionReceiptApiResponse(String transactionHash);
-    double getCurrentChainCoinPriceUsd();
-    SwapCoreInfo buildSwapCoreInfo(String transactionHash, TransactionReceiptApiResponse transactionReceiptApiResponse, double chainCoinUsdPrice);
+    TransactionReceiptResponse getTransactionReceiptResponse(String transactionHash);
+    SwapCoreInfo buildSwapCoreInfo(String transactionHash, TransactionReceiptResponse transactionReceiptResponse, double chainCoinUsdPrice);
 }
