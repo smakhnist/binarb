@@ -1,4 +1,4 @@
-package com.aa.binarb.service.dex.dto;
+package com.aa.binarb.service.blockchain.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

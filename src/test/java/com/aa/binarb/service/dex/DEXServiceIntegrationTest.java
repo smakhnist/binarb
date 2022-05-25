@@ -5,7 +5,6 @@ import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.junit.OffSpringBootTest;
 
 import com.aa.binarb.service.dex.dto.SwapResponse;
-import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import com.aa.binarb.service.dex.dto.TransferResponse;
 import com.aa.binarb.service.support.HealthMonitor;
 import org.junit.jupiter.api.Disabled;
@@ -24,13 +23,6 @@ public class DEXServiceIntegrationTest extends OffSpringBootTest {
 
     @Autowired
     DEXService dexService;
-
-    @Test
-    @Disabled
-    public void testTokenInfo() {
-        TokenInfoResponse result = dexService.tokenInfo("0xb7F8Cd00C5A06c0537E2aBfF0b58033d02e5E094");
-        System.out.println(result);
-    }
 
     @Test
     @Disabled

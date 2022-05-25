@@ -1,6 +1,6 @@
-package com.aa.binarb.service.blockchain.price.service;
+package com.aa.binarb.service.blockchain.abi.providers;
 
-import com.aa.binarb.service.blockchain.price.service.abi.PairAbi;
+import com.aa.binarb.service.blockchain.abi.PairAbi;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
 import org.web3j.tx.gas.StaticGasProvider;

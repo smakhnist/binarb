@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
-import com.aa.binarb.service.blockchain.bscscan.dto.SwapCoreInfo;
+import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import lombok.Getter;
 import lombok.Setter;
 

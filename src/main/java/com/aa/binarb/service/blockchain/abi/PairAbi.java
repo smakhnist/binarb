@@ -1,4 +1,4 @@
-package com.aa.binarb.service.blockchain.price.service.abi;
+package com.aa.binarb.service.blockchain.abi;
 
 import io.reactivex.Flowable;
 import io.reactivex.functions.Function;

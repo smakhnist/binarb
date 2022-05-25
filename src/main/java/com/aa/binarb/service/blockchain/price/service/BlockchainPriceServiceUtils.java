@@ -13,15 +13,6 @@ public class BlockchainPriceServiceUtils {
         return result;
     }
 
-    public static BigInteger toWei(double amount, int decimals) {
-        BigDecimal number = new BigDecimal(amount);
-        return number.multiply(BigDecimal.TEN.pow(decimals)).toBigInteger();
-    }
-
-    public static double fromWei(BigInteger wei, int decimals) {
-        return new BigDecimal(wei).divide(BigDecimal.TEN.pow(decimals)).doubleValue();
-    }
-
     private static void combinations(int maxLen, List<String> input, List<List<String>> result) {
         int numArrays = (int) Math.pow(input.size(), maxLen);
 
