@@ -21,10 +21,15 @@ public class SwapPositionDto {
     private SwapTransactionDto exitTransaction;
 
     private String instrument;
+    private Double size;
+    private Double setupMultiplier;
     private String tokenFrom;
     private String tokenTo;
 
     private DexInfo dexInfo;
+
+    private Double entryDiffPercent;
+    private Double minDesiredProfitPercent;
 
     private Double entrySlippagePercent;
     private Double exitSlippagePercent;

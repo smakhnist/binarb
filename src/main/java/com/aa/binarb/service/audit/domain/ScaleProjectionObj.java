@@ -18,5 +18,6 @@ import lombok.NoArgsConstructor;
 public class ScaleProjectionObj {
     private double diffPercent;
     private Map<Double, Double> amountToDiffPercent;
+    private Map<Double, Double> amountToSpreadPercent;
     private List<PriceResponse> offerList;
 }

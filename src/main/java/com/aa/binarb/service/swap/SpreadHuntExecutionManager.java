@@ -12,7 +12,6 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
-import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
 import com.aa.binarb.service.databank.DatabankService;
@@ -40,8 +39,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     }
 
     @Override
-    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        return super.checkEntryPosition(priceRecord, instrument);
+    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
+        return super.checkEntryPosition(priceRecord, instrument, multiplier);
     }
 
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
