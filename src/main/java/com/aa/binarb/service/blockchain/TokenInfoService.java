@@ -1,7 +1,7 @@
 package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.service.blockchain.abi.CoinAbi;
-import com.aa.binarb.service.dex.dto.TokenInfo;
+import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,7 +11,6 @@ import org.web3j.protocol.Web3j;
 import org.web3j.tx.gas.StaticGasProvider;
 
 import javax.annotation.PostConstruct;
-import java.io.IOException;
 import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.Map;

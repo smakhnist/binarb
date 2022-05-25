@@ -5,7 +5,6 @@ import java.util.Map;
 
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.service.dex.dto.SwapResponse;
-import com.aa.binarb.service.dex.dto.TokenInfoResponse;
 import com.aa.binarb.service.dex.dto.TransferResponse;
 import com.aa.binarb.service.dex.exception.BlockchainNodesNotResponding;
 import com.aa.binarb.util.NetUtil;
@@ -20,17 +19,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @RequiredArgsConstructor
 public class DEXServiceImpl implements DEXService {
-
     private final RestCaller restCaller;
     private final DexNodeSelector dexNodeSelector;
-
-    public TokenInfoResponse tokenInfo(String tokenId) {
-        String url = NetUtil.buildUrl(dexNodeSelector.getActiveNodeEndpoint(), "token_info");
-
-        Map<String, Object> params = Map.of("token_id", tokenId);
-
-        return restCaller.callForObject(url, HttpMethod.POST, new HttpHeaders(), params, TokenInfoResponse.class);
-    }
 
     public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId,int deadlineSeconds, Integer gasLimit, Integer gasPrice, List<String> path)
             throws BlockchainNodesNotResponding {

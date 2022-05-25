@@ -5,15 +5,13 @@ import com.aa.binarb.service.blockchain.BlockchainUtils;
 import com.aa.binarb.service.blockchain.TokenInfoService;
 import com.aa.binarb.service.blockchain.abi.CoinAbi;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
-import com.aa.binarb.service.dex.dto.TokenInfo;
-import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.web3j.abi.EventEncoder;
 import org.web3j.abi.EventValues;
-import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.methods.response.EthGetTransactionReceipt;
 import org.web3j.protocol.core.methods.response.EthTransaction;
@@ -21,7 +19,6 @@ import org.web3j.protocol.core.methods.response.Log;
 import org.web3j.protocol.core.methods.response.Transaction;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
 import org.web3j.tx.Contract;
-import org.web3j.tx.gas.StaticGasProvider;
 
 import javax.annotation.PostConstruct;
 import java.io.IOException;
@@ -95,7 +92,7 @@ public class DefaultBlockchainTransactionInfoService implements BlockchainTransa
 
         EventValues eventValuesTo = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logTo);
         TokenInfo coinTo = tokenInfoService.getTokenInfo(logTo.getAddress());
-        double toValue = BlockchainUtils.fromWei((BigInteger) eventValuesTo.getNonIndexedValues().get(0).getValue(), coinFrom.getDecimals());
+        double toValue = BlockchainUtils.fromWei((BigInteger) eventValuesTo.getNonIndexedValues().get(0).getValue(), coinTo.getDecimals());
 
         swapCoreInfo.setFromSymbol(coinFrom.getSymbol());
         swapCoreInfo.setToSymbol(coinTo.getSymbol());
