@@ -52,7 +52,7 @@ public class TransactionStatusManager {
     private String TELEGRAM_CHANNEL;
 
     // calling API to get bnbPrice not frequent than 1 min (in order to mitigate BscScan rate limit)
-    private final CachedSupplier<Double> bnbPriceCachedSupplier = new CachedSupplier<>(this::getCurrentBnbUsdPrice, 60000);
+    private final CachedSupplier<Double> bnbPriceCachedSupplier = new CachedSupplier<>(this::getCurrentChainCoinUsdPrice, 60000);
 
     @Scheduled(fixedDelayString = "${binarb.transaction.status.manager.scheduled.fixed.delay}")
     private void updateTransactionStatus() {
@@ -142,8 +142,13 @@ public class TransactionStatusManager {
         return swapCoreInfo;
     }
 
-    private double getCurrentBnbUsdPrice() {
-        return QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, "BNB");
+    private double getCurrentChainCoinUsdPrice() {
+        // TODO: Get the price of the main coin depending on the chain
+        Double price = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, "BNB");
+        if (price == null) {
+            throw new RuntimeException("Unable to get current BNB/USD price");
+        }
+        return price;
     }
 
     private void sendTGStatusSuccess(SwapTransaction transaction) {
