@@ -46,7 +46,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
         double diffPercent = priceRecord.calculateAndGetDiffPercent();
         if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {
-            if (diffPercent < EXIT_DIFF_PERCENT) {
+            if (diffPercent < getExitDiffPercentByDex(position.getDexInfo().name())) {
                 return true;
             } else {
                 long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
