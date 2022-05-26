@@ -40,11 +40,14 @@ import org.springframework.util.CollectionUtils;
 @RequiredArgsConstructor
 @Slf4j
 public abstract class AbstractBinarbExecutionManager implements BinarbExecutionManager {
+
+    private static final String EXIT_DIFF_PERCENTS_DEFAULT_KEY = "DEFAULT";
+
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
 
-    @ReloadableValue("${binarb.exit.diff.percent}")
-    protected double EXIT_DIFF_PERCENT;
+    @ReloadableValue("#{${binarb.exit.diff.percents}}")
+    private Map<String, Number> EXIT_DIFF_PERCENTS;
 
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
@@ -93,7 +96,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
-        double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - spread;
+        double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - spread;
         if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT / multiplier + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
             return true;
@@ -181,7 +184,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         final double minDesiredProfitPercent = MIN_DESIRED_PROFIT_PERCENT / sizeMultiplier;
         swapPosition.setMinDesiredProfitPercent(minDesiredProfitPercent);
 
-        double acceptableSlippagePercent = entryDiffPercent - EXIT_DIFF_PERCENT - inOutSpreadPercent - minDesiredProfitPercent;
+        double acceptableSlippagePercent = entryDiffPercent - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - inOutSpreadPercent - minDesiredProfitPercent;
         // we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
         // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT
         acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + minDesiredProfitPercent);
@@ -203,6 +206,10 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         swapPositionRepository.save(swapPosition);
         return swapPosition;
+    }
+
+    protected double getExitDiffPercentByDex(String dexName) {
+        return EXIT_DIFF_PERCENTS.getOrDefault(dexName, EXIT_DIFF_PERCENTS.get(EXIT_DIFF_PERCENTS_DEFAULT_KEY)).doubleValue();
     }
 
     @Override
