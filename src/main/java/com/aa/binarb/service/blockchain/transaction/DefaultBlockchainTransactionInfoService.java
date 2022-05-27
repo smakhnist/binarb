@@ -1,6 +1,7 @@
 package com.aa.binarb.service.blockchain.transaction;
 
 import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
+import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.service.blockchain.BlockchainUtils;
 import com.aa.binarb.service.blockchain.TokenInfoService;
 import com.aa.binarb.service.blockchain.abi.CoinAbi;
@@ -113,6 +114,10 @@ public class DefaultBlockchainTransactionInfoService implements BlockchainTransa
             transaction = web3j.ethGetTransactionByHash(tx).send();
         } catch (IOException e) {
             throw new RuntimeException("Failed to get transaction", e);
+        }
+        
+        if (transaction.getResult() == null) {
+            throw new RuntimeException(String.format("Transaction %s is null", tx));
         }
 
         return transaction.getResult();
