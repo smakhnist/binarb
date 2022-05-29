@@ -43,6 +43,12 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         return super.checkEntryPosition(priceRecord, instrument, multiplier);
     }
 
+    @Override
+    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
+        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier,
+                new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
+    }
+
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
         double diffPercent = priceRecord.calculateAndGetDiffPercent();
         if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {

@@ -12,11 +12,21 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import javax.annotation.PostConstruct;
 
 @RequiredArgsConstructor
 @Service
 public class BinanceDirectApiService {
-    private final RestCaller restCaller;
+    private final RestTemplate binanceDirectApiRestTemplate;
+
+    private RestCaller restCaller;
+
+    @PostConstruct
+    private void postConstruct(){
+        restCaller = new RestCaller(binanceDirectApiRestTemplate);
+    }
 
 //    private final ScheduledExecutorService executorService = Executors.newScheduledThreadPool(1);
 
