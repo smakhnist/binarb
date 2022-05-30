@@ -44,6 +44,11 @@ import org.springframework.web.client.RestTemplate;
 @PropertySource(value = {"classpath:application-common.properties"})
 @ComponentScan(basePackageClasses = {TelegramSender.class})
 public class ApplicationConfiguration {
+    static {
+        // otherwise https proxy tunneling (for binance direct api) does not work!
+        System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "");
+    }
+
     @Value("${kafka.bootstrapAddress}")
     private String kafkaBootstrapServer;
 
@@ -79,11 +84,8 @@ public class ApplicationConfiguration {
     public RestTemplate binanceDirectApiRestTemplate(RestTemplate restTemplate) {
         Boolean proxyEnabled = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.enabled", Boolean.class));
         if (proxyEnabled) {
-            SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-
             String proxyIP = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.ip"));
             Integer proxyPort = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.port", Integer.class));
-
             Proxy proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress(proxyIP, proxyPort));
             final String authUser = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.username"));
             final String authPassword = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.password"));
@@ -95,9 +97,7 @@ public class ApplicationConfiguration {
                         }
                     }
             );
-            //        System.setProperty("http.proxyUser", authUser);
-            //        System.setProperty("http.proxyPassword", authPassword);
-            System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "");
+            SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
             requestFactory.setProxy(proxy);
             return new RestTemplate(requestFactory);
         } else {

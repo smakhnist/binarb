@@ -53,10 +53,12 @@ public class BinanceWithdrawalService {
         }, WITHDRAW_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
     }
 
-
     public String withdraw(String withdrawOrderId, String coin, String address, double amount, WithdrawUpdateListener withdrawUpdateListener) {
         WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, address, amount);
-        withdrawUpdateListenerMap.put(withdrawOrderId, withdrawUpdateListener);
+        WithdrawUpdateListener prevListener = withdrawUpdateListenerMap.putIfAbsent(withdrawOrderId, withdrawUpdateListener);
+        if (prevListener != null) {
+            throw new IllegalStateException(String.format("withdrawal order '%s' isn't unique", withdrawOrderId));
+        }
         return withdrawInitResponse.getId();
     }
 }
