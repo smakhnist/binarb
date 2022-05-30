@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.client.RestTemplate;
 
-public class RestTemplateTest extends OnSpringBootTest {
+public class BinanceDirectApiRestViaProxyTest extends OnSpringBootTest {
     @Autowired
     private RestTemplate restTemplate;
     @Autowired
