@@ -152,6 +152,10 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                             switch (status){
                                 case COMPLETED:
                                     swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_DONE);
+                                    exitTransaction.setActualAmountOut(exitTransaction.getActualAmountOut() - withdrawHistoryObject.getTransactionFee());
+                                    swapTransactionRepository.save(exitTransaction);
+
+                                    PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);
                                     swapPosition.setPositionStatus(PositionStatus.FINISHED);
                                     swapPositionRepository.save(swapPosition);
                                     break;
