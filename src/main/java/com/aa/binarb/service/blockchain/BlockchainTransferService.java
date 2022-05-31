@@ -63,7 +63,7 @@ public class BlockchainTransferService {
     }
 
 
-    public SwapTransaction transfer(String positionId, String recipient, String tokenId, String instrumentName, double amount, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
+    public SwapTransaction transfer(String positionId, String recipient, String tokenId, String instrumentName, double amount, TransactionType transactionType) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
         // we must to precise size value, otherwise we could have insufficient of funds to swap
@@ -72,7 +72,6 @@ public class BlockchainTransferService {
         SwapTransaction swapTransaction = new SwapTransaction(amountAdjusted, amountAdjusted, transactionType, instrumentName);
         swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(null);
-        swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
         swapTransactionRepository.save(swapTransaction);
 
         perform(swapTransaction, recipient, tokenId);

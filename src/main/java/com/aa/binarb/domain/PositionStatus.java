@@ -14,7 +14,6 @@ public enum PositionStatus {
 
     // for BINANCE
     BINANCE_DEPOSIT_INIT,
-    BINANCE_DEPOSIT_CREATED,
     BINANCE_DEPOSIT_FAILED,
     BINANCE_DEPOSIT_DONE,
 

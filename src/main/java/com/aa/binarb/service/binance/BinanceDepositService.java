@@ -71,7 +71,7 @@ public class BinanceDepositService {
 
     public SwapTransaction deposit(SwapPosition swapPosition, Instrument instrument, double transferAmount) {
         SwapTransaction binanceTransferTransaction = blockchainTransferService.transfer(swapPosition.getId(), binanceDepositWallet, instrument.getPrimaryDexTokenId(),
-                instrument.getPair(), transferAmount, TransactionType.BINANCE_TRANSFER, new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_DEPOSIT_CREATED, PositionStatus.BINANCE_DEPOSIT_FAILED));
+                instrument.getPair(), transferAmount, TransactionType.BINANCE_TRANSFER);
 
         positions.put(swapPosition.getId(), swapPosition);
         pendingTransactions.add(binanceTransferTransaction);
