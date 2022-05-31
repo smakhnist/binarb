@@ -59,37 +59,39 @@ public class TransactionStatusManager {
         List<SwapTransaction> inProgressTransactions = swapTransactionRepository.findByStatus(TransactionStatus.IN_PROGRESS);
         for (SwapTransaction swapTransaction : inProgressTransactions) {
             String transactionHash = swapTransaction.getTransactionHash();
-            try {
-                TransactionReceiptResponse transactionReceiptResponse = blockchainTransactionInfoService.getTransactionReceiptResponse(swapTransaction.getTransactionHash());
-                if (transactionReceiptResponse.getStatus() == TransactionReceiptStatus.FINISHED) {
-                    try {
-                        doOnTransactionFinish(swapTransaction, transactionReceiptResponse);
-                        sendTGStatusSuccess(swapTransaction);
-                        setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
-                    } catch (Exception e) {
-                        logAndSendTGError(String.format("Error on extracting finished transaction details '%s'", transactionHash), e);
-                        setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);
+            if (transactionHash != null) {
+                try {
+                    TransactionReceiptResponse transactionReceiptResponse = blockchainTransactionInfoService.getTransactionReceiptResponse(swapTransaction.getTransactionHash());
+                    if (transactionReceiptResponse.getStatus() == TransactionReceiptStatus.FINISHED) {
+                        try {
+                            doOnTransactionFinish(swapTransaction, transactionReceiptResponse);
+                            sendTGStatusSuccess(swapTransaction);
+                            setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
+                        } catch (Exception e) {
+                            logAndSendTGError(String.format("Error on extracting finished transaction details '%s'", transactionHash), e);
+                            setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);
+                        }
+                    } else if (transactionReceiptResponse.getStatus() == TransactionReceiptStatus.ERROR) {
+                        swapTransaction.setErrorReason("Transaction reverted"); // TODO: can implement getting full error
+                        setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
+                        sendTGStatusError(swapTransaction);
+
+                        SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
+                        Instrument instrument = instrumentRepository.getById(swapPosition.getInstrumentId());
+                        PriceRecord priceRecord = priceRecorder.getLatest(instrument.getKey());
+
+                        auditService.audit(AuditType.SWAP_ERROR,
+                                String.format("Transaction error. Entry ask price: %.8f, ask price on error:%.8f",
+                                        swapPosition.getEntryPriceRecord().getPrimaryDexAsk(),
+                                        priceRecord.getPrimaryDexAsk()),
+                                instrument.getKey().toString());
+
                     }
-                } else if (transactionReceiptResponse.getStatus() == TransactionReceiptStatus.ERROR) {
-                    swapTransaction.setErrorReason("Transaction reverted"); // TODO: can implement getting full error
-                    setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
-                    sendTGStatusError(swapTransaction);
-
-                    SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
-                    Instrument instrument = instrumentRepository.getById(swapPosition.getInstrumentId());
-                    PriceRecord priceRecord = priceRecorder.getLatest(instrument.getKey());
-
-                    auditService.audit(AuditType.SWAP_ERROR,
-                            String.format("Transaction error. Entry ask price: %.8f, ask price on error:%.8f",
-                                    swapPosition.getEntryPriceRecord().getPrimaryDexAsk(),
-                                    priceRecord.getPrimaryDexAsk()),
-                            instrument.getKey().toString());
-
+                } catch (Exception e) {
+                    log.error("Error on processing transaction status. transaction_hash = '{}'", transactionHash, e);
+                    swapTransaction.setErrorReason(String.format("Error during get transaction info: %s", e.getMessage()));
+                    setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);
                 }
-            } catch (Exception e) {
-                log.error("Error on processing transaction status. transaction_hash = '{}'", transactionHash, e);
-                swapTransaction.setErrorReason(String.format("Error during get transaction info: %s", e.getMessage()));
-                setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);
             }
         }
     }

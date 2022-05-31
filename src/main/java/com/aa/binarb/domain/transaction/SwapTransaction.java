@@ -37,12 +37,10 @@ public class SwapTransaction {
     @NotNull
     private double requestedAmountIn;
 
-    @NotNull
     private Double minAmountOut;
 
     private Double actualAmountOut;
 
-    @NotNull
     private Double requestedPrice;
 
     private Double executionPrice;

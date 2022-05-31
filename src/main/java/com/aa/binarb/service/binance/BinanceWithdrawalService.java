@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class BinanceWithdrawalService {
 
-    private static final int WITHDRAW_STATUS_UPDATE_DELAY_SECONDS = 3;
+    private static final int WITHDRAW_STATUS_UPDATE_DELAY_SECONDS = 10;
 
     private final BinanceDirectApiService binanceDirectApiService;
 
@@ -29,7 +29,7 @@ public class BinanceWithdrawalService {
 
     @PostConstruct
     private void schedule() {
-        scheduledExecutorService.schedule(() -> {
+        scheduledExecutorService.scheduleAtFixedRate(() -> {
             for (Iterator<Map.Entry<String, WithdrawUpdateListener>> iterator = withdrawUpdateListenerMap.entrySet().iterator(); iterator.hasNext(); ) {
                 Map.Entry<String, WithdrawUpdateListener> entry = iterator.next();
                 String withdrawOrderId = entry.getKey();
@@ -50,7 +50,7 @@ public class BinanceWithdrawalService {
                     log.error("Unable to execute scheduled task for withdrawOrderId '{}'", withdrawOrderId, e);
                 }
             }
-        }, WITHDRAW_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
+        }, 0, WITHDRAW_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
     }
 
     public String withdraw(String withdrawOrderId, String coin, String address, double amount, WithdrawUpdateListener withdrawUpdateListener) {
