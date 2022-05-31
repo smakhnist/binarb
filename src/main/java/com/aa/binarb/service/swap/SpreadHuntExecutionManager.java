@@ -17,6 +17,7 @@ import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
+import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
@@ -46,7 +47,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
         return super.openPosition(instrument, entryPriceRecord, sizeMultiplier,
-                new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
+                new SpreadHuntPositionStatusChangeListener());
     }
 
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
@@ -70,7 +71,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
         position.setPositionStatus(PositionStatus.REVERSE_SWAP_INITIALIZED);
         position.setExitPriceRecord(exitPriceRecord);
-        position.setStatusChangeListener(new SpreadHuntPositionStatusChangeListener());
         position.setExitSlippagePercent(EXIT_SLIPPAGE_PERCENT);
         swapPositionRepository.save(position);
 
@@ -94,8 +94,16 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
         @Override
         public void onStatusChange(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
-            if (swapPosition.getPositionStatus() == PositionStatus.REVERSE_SWAP_PERFORMED) {
+            SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
+            if (swapPosition.getPositionStatus() == PositionStatus.SWAP_PERFORMED){
+                SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
+                swapPosition.setTotalEntryFeeUsd(entryTransaction.getSwapCoreInfo().getFeeUsd());
+                swapPositionRepository.save(swapPosition);
+            } else if (swapPosition.getPositionStatus() == PositionStatus.REVERSE_SWAP_PERFORMED) {
                 PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);
+                SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
+                swapPosition.setTotalExitFeeUsd(exitTransaction.getSwapCoreInfo().getFeeUsd());
+                swapPositionRepository.save(swapPosition);
                 swapPosition.setPositionStatus(PositionStatus.FINISHED);
                 swapPositionRepository.save(swapPosition);
             }

@@ -126,7 +126,7 @@ public class TransactionStatusManager {
             case ENTRY:
                 return amountIn / amountOut;
             case EXIT:
-            case TRANSFER:
+            case BINANCE_TRANSFER:
                 return amountOut / amountIn;
             default:
                 log.error("Unsupported transactionType {}", transactionType);

@@ -1,10 +1,11 @@
 package com.aa.binarb.service.binance.api;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import javax.annotation.PostConstruct;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.exception.NonUniqueObjectException;
@@ -19,10 +20,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-
-import javax.annotation.PostConstruct;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 
 @RequiredArgsConstructor
 @Service
@@ -43,13 +40,11 @@ public class BinanceDirectApiService {
     private HttpHeaders headers;
 
     @PostConstruct
-    private void postConstruct(){
+    private void postConstruct() {
         restCaller = new RestCaller(binanceDirectApiRestTemplate);
         headers = new HttpHeaders();
         headers.add("X-MBX-APIKEY", API_KEY);
     }
-
-//    private final ScheduledExecutorService executorService = Executors.newScheduledThreadPool(1);
 
     public WithdrawInitResponse requestWithdraw(String withdrawOrderId, String coin, String address, double amount) {
         LinkedHashMap<String, Object> parameters = new LinkedHashMap<>(Map.of("coin", coin,
@@ -67,7 +62,7 @@ public class BinanceDirectApiService {
     }
 
     public WithdrawHistoryObject getWithdrawUpdate(String withdrawOrderId) {
-        LinkedHashMap<String, Object> parameters = new LinkedHashMap<>(Map.of(
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
                 "withdrawOrderId", withdrawOrderId,
                 "timestamp", NtpDateProvider.getAsLong()));
 
@@ -85,7 +80,7 @@ public class BinanceDirectApiService {
         }
     }
 
-    private void signParams(LinkedHashMap<String, Object> params) {
+    private void signParams(Map<String, Object> params) {
         String totalParams = getTotalParams(params);
         String signature = getSignature(totalParams, SECRET_KEY);
 
@@ -105,17 +100,14 @@ public class BinanceDirectApiService {
         return Hex.encodeHexString(hmacSha256);
     }
 
-
-
-    private String getTotalParams(LinkedHashMap<String, Object> params) {
+    private String getTotalParams(Map<String, Object> params) {
         StringBuilder builder = new StringBuilder();
-        for(Map.Entry<String, Object> entry : params.entrySet()) {
-            builder.append(entry.getKey());
-            builder.append("=");
-            builder.append(entry.getValue());
-            builder.append("&");
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            builder.append(entry.getKey())
+            .append("=")
+            .append(entry.getValue())
+            .append("&");
         }
-
         builder.setLength(builder.length() - 1);
         return builder.toString();
     }
