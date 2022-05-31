@@ -67,11 +67,6 @@ public class DtoMapper {
                 default:
                     throw new IllegalStateException(String.format("Unexpected transaction type '%s'", swapTransaction.getTransactionType()));
             }
-            if (swapTransaction.getTransactionType() == TransactionType.ENTRY) {
-                swapPosition.setEntryTransaction(swapTransactionDto);
-            } else {
-                swapPosition.setExitTransaction(swapTransactionDto);
-            }
         }
         return new ArrayList<>(dtoMap.values());
     }

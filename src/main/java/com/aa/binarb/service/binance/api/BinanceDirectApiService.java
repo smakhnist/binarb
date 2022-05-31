@@ -3,6 +3,8 @@ package com.aa.binarb.service.binance.api;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -10,21 +12,28 @@ import javax.crypto.spec.SecretKeySpec;
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.exception.NonUniqueObjectException;
 import com.aa.binarb.exception.ObjectNotFoundException;
+import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
 import com.aa.ira.common.ntp.NtpDateProvider;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.codec.binary.Hex;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.client.RestTemplate;
 
 @RequiredArgsConstructor
 @Service
 public class BinanceDirectApiService {
     private final RestTemplate binanceDirectApiRestTemplate;
+
+    private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private RestCaller restCaller;
 
@@ -39,11 +48,13 @@ public class BinanceDirectApiService {
 
     private HttpHeaders headers;
 
+
     @PostConstruct
     private void postConstruct() {
         restCaller = new RestCaller(binanceDirectApiRestTemplate);
         headers = new HttpHeaders();
         headers.add("X-MBX-APIKEY", API_KEY);
+        OBJECT_MAPPER.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
     public WithdrawInitResponse requestWithdraw(String withdrawOrderId, String coin, String address, double amount) {
@@ -68,8 +79,10 @@ public class BinanceDirectApiService {
 
         final String url = ENDPOINT + "/sapi/v1/capital/withdraw/history";
         signParams(parameters);
-        List<WithdrawHistoryObject> withdrawHistoryObjectList = restCaller.callForObject(url, HttpMethod.GET, headers, parameters, List.class);
-        if (!withdrawHistoryObjectList.isEmpty()) {
+        List<Map<String, Object>> withdrawHistoryObjectListMap = restCaller.callForObject(url, HttpMethod.GET, headers, parameters, List.class);
+        List<WithdrawHistoryObject> withdrawHistoryObjectList = OBJECT_MAPPER.convertValue(withdrawHistoryObjectListMap, new TypeReference<>() {});
+
+        if (!CollectionUtils.isEmpty(withdrawHistoryObjectList)) {
             if (withdrawHistoryObjectList.size() == 1) {
                 return withdrawHistoryObjectList.get(0);
             } else {
@@ -77,6 +90,31 @@ public class BinanceDirectApiService {
             }
         } else {
             throw new ObjectNotFoundException(String.format("WithdrawHistoryObject for withdrawOrderId '%s' is not found", withdrawOrderId));
+        }
+    }
+
+    public DepositHistoryObject getDepositUpdate(String transactionHash) {
+        LinkedHashMap<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "timestamp", NtpDateProvider.getAsLong()));
+
+        final String url = ENDPOINT + "/sapi/v1/capital/deposit/hisrec";
+
+        signParams(parameters);
+        List<Map<String, Object>> depositHistoryObjectListMap = restCaller.callForObject(url, HttpMethod.GET, headers, parameters, List.class);
+
+        List<DepositHistoryObject> depositHistoryObjectList = OBJECT_MAPPER.convertValue(depositHistoryObjectListMap, new TypeReference<>() {});
+
+        if (!CollectionUtils.isEmpty(depositHistoryObjectList)) {
+            List<DepositHistoryObject> filtered = depositHistoryObjectList.stream().filter(depositHistoryObject -> depositHistoryObject.getTxId().equalsIgnoreCase(transactionHash)).collect(Collectors.toList());
+
+            if (!CollectionUtils.isEmpty(filtered)) {
+                return filtered.get(0);
+            }else {
+                throw new ObjectNotFoundException(String.format("DepositHistoryObject for tx %s is not found", transactionHash));
+            }
+        }
+        else {
+            throw new ObjectNotFoundException(String.format("DepositHistoryObject for tx %s is not found", transactionHash));
         }
     }
 

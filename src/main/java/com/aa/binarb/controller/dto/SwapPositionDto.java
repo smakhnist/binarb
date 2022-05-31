@@ -20,8 +20,8 @@ public class SwapPositionDto {
 
     private SwapTransactionDto entryTransaction;
     private SwapTransactionDto exitTransaction;
-
     private SwapTransactionDto binanceDepositTransaction;
+
     private WithdrawHistoryObject binanceWithdrawHistoryObject;
 
     private double totalEntryFeeUsd;

@@ -63,7 +63,7 @@ public class BlockchainTransferService {
     }
 
 
-    public SwapTransaction transfer(String positionId, String entryTokenId, String exitTokenId, String instrumentName, double amount, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
+    public SwapTransaction transfer(String positionId, String recipient, String tokenId, String instrumentName, double amount, TransactionType transactionType) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
         // we must to precise size value, otherwise we could have insufficient of funds to swap
@@ -72,18 +72,16 @@ public class BlockchainTransferService {
         SwapTransaction swapTransaction = new SwapTransaction(amountAdjusted, amountAdjusted, transactionType, instrumentName);
         swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(null);
-        swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
         swapTransactionRepository.save(swapTransaction);
 
-        perform(swapTransaction, entryTokenId, exitTokenId);
-
+        perform(swapTransaction, recipient, tokenId);
+        swapTransactionRepository.save(swapTransaction);
         return swapTransaction;
     }
-
-    private void perform(SwapTransaction transferTransaction, String entryTokenId, String exitTokenId) {
+    private void perform(SwapTransaction transferTransaction, String recipient, String tokenId) {
         executorService.execute(() -> {
             try {
-                TransferResponse transferResponse = dexService.transfer(exitTokenId, entryTokenId, transferTransaction.getRequestedAmountIn(), GAS_LIMIT, GAS_PRICE);
+                TransferResponse transferResponse = dexService.transfer(recipient, tokenId, transferTransaction.getRequestedAmountIn(), GAS_LIMIT, GAS_PRICE);
 
                 transferTransaction.setInitiateTransferResponse(transferResponse);
 
@@ -91,6 +89,7 @@ public class BlockchainTransferService {
                     transferTransaction.setTransactionHash(transferResponse.getTransactionHash());
                     transferTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
                     transferTransaction.setStatus(TransactionStatus.IN_PROGRESS);
+                    transferResponse.setTransactionHash(transferResponse.getTransactionHash());
                     sendTGTransactionInitiated(transferTransaction);
                 } else {
                     String errorReason = transferResponse.getReason();
@@ -100,7 +99,7 @@ public class BlockchainTransferService {
                     sendTG(String.format("Unable to initiate transfer transaction. Error reason: %s", errorReason));
                 }
             } catch (Throwable throwable) {
-                log.error("Error calling blockchain transfer for {}, transactionId = '{}'", entryTokenId, transferTransaction.getId(), throwable);
+                log.error("Error calling blockchain transfer for {}, transactionId = '{}'", tokenId, transferTransaction.getId(), throwable);
                 transferTransaction.setErrorReason(throwable.getMessage());
                 transferTransaction.setStatus(TransactionStatus.INTERNAL_ERROR);
                 transferTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, transferTransaction);
