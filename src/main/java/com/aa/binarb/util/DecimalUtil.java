@@ -2,6 +2,7 @@ package com.aa.binarb.util;
 
 public class DecimalUtil {
     public static final int DEFAULT_PRECISE = 9; // 9 is very good value 1 gas = 0.000000005 BNB
+    public static final int DEFAULT_BINANCE_PRECISE = 4;
 
     public static double precise(double price, int mantissaDigits) {
         double pw = Math.pow(10, mantissaDigits);

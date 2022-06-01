@@ -63,7 +63,7 @@ public class BlockchainTransferService {
     }
 
 
-    public SwapTransaction transfer(String positionId, String recipient, String tokenId, String instrumentName, double amount, TransactionType transactionType) {
+    public SwapTransaction transfer(String positionId, String recipient, String tokenId, String instrumentName, double amount, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
         // we must to precise size value, otherwise we could have insufficient of funds to swap
@@ -72,24 +72,22 @@ public class BlockchainTransferService {
         SwapTransaction swapTransaction = new SwapTransaction(amountAdjusted, amountAdjusted, transactionType, instrumentName);
         swapTransaction.setPositionId(positionId);
         swapTransaction.setRequestedPrice(null);
+        swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
         swapTransactionRepository.save(swapTransaction);
 
         perform(swapTransaction, recipient, tokenId);
-        swapTransactionRepository.save(swapTransaction);
         return swapTransaction;
     }
     private void perform(SwapTransaction transferTransaction, String recipient, String tokenId) {
         executorService.execute(() -> {
             try {
                 TransferResponse transferResponse = dexService.transfer(recipient, tokenId, transferTransaction.getRequestedAmountIn(), GAS_LIMIT, GAS_PRICE);
-
                 transferTransaction.setInitiateTransferResponse(transferResponse);
 
                 if (0 == defaultIfNull(transferResponse.getError(), 0)) { // no error
                     transferTransaction.setTransactionHash(transferResponse.getTransactionHash());
                     transferTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
                     transferTransaction.setStatus(TransactionStatus.IN_PROGRESS);
-                    transferResponse.setTransactionHash(transferResponse.getTransactionHash());
                     sendTGTransactionInitiated(transferTransaction);
                 } else {
                     String errorReason = transferResponse.getReason();

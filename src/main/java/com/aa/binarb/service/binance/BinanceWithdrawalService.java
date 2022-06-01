@@ -8,6 +8,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import javax.annotation.PostConstruct;
 
+import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
@@ -46,6 +47,8 @@ public class BinanceWithdrawalService {
                     } catch (Exception e) {
                         log.error("Error performing WithdrawUpdateListener.onUpdate() for withdrawOrderId '{}'", withdrawOrderId, e);
                     }
+                } catch (ObjectNotFoundException e) {
+                    // nothing. It's ok
                 } catch (Exception e) {
                     log.error("Unable to execute scheduled task for withdrawOrderId '{}'", withdrawOrderId, e);
                 }

@@ -4,9 +4,12 @@ import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
+import com.aa.binarb.domain.transaction.handler.VoidPositionStatusHandler;
+import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.blockchain.BlockchainTransferService;
@@ -56,7 +59,10 @@ public class BinanceDepositService {
                             iterator.remove();
                             positions.get(swapTransaction.getPositionId()).setPositionStatus(PositionStatus.BINANCE_DEPOSIT_DONE);
                         }
-                    } catch (Exception e) {
+                    }catch (ObjectNotFoundException e) {
+                        // nothing. It's ok
+                    }
+                    catch (Exception e) {
                         log.error("Unable to execute scheduled task for tx '{}'", txHash, e);
                     }
                 }
@@ -71,7 +77,7 @@ public class BinanceDepositService {
 
     public SwapTransaction deposit(SwapPosition swapPosition, Instrument instrument, double transferAmount) {
         SwapTransaction binanceTransferTransaction = blockchainTransferService.transfer(swapPosition.getId(), binanceDepositWallet, instrument.getPrimaryDexTokenId(),
-                instrument.getPair(), transferAmount, TransactionType.BINANCE_TRANSFER);
+                instrument.getPair(), transferAmount, TransactionType.BINANCE_TRANSFER, new VoidPositionStatusHandler());
 
         positions.put(swapPosition.getId(), swapPosition);
         pendingTransactions.add(binanceTransferTransaction);

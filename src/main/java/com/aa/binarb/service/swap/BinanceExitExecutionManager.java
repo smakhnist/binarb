@@ -32,6 +32,7 @@ import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.ApplicationContextProvider;
+import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.ThreadUtil;
 import com.aa.ira.pure.execution.api.ExchangeRequest;
 import com.aa.ira.pure.execution.api.ExchangeResponse;
@@ -198,8 +199,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
 
         String instrument = swapPosition.getInstrument();
-        Double requestedAmountIn = entryTransaction.getActualAmountOut();
-        SwapTransaction binanceExitOrderTransaction = new SwapTransaction(requestedAmountIn,null, TransactionType.BINANCE_CEX_EXECUTION,
+        double quantity = DecimalUtil.precise(entryTransaction.getActualAmountOut(), DecimalUtil.DEFAULT_BINANCE_PRECISE);
+        SwapTransaction binanceExitOrderTransaction = new SwapTransaction(quantity,null, TransactionType.BINANCE_CEX_EXECUTION,
                 instrument);
         binanceExitOrderTransaction.setPositionId(swapPosition.getId());
         swapTransactionRepository.save(binanceExitOrderTransaction); // need save cause using id below in ExchangeRequest.builder()
@@ -207,7 +208,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         ExchangeRequest exchangeRequest = ExchangeRequest.builder()
                 .requestId(binanceExitOrderTransaction.getId())
                 .instrument(instrument)
-                .quantity(requestedAmountIn)
+                .quantity(quantity)
                 .side(OrderSide.SELL)
                 .responseEndpoint(exchangeAcknowledgmentEndpoint)
                 .build();
