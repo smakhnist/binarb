@@ -39,6 +39,7 @@ public class IntegrationController {
         binanceExitTransaction.setFinishDate(NtpDateProvider.getAsDate());
         TransactionStatus transactionStatus = exchangeResponse.getOrderStatus() == OrderStatus.FILLED ? TransactionStatus.FINISHED : TransactionStatus.ERROR;
         binanceExitTransaction.setStatus(transactionStatus);
+        swapTransactionRepository.save(binanceExitTransaction);
 
         SwapPosition swapPosition = swapPositionRepository.getById(binanceExitTransaction.getPositionId());
         PositionStatus newPositionStatus = (transactionStatus == TransactionStatus.FINISHED) ? PositionStatus.BINANCE_EXCHANGE_DONE : PositionStatus.BINANCE_EXCHANGE_FAILED;
