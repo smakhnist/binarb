@@ -14,6 +14,7 @@ import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -27,6 +28,9 @@ public class BinanceWithdrawalService {
 
     private final Map<String, WithdrawUpdateListener> withdrawUpdateListenerMap = new HashMap<>();
     private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
+
+    @Value("${binance.withdraw.wallet}")
+    private String withdrawWallet;
 
     @PostConstruct
     private void schedule() {
@@ -56,8 +60,8 @@ public class BinanceWithdrawalService {
         }, 0, WITHDRAW_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
     }
 
-    public String withdraw(String withdrawOrderId, String coin, String address, double amount, WithdrawUpdateListener withdrawUpdateListener) {
-        WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, address, amount);
+    public String withdraw(String withdrawOrderId, String coin, double amount, WithdrawUpdateListener withdrawUpdateListener) {
+        WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, withdrawWallet, amount);
         WithdrawUpdateListener prevListener = withdrawUpdateListenerMap.putIfAbsent(withdrawOrderId, withdrawUpdateListener);
         if (prevListener != null) {
             throw new IllegalStateException(String.format("withdrawal order '%s' isn't unique", withdrawOrderId));
