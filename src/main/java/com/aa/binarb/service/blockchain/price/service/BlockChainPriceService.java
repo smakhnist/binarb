@@ -269,7 +269,7 @@ public class BlockChainPriceService {
         if (priceUpdateListener != null && (!CHECK_IS_ALIVE || isAlive())) {
             List<List<InstrumentKey>> chunks;
             synchronized (instrumentsUpdated) {
-                ArrayList<InstrumentKey> listCopy = new ArrayList<>(instrumentsUpdated); // yes it's important to make copy
+                List<InstrumentKey> listCopy = new ArrayList<>(instrumentsUpdated); // yes it's important to make copy
                 int partitionSize = Math.max(listCopy.size() / (DEX_PRICE_EXECUTOR_POOL_SIZE - 1), 1);
                 chunks = Lists.partition(listCopy, partitionSize);
                 instrumentsUpdated.clear();
