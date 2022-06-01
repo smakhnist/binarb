@@ -92,7 +92,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     @Override
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
-        if (position.getPositionStatus() != PositionStatus.BINANCE_DEPOSIT_DONE ||
+        if (position.getPositionStatus() != PositionStatus.BINANCE_DEPOSIT_DONE &&
                 position.getPositionStatus() != PositionStatus.BINANCE_EXCHANGE_FAILED) {
             throw new IllegalStateException("You're trying to close position for which did not complete the deposit on binance and not exchange failed");
         }
