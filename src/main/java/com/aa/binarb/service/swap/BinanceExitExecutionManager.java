@@ -103,7 +103,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             @Override
             public void run() {
                 try {
-                    fireBinanceExitTransaction(position);
+                    fireBinanceExitTransaction(position, instrument);
                 } catch (Throwable e) {
                     log.error("Error in fireBinanceExitTransaction:",  e);
                     position.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
@@ -196,19 +196,19 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         }
     }
 
-    private void fireBinanceExitTransaction(SwapPosition swapPosition) {
+    private void fireBinanceExitTransaction(SwapPosition swapPosition, Instrument instrument) {
         SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
 
-        String instrument = swapPosition.getInstrument();
-        double quantity = DecimalUtil.precise(entryTransaction.getActualAmountOut(), DecimalUtil.DEFAULT_BINANCE_PRECISE);
+        double quantity = DecimalUtil.floor(entryTransaction.getActualAmountOut(), instrument.getBinanceExchangeStepSize());
+
         SwapTransaction binanceExitOrderTransaction = new SwapTransaction(quantity,null, TransactionType.BINANCE_CEX_EXECUTION,
-                instrument);
+                swapPosition.getInstrument());
         binanceExitOrderTransaction.setPositionId(swapPosition.getId());
         swapTransactionRepository.save(binanceExitOrderTransaction); // need save cause using id below in ExchangeRequest.builder()
 
         ExchangeRequest exchangeRequest = ExchangeRequest.builder()
                 .requestId(binanceExitOrderTransaction.getId())
-                .instrument(instrument)
+                .instrument(swapPosition.getInstrument())
                 .quantity(quantity)
                 .side(OrderSide.SELL)
                 .responseEndpoint(exchangeAcknowledgmentEndpoint)
