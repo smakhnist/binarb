@@ -85,6 +85,11 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     }
 
     @Override
+    protected double getExitDiffPercentByDex(String dexName) {
+        return 0.0;
+    }
+
+    @Override
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
         if (position.getPositionStatus() != PositionStatus.BINANCE_DEPOSIT_DONE) {
             throw new IllegalStateException("You're trying to close position for which did not complete the deposit on binance");
