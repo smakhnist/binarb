@@ -178,16 +178,16 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                         public void onUpdate(WithdrawStatus status, WithdrawHistoryObject withdrawHistoryObject) {
                             switch (status){
                                 case COMPLETED:
-                                    swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_DONE);
                                     swapPosition.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
                                     swapPositionRepository.save(swapPosition);
+                                    swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_DONE);
                                     break;
                                 case CANCELLED:
                                 case REJECTED:
                                 case FAILURE:
-                                    swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
                                     swapPosition.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
                                     swapPositionRepository.save(swapPosition);
+                                    swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
                                     break;
                                 default:
                                     // skip as not important

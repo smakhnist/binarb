@@ -69,7 +69,6 @@ public class BinanceWithdrawalService {
     }
 
     public String withdraw(String withdrawOrderId, String coin, double amount, WithdrawUpdateListener withdrawUpdateListener) {
-
         waitForBalance(amount, coin);
 
         WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, withdrawWallet, amount);
@@ -81,6 +80,7 @@ public class BinanceWithdrawalService {
     }
 
     public void waitForBalance(double needBalance, String coin) {
+        double balance = 0;
         for (int i = 0; i < ACCOUNT_INFO_UPDATE_MAX_ATTEMPTS; i++) {
             AccountInformationObject accountInformationObject = binanceDirectApiService.getAccountInfo();
             List<BinanceBalanceObject> balances = accountInformationObject.getBalances().stream().filter(binanceBalanceObject -> binanceBalanceObject.getAsset().equalsIgnoreCase(coin)).collect(Collectors.toList());
@@ -89,11 +89,14 @@ public class BinanceWithdrawalService {
             log.info(balances.get(0).toString());
 
             if (CollectionUtils.isEmpty(balances)) {
-                if (balances.get(0).getFree() >= needBalance) {
+                balance = balances.get(0).getFree();
+                if (balance >= needBalance) {
                     break;
                 }
             }
             ThreadUtil.safeSleep(1000 * ACCOUNT_INFO_UPDATE_DELAY_SECONDS);
         }
+
+        throw new RuntimeException(String.format("Balance (%.4f) lower than amount (%.4f)", balance, needBalance));
     }
 }
