@@ -89,6 +89,12 @@ public class SwapPositionService {
         if (exitTransactionId != null) {
             swapTransactionRepository.deleteById(exitTransactionId);
         }
+
+        String binanceDepositTransactionId = swapPosition.getBinanceDepositTransactionId();
+        if (binanceDepositTransactionId != null) {
+            swapTransactionRepository.deleteById(binanceDepositTransactionId);
+        }
+
         swapPositionRepository.deleteById(positionId);
     }
 

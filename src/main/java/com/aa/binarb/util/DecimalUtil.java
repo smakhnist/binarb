@@ -7,4 +7,12 @@ public class DecimalUtil {
         double pw = Math.pow(10, mantissaDigits);
         return Math.floor(price * pw) / pw;
     }
+
+    public static double floor(double price, double stepSize) {
+        double p = ((long) (price / stepSize)) * stepSize;
+
+        String stepStr = String.valueOf(stepSize);
+        int precise = stepStr.length() - stepStr.indexOf(".") - 1;
+        return precise(p, precise);
+    }
 }

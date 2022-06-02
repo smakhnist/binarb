@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +23,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequiredArgsConstructor
 public class RestCaller {
 
+    @Getter
     private final RestTemplate restTemplate;
 
     public <T> ResponseEntity<T> callForEntity(String url, HttpMethod httpMethod, HttpHeaders headers, Map<String, Object> parameters, Class<T> responseClass) {

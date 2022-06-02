@@ -3,6 +3,7 @@ package com.aa.binarb.service.swap;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.spring.ApplicationContextProvider;
@@ -20,13 +21,28 @@ public class PositionPnlCalculatorUtil {
         swapPosition.setPnl(pnl);
 
         // set quoteCurrencyUsd and pnlUsd
-        String pair = swapPosition.getInstrument();
-        String quoteCurrency = Instrument.getQuoteCurrency(pair);
-        DatabankService databankService = ApplicationContextProvider.get().getBean(DatabankService.class);
-        Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
-        if (quoteCurrencyPrice != null) {
+        Double quoteCurrencyPrice = getQuoteCurrencyPriceForPair(swapPosition.getInstrument());
+        if (quoteCurrencyPrice != null) { //
             swapPosition.setQuoteCurrencyUsd(quoteCurrencyPrice);
             swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
         }
+    }
+
+    public static double calculateBinanceCexFeeUsd(SwapPosition swapPosition, double binanceExchangeFeePercent) {
+        SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
+        SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
+        assert exitTransaction.getTransactionType() == TransactionType.BINANCE_CEX_EXECUTION;
+        Double quoteCurrencyPrice = getQuoteCurrencyPriceForPair(swapPosition.getInstrument());
+        if (quoteCurrencyPrice != null) {
+            return exitTransaction.getActualAmountOut() * binanceExchangeFeePercent * 0.01 * quoteCurrencyPrice;
+        } else {
+            return 0.0;
+        }
+    }
+
+    public static Double getQuoteCurrencyPriceForPair(String pair) {
+        String quoteCurrency = Instrument.getQuoteCurrency(pair);
+        DatabankService databankService = ApplicationContextProvider.get().getBean(DatabankService.class);
+        return QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
     }
 }

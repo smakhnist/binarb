@@ -1,7 +1,12 @@
 package com.aa.binarb.configuration;
 
+import java.net.Authenticator;
+import java.net.InetSocketAddress;
+import java.net.PasswordAuthentication;
+import java.net.Proxy;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import com.aa.binarb.service.BinarbEngine;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -13,6 +18,7 @@ import org.apache.http.impl.client.HttpClients;
 import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -22,8 +28,10 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.env.Environment;
 import org.springframework.data.mongodb.core.mapping.event.ValidatingMongoEventListener;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
@@ -36,10 +44,18 @@ import org.springframework.web.client.RestTemplate;
 @PropertySource(value = {"classpath:application-common.properties"})
 @ComponentScan(basePackageClasses = {TelegramSender.class})
 public class ApplicationConfiguration {
+    static {
+        // otherwise https proxy tunneling (for binance direct api) does not work!
+        System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "");
+    }
+
     @Value("${kafka.bootstrapAddress}")
     private String kafkaBootstrapServer;
 
-    @Bean // fast impl of asynchronous RestTemplate
+    @Autowired
+    private Environment environment;
+
+    @Bean(name = "restTemplate") // fast impl of asynchronous RestTemplate
     public RestTemplate restTemplate() {
         RequestConfig requestConfig = RequestConfig.custom()
                 .setConnectTimeout(120000)
@@ -62,6 +78,31 @@ public class ApplicationConfiguration {
         return new RestTemplateBuilder()
                 .requestFactory(() -> clientHttpRequestFactory)
                 .build();
+    }
+
+    @Bean("binanceDirectApiRestTemplate") // proxified RestTemplate supports local calling of Binance API
+    public RestTemplate binanceDirectApiRestTemplate(RestTemplate restTemplate) {
+        Boolean proxyEnabled = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.enabled", Boolean.class));
+        if (proxyEnabled) {
+            String proxyIP = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.ip"));
+            Integer proxyPort = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.port", Integer.class));
+            Proxy proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress(proxyIP, proxyPort));
+            final String authUser = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.username"));
+            final String authPassword = Objects.requireNonNull(environment.getProperty("binance.direct.api.proxy.password"));
+            Authenticator.setDefault(
+                    new Authenticator() {
+                        @Override
+                        public PasswordAuthentication getPasswordAuthentication() {
+                            return new PasswordAuthentication(authUser, authPassword.toCharArray());
+                        }
+                    }
+            );
+            SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+            requestFactory.setProxy(proxy);
+            return new RestTemplate(requestFactory);
+        } else {
+            return restTemplate;
+        }
     }
 
     // to support mongo validation

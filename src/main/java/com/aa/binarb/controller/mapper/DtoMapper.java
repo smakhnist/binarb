@@ -53,10 +53,19 @@ public class DtoMapper {
         for (SwapTransaction swapTransaction : swapTransactions) {
             SwapPositionDto swapPosition = dtoMap.get(swapTransaction.getPositionId());
             SwapTransactionDto swapTransactionDto = toDto(swapTransaction);
-            if (swapTransaction.getTransactionType() == TransactionType.ENTRY) {
-                swapPosition.setEntryTransaction(swapTransactionDto);
-            } else {
-                swapPosition.setExitTransaction(swapTransactionDto);
+            switch (swapTransaction.getTransactionType()){
+                case ENTRY:
+                    swapPosition.setEntryTransaction(swapTransactionDto);
+                    break;
+                case EXIT:
+                case BINANCE_CEX_EXECUTION:
+                    swapPosition.setExitTransaction(swapTransactionDto);
+                    break;
+                case BINANCE_TRANSFER:
+                    swapPosition.setBinanceDepositTransaction(swapTransactionDto);
+                    break;
+                default:
+                    throw new IllegalStateException(String.format("Unexpected transaction type '%s'", swapTransaction.getTransactionType()));
             }
         }
         return new ArrayList<>(dtoMap.values());

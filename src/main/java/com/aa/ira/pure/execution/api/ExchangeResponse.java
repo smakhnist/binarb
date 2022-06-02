@@ -19,6 +19,7 @@ public class ExchangeResponse {
     private OrderStatus orderStatus;
     private double filledPrice;
     private double filledQuantity;
+    private double amountOut;
     private String exchangeOrderId;
     private String rejectionReason;
 }

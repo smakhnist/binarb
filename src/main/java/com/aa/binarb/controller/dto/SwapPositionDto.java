@@ -5,6 +5,7 @@ import java.util.Date;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -19,6 +20,12 @@ public class SwapPositionDto {
 
     private SwapTransactionDto entryTransaction;
     private SwapTransactionDto exitTransaction;
+    private SwapTransactionDto binanceDepositTransaction;
+
+    private WithdrawHistoryObject binanceWithdrawHistoryObject;
+
+    private double totalEntryFeeUsd;
+    private double totalExitFeeUsd;
 
     private String instrument;
     private Double size;

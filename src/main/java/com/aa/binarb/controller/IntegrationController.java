@@ -33,12 +33,13 @@ public class IntegrationController {
         SwapTransaction binanceExitTransaction = swapTransactionRepository.getById(exchangeResponse.getRequestId());
 
         binanceExitTransaction.setInstrumentName(exchangeResponse.getInstrument());
-        binanceExitTransaction.setActualAmountOut(exchangeResponse.getFilledQuantity());
+        binanceExitTransaction.setActualAmountOut(exchangeResponse.getAmountOut());
         binanceExitTransaction.setExecutionPrice(exchangeResponse.getFilledPrice());
         binanceExitTransaction.setErrorReason(exchangeResponse.getRejectionReason());
         binanceExitTransaction.setFinishDate(NtpDateProvider.getAsDate());
         TransactionStatus transactionStatus = exchangeResponse.getOrderStatus() == OrderStatus.FILLED ? TransactionStatus.FINISHED : TransactionStatus.ERROR;
         binanceExitTransaction.setStatus(transactionStatus);
+        swapTransactionRepository.save(binanceExitTransaction);
 
         SwapPosition swapPosition = swapPositionRepository.getById(binanceExitTransaction.getPositionId());
         PositionStatus newPositionStatus = (transactionStatus == TransactionStatus.FINISHED) ? PositionStatus.BINANCE_EXCHANGE_DONE : PositionStatus.BINANCE_EXCHANGE_FAILED;

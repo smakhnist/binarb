@@ -3,6 +3,7 @@ package com.aa.binarb.service.blockchain;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
@@ -57,10 +58,13 @@ public class TransactionStatusManager {
     @Scheduled(fixedDelayString = "${binarb.transaction.status.manager.scheduled.fixed.delay}")
     private void updateTransactionStatus() {
         List<SwapTransaction> inProgressTransactions = swapTransactionRepository.findByStatus(TransactionStatus.IN_PROGRESS);
+        // filter out BINANCE_CEX_EXECUTION
+        inProgressTransactions = inProgressTransactions.stream().filter(t -> t.getTransactionType() != TransactionType.BINANCE_CEX_EXECUTION).collect(Collectors.toList());
+
         for (SwapTransaction swapTransaction : inProgressTransactions) {
             String transactionHash = swapTransaction.getTransactionHash();
             try {
-                TransactionReceiptResponse transactionReceiptResponse = blockchainTransactionInfoService.getTransactionReceiptResponse(swapTransaction.getTransactionHash());
+                TransactionReceiptResponse transactionReceiptResponse = blockchainTransactionInfoService.getTransactionReceiptResponse(transactionHash);
                 if (transactionReceiptResponse.getStatus() == TransactionReceiptStatus.FINISHED) {
                     try {
                         doOnTransactionFinish(swapTransaction, transactionReceiptResponse);
@@ -126,7 +130,7 @@ public class TransactionStatusManager {
             case ENTRY:
                 return amountIn / amountOut;
             case EXIT:
-            case TRANSFER:
+            case BINANCE_TRANSFER:
                 return amountOut / amountIn;
             default:
                 log.error("Unsupported transactionType {}", transactionType);

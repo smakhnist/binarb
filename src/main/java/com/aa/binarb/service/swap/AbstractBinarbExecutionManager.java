@@ -13,9 +13,11 @@ import java.util.stream.Collectors;
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
+import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
@@ -157,8 +159,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @Override
     public abstract boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
 
-    @Override
-    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
+    public abstract SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier);
+
+    protected SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier, PositionStatusChangeListener positionStatusChangeListener) {
         String coinFrom = instrument.getQuoteCurrency();
         double tradeSize = getTradeSize(coinFrom);
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
@@ -173,6 +176,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setSize(entryPriceRecord.getPrimaryDexAskSize());
         swapPosition.setSetupMultiplier(sizeMultiplier);
         swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
+        swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
         double entryDiffPercent = entryPriceRecord.calculateAndGetDiffPercent();
