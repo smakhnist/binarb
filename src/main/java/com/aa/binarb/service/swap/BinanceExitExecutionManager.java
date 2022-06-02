@@ -34,10 +34,12 @@ import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.ThreadUtil;
+import com.aa.ira.notifier.TelegramSender;
 import com.aa.ira.pure.execution.api.ExchangeRequest;
 import com.aa.ira.pure.execution.api.ExchangeResponse;
 import com.aa.ira.pure.execution.api.OrderSide;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.http.HttpEntity;
@@ -143,6 +145,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                 SwapTransaction binanceDepositTransaction = swapTransactionRepository.getById(swapPosition.getBinanceDepositTransactionId());
                 swapPosition.setTotalEntryFeeUsd(swapPosition.getTotalEntryFeeUsd() + binanceDepositTransaction.getSwapCoreInfo().getFeeUsd());
                 swapPositionRepository.save(swapPosition);
+                sendTG(String.format("Deposit complete for %s", swapPosition.getInstrument()));
             }
             else if (positionStatus == PositionStatus.BINANCE_EXCHANGE_DONE) {
                 PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);
@@ -157,6 +160,17 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
                 swapPosition.setPositionStatus(PositionStatus.FINISHED);
                 swapPositionRepository.save(swapPosition);
+                sendTG(String.format("Withdraw complete for %s", swapPosition.getInstrument()));
+            }
+        }
+
+        private void sendTG(String message) {
+            String telegramChannel = ApplicationContextProvider.get().getEnvironment().getProperty("binarb.telegram.receiver.channel");
+            if (StringUtils.isNotEmpty(telegramChannel)) {
+                TelegramSender telegramSender = ApplicationContextProvider.get().getBean(TelegramSender.class);
+                telegramSender.sendMessageAsync(telegramChannel, message);
+            } else {
+                log.warn("Telegram channel for notifications isn't defined");
             }
         }
 
