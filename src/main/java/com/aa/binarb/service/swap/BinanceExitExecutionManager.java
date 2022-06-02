@@ -170,6 +170,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_INIT);
             swapPositionRepository.save(swapPosition);
 
+
+
             String withdrawalInitId = binanceWithdrawalService.withdraw(UUID.randomUUID().toString(), quoteCurrency, amountOut,
                     new WithdrawUpdateListener() {
                         @Override

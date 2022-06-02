@@ -2,20 +2,26 @@ package com.aa.binarb.service.binance;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
+import com.aa.binarb.service.binance.dto.AccountInformationObject;
+import com.aa.binarb.service.binance.dto.BinanceBalanceObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
+import com.aa.binarb.util.ThreadUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +29,8 @@ import org.springframework.stereotype.Service;
 public class BinanceWithdrawalService {
 
     private static final int WITHDRAW_STATUS_UPDATE_DELAY_SECONDS = 10;
+    private static final int ACCOUNT_INFO_UPDATE_DELAY_SECONDS = 1;
+    private static final int ACCOUNT_INFO_UPDATE_MAX_ATTEMPTS = 10;
 
     private final BinanceDirectApiService binanceDirectApiService;
 
@@ -61,11 +69,31 @@ public class BinanceWithdrawalService {
     }
 
     public String withdraw(String withdrawOrderId, String coin, double amount, WithdrawUpdateListener withdrawUpdateListener) {
+
+        waitForBalance(amount, coin);
+
         WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, withdrawWallet, amount);
         WithdrawUpdateListener prevListener = withdrawUpdateListenerMap.putIfAbsent(withdrawOrderId, withdrawUpdateListener);
         if (prevListener != null) {
             throw new IllegalStateException(String.format("withdrawal order '%s' isn't unique", withdrawOrderId));
         }
         return withdrawInitResponse.getId();
+    }
+
+    public void waitForBalance(double needBalance, String coin) {
+        for (int i = 0; i < ACCOUNT_INFO_UPDATE_MAX_ATTEMPTS; i++) {
+            AccountInformationObject accountInformationObject = binanceDirectApiService.getAccountInfo();
+            List<BinanceBalanceObject> balances = accountInformationObject.getBalances().stream().filter(binanceBalanceObject -> binanceBalanceObject.getAsset().equalsIgnoreCase(coin)).collect(Collectors.toList());
+
+            // debug
+            log.info(balances.get(0).toString());
+
+            if (CollectionUtils.isEmpty(balances)) {
+                if (balances.get(0).getFree() >= needBalance) {
+                    break;
+                }
+            }
+            ThreadUtil.safeSleep(1000 * ACCOUNT_INFO_UPDATE_DELAY_SECONDS);
+        }
     }
 }

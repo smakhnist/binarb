@@ -3,7 +3,6 @@ package com.aa.binarb.service.binance.api;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 import javax.crypto.Mac;
@@ -12,6 +11,7 @@ import javax.crypto.spec.SecretKeySpec;
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.exception.NonUniqueObjectException;
 import com.aa.binarb.exception.ObjectNotFoundException;
+import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
@@ -70,6 +70,16 @@ public class BinanceDirectApiService {
         signParams(parameters);
 
         return restCaller.callForObject(url, HttpMethod.POST, headers, parameters, WithdrawInitResponse.class);
+    }
+
+    public AccountInformationObject getAccountInfo() {
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "timestamp", NtpDateProvider.getAsLong()));
+
+        final String url = ENDPOINT + "/api/v3/account";
+        signParams(parameters);
+        Map<String, Object> r = restCaller.callForObject(url, HttpMethod.GET, headers, parameters, Map.class);
+        return restCaller.callForObject(url, HttpMethod.GET, headers, parameters, AccountInformationObject.class);
     }
 
     public WithdrawHistoryObject getWithdrawUpdate(String withdrawOrderId) {

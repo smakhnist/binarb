@@ -155,7 +155,6 @@ public class BinarbEngine {
         Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
         if (swapPositionOptional.isEmpty()) {
             activePositions.remove(instrumentKey);
-            return;
         } else {
             swapPosition = swapPositionOptional.get();
 
@@ -164,19 +163,7 @@ public class BinarbEngine {
 
                 errorPositions.putIfAbsent(instrumentKey, new ArrayList<>());
                 errorPositions.get(instrumentKey).add(swapPosition);
-                return;
-            }
-        }
-
-        if (!StringUtils.isEmpty(swapPosition.getExitTransactionId())) {
-            Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
-            if (exitTransactionOptional.isPresent()) {
-                SwapTransaction exitTransaction = exitTransactionOptional.get();
-                if (exitTransaction.getStatus().isAccomplished()) {
-                    activePositions.remove(instrumentKey);
-                }
-            } else { // unlikely it's possible scenario, but let's log
-                log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), instrumentKey);
+            } else if(swapPosition.getPositionStatus() == PositionStatus.FINISHED) {
                 activePositions.remove(instrumentKey);
             }
         }
