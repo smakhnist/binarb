@@ -146,7 +146,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             }
             else if (positionStatus == PositionStatus.BINANCE_EXCHANGE_DONE) {
                 PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);
-                swapPosition.setTotalExitFeeUsd(PositionPnlCalculatorUtil.calculateBinanceCexFeeUsd(swapPosition, 0.1));
+                swapPosition.setTotalExitFeeUsd(PositionPnlCalculatorUtil.calculateBinanceCexFeeUsd(swapPosition, 0.075));
                 swapPositionRepository.save(swapPosition);
 
                 submitWithdrawalRequest(swapPosition, swapPositionRepository);
