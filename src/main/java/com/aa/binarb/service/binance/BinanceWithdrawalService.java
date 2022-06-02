@@ -85,13 +85,10 @@ public class BinanceWithdrawalService {
             AccountInformationObject accountInformationObject = binanceDirectApiService.getAccountInfo();
             List<BinanceBalanceObject> balances = accountInformationObject.getBalances().stream().filter(binanceBalanceObject -> binanceBalanceObject.getAsset().equalsIgnoreCase(coin)).collect(Collectors.toList());
 
-            // debug
-            log.info(balances.get(0).toString());
-
             if (!CollectionUtils.isEmpty(balances)) {
                 balance = balances.get(0).getFree();
                 if (balance >= needBalance) {
-                    break;
+                    return;
                 }
             }
             ThreadUtil.safeSleep(1000 * ACCOUNT_INFO_UPDATE_DELAY_SECONDS);
