@@ -78,7 +78,6 @@ public class BinanceDirectApiService {
 
         final String url = ENDPOINT + "/api/v3/account";
         signParams(parameters);
-        Map<String, Object> r = restCaller.callForObject(url, HttpMethod.GET, headers, parameters, Map.class);
         return restCaller.callForObject(url, HttpMethod.GET, headers, parameters, AccountInformationObject.class);
     }
 
