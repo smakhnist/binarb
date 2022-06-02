@@ -88,7 +88,7 @@ public class BinanceWithdrawalService {
             // debug
             log.info(balances.get(0).toString());
 
-            if (CollectionUtils.isEmpty(balances)) {
+            if (!CollectionUtils.isEmpty(balances)) {
                 balance = balances.get(0).getFree();
                 if (balance >= needBalance) {
                     break;
@@ -96,7 +96,6 @@ public class BinanceWithdrawalService {
             }
             ThreadUtil.safeSleep(1000 * ACCOUNT_INFO_UPDATE_DELAY_SECONDS);
         }
-
         throw new RuntimeException(String.format("Balance (%.4f) lower than amount (%.4f)", balance, needBalance));
     }
 }
