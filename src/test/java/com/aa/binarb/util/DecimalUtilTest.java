@@ -18,6 +18,7 @@ public class DecimalUtilTest {
     }
     @Test
     public void floorTest() {
+        assertEquals(0.00001995, floor(1.996E-5, 0.00000001));
         assertEquals(0.69, floor(0.6932217044920586, 0.01));
         assertEquals(555.0, floor(556, 5));
         assertEquals(555.26, floor(555.265, 0.01));

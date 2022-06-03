@@ -11,7 +11,7 @@ public class DecimalUtil {
     public static double floor(double price, double stepSize) {
         double p = ((long) (price / stepSize)) * stepSize;
 
-        String stepStr = String.valueOf(stepSize);
+        String stepStr = String.valueOf(stepSize + 1);
         int precise = stepStr.length() - stepStr.indexOf(".") - 1;
         return precise(p, precise);
     }
