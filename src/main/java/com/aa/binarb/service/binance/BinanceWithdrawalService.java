@@ -30,6 +30,7 @@ public class BinanceWithdrawalService {
 
     private static final int WITHDRAW_STATUS_UPDATE_DELAY_SECONDS = 10;
     private static final int ACCOUNT_INFO_UPDATE_DELAY_SECONDS = 1;
+    private static final int WAIT_AFTER_BALANCE_COMNIFRM_SECONDS = 3;
     private static final int ACCOUNT_INFO_UPDATE_MAX_ATTEMPTS = 10;
 
     private final BinanceDirectApiService binanceDirectApiService;
@@ -86,8 +87,13 @@ public class BinanceWithdrawalService {
             List<BinanceBalanceObject> balances = accountInformationObject.getBalances().stream().filter(binanceBalanceObject -> binanceBalanceObject.getAsset().equalsIgnoreCase(coin)).collect(Collectors.toList());
 
             if (!CollectionUtils.isEmpty(balances)) {
+                log.info(String.format("Current balance %s", balances.get(0)));
+
                 balance = balances.get(0).getFree();
                 if (balance >= needBalance) {
+                    // If make withdraw instantly, binance sometimes  shows error: User has insufficient balance
+                    log.info(String.format("Balance is enough. Waiting %s seconds", WAIT_AFTER_BALANCE_COMNIFRM_SECONDS));
+                    ThreadUtil.safeSleep(1000 * WAIT_AFTER_BALANCE_COMNIFRM_SECONDS);
                     return;
                 }
             }
