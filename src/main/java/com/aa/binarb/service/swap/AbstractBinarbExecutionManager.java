@@ -183,11 +183,12 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setEntryDiffPercent(entryDiffPercent);
 
         double inOutSpreadPercent = pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord);
-        // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
+        swapPosition.setEntryInOutSpreadPercent(inOutSpreadPercent);
 
         final double minDesiredProfitPercent = MIN_DESIRED_PROFIT_PERCENT / sizeMultiplier;
         swapPosition.setMinDesiredProfitPercent(minDesiredProfitPercent);
 
+        // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
         double acceptableSlippagePercent = entryDiffPercent - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - inOutSpreadPercent - minDesiredProfitPercent;
         // we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
         // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT

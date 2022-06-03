@@ -36,6 +36,7 @@ public class SwapPositionDto {
     private DexInfo dexInfo;
 
     private Double entryDiffPercent;
+    private Double entryInOutSpreadPercent;
     private Double minDesiredProfitPercent;
 
     private Double entrySlippagePercent;
