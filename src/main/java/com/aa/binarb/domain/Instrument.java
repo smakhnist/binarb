@@ -17,6 +17,7 @@ public class Instrument {
     private String primaryDexTokenId;
 
     private double binanceExchangeStepSize;
+    private double binancePriceTickSize;
 
     // for binance_exit
     private String binanceBaseCoinTokenId;
