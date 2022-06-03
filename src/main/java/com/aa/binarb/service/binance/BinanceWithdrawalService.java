@@ -86,6 +86,8 @@ public class BinanceWithdrawalService {
             List<BinanceBalanceObject> balances = accountInformationObject.getBalances().stream().filter(binanceBalanceObject -> binanceBalanceObject.getAsset().equalsIgnoreCase(coin)).collect(Collectors.toList());
 
             if (!CollectionUtils.isEmpty(balances)) {
+                log.info(String.format("Current balance %s", balances.get(0)));
+
                 balance = balances.get(0).getFree();
                 if (balance >= needBalance) {
                     return;
