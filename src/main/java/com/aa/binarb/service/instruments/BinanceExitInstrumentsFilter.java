@@ -18,12 +18,12 @@ import java.util.List;
 public class BinanceExitInstrumentsFilter extends AbstractInstrumentsFilter {
 
     private final BinanceDirectApiService binanceDirectApiService;
-    List<AllCoinsInformationObject> allCoinsInformationObjects;
+
+    private List<AllCoinsInformationObject> allCoinsInformationObjects;
 
     @PostConstruct
     private void postConstruct() {
         allCoinsInformationObjects = binanceDirectApiService.getCoins();
-
     }
 
     @Override
@@ -49,5 +49,4 @@ public class BinanceExitInstrumentsFilter extends AbstractInstrumentsFilter {
         }
         return false;
     }
-
 }
