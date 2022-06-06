@@ -23,6 +23,7 @@ import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.instruments.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
@@ -45,6 +46,7 @@ public class BinarbEngine {
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
+    private final InstrumentsFilter instrumentsFilter;
     private final AuditService auditService;
 
     private final Map<InstrumentKey, String> activePositions = new HashMap<>(); // instrument.key -> positionId
@@ -65,14 +67,13 @@ public class BinarbEngine {
         List<String> filteredOut = new ArrayList<>();
         for (Iterator<Instrument> iterator = instruments.iterator(); iterator.hasNext(); ) {
             Instrument i = iterator.next();
-            boolean filteredOutBool = ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES.stream().noneMatch(quoteCurrency -> i.getPair().endsWith(quoteCurrency));
-            if (filteredOutBool) {
+            if (!instrumentsFilter.isAllowInstrument(i)) {
                 filteredOut.add(i.getPair());
                 iterator.remove();
             }
         }
         if (!filteredOut.isEmpty()) {
-            log.info("following pairs will be excluded due to not consistent with SUPPORTED_QUOTE_CURRENCIES list {}", filteredOut);
+            log.info("following pairs will be excluded by instrumentsFilter {}", filteredOut);
         }
 
         Set<InstrumentKey> supportedPairs = instruments.stream().map(Instrument::getKey).collect(Collectors.toSet());
