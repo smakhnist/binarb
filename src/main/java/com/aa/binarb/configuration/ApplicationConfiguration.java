@@ -57,7 +57,7 @@ public class ApplicationConfiguration {
 
     @Bean(name = "restTemplate") // fast impl of asynchronous RestTemplate
     public RestTemplate restTemplate() {
-        final int CONNECT_TIMEOUT = 3000;
+        final int CONNECT_TIMEOUT = 120000;
         RequestConfig requestConfig = RequestConfig.custom()
                 .setConnectTimeout(CONNECT_TIMEOUT)
                 .setConnectionRequestTimeout(CONNECT_TIMEOUT)
