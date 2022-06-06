@@ -32,7 +32,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import javax.annotation.PostConstruct;
 
@@ -43,14 +42,12 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     @Value("${binarb.exchange.thread.pool.size}")
     private int THREAD_POOL_SIZE;
 
-    private final RestTemplate restTemplate;
     private final BinanceExchangeManager binanceExchangeManager;
     private ThreadPoolExecutor pureExecutionPool;
 
-    public BinanceExitExecutionManager(RestTemplate restTemplate, SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
+    public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
                                        AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator, BlockChainPriceService blockChainPriceService, BinanceExchangeManager binanceExchangeManager) {
         super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, blockChainPriceService);
-        this.restTemplate = restTemplate;
         this.binanceExchangeManager = binanceExchangeManager;
     }
 

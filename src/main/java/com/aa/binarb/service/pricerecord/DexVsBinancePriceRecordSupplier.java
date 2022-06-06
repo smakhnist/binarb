@@ -9,6 +9,8 @@ import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
+import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
 import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.databank.DatabankService;
@@ -41,6 +43,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     private final DatabankService databankService;
     private final HealthMonitor healthMonitor;
+    private final AuditService auditService;
 
     private final BlockChainPriceService blockChainPriceService;
     private List<Map<InstrumentKey, PriceResponse>> priceResponseMap;
@@ -139,9 +142,17 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             while (isRunning.get()) {
                 StopWatch2 stopWatch = new StopWatch2();
                 try {
-                    Map<String, DatabankQuote> allQuotes = databankService.lastQuotes();
-                    long callTime = stopWatch.time();
-                    healthMonitor.getBinanceQuotesCallTime().add(callTime);
+                    Map<String, DatabankQuote> allQuotes;
+                    try {
+                        allQuotes = databankService.lastQuotes();
+                    } catch (Throwable e) {
+                        allQuotes = Collections.emptyMap();
+                        log.error("error getting binance quotes", e);
+                        auditService.audit(AuditType.BINANCE_QUOTES_REST_ERROR, "error getting binance quotes", e);
+                    } finally {
+                        long callTime = stopWatch.time();
+                        healthMonitor.getBinanceQuotesCallTime().add(callTime);
+                    }
 
                     for (Map.Entry<String, DatabankQuote> entry : allQuotes.entrySet()) {
                         String pair = entry.getKey();
@@ -156,7 +167,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                                         if (priceRecord != null) {
                                             synchronized (feedListener) {
                                                 feedListener.onPriceRecord(instrument, priceRecord, actualAmountMultipliers.get(multIndex).doubleValue());
-
                                             }
                                         }
                                     }
@@ -166,7 +176,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                         }
                     }
                 } catch (Exception e) {
-                    log.error("Error in binance feed thread", e);
+                    log.error("error processing binance quotes", e);
+                    auditService.audit(AuditType.BINANCE_QUOTES_PROCESSING_ERROR, "error processing binance quotes", e);
                 } finally {
                     long iterationTime = stopWatch.stop();
                     healthMonitor.getBinanceProcessingTime().add(iterationTime);
