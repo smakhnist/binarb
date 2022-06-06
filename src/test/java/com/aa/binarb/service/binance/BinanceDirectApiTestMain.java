@@ -3,11 +3,15 @@ package com.aa.binarb.service.binance;
 import com.aa.binarb.junit.OnSpringBootTest;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.AccountInformationObject;
+import com.aa.binarb.service.binance.dto.AllCoinsInformationObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
+import java.util.Map;
 
 @Disabled
 public class BinanceDirectApiTestMain extends OnSpringBootTest {
@@ -39,6 +43,15 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
         AccountInformationObject accountInformationObject = binanceDirectApiService.getAccountInfo();
 
         System.out.println(accountInformationObject);
+
+    }
+
+    @Test
+    @Disabled
+    public void testCoins() {
+        List<AllCoinsInformationObject> allCoinsInformationObject = binanceDirectApiService.getCoins();
+
+        System.out.println(allCoinsInformationObject);
 
     }
 

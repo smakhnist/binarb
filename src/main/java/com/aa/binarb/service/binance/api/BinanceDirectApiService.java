@@ -12,6 +12,7 @@ import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.exception.NonUniqueObjectException;
 import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.service.binance.dto.AccountInformationObject;
+import com.aa.binarb.service.binance.dto.AllCoinsInformationObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
@@ -79,6 +80,16 @@ public class BinanceDirectApiService {
         final String url = ENDPOINT + "/api/v3/account";
         signParams(parameters);
         return restCaller.callForObject(url, HttpMethod.GET, headers, parameters, AccountInformationObject.class);
+    }
+
+    public List<AllCoinsInformationObject> getCoins() {
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "timestamp", NtpDateProvider.getAsLong()));
+
+        final String url = ENDPOINT + "/sapi/v1/capital/config/getall";
+        signParams(parameters);
+        List<Map<String, Object>> allCoinsListMap = restCaller.callForObject(url, HttpMethod.GET, headers, parameters, List.class);
+        return OBJECT_MAPPER.convertValue(allCoinsListMap, new TypeReference<>() {});
     }
 
     public WithdrawHistoryObject getWithdrawUpdate(String withdrawOrderId) {
