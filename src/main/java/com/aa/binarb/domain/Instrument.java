@@ -16,6 +16,9 @@ public class Instrument {
 
     private String primaryDexTokenId;
 
+    private double binanceExchangeStepSize;
+    private double binancePriceTickSize;
+
     // for binance_exit
     private String binanceBaseCoinTokenId;
     private String binanceQuoteCoinTokenId; // quote currency {BTC, ETH, USDT, BUSD, BNB} token Id

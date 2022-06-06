@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.util.List;
+
 
 @Getter
 @NoArgsConstructor
@@ -17,8 +19,8 @@ public class ExchangeResponse {
     private String instrument;
     private String orderId;
     private OrderStatus orderStatus;
-    private double filledPrice;
     private double filledQuantity;
+    private List<FilledInfo> filledInfoList;
     private String exchangeOrderId;
     private String rejectionReason;
 }

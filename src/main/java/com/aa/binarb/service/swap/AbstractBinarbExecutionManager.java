@@ -1,7 +1,6 @@
 package com.aa.binarb.service.swap;
 
 import java.util.ArrayList;
-import java.util.Date;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,9 +13,11 @@ import java.util.stream.Collectors;
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
+import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
@@ -41,11 +42,14 @@ import org.springframework.util.CollectionUtils;
 @RequiredArgsConstructor
 @Slf4j
 public abstract class AbstractBinarbExecutionManager implements BinarbExecutionManager {
+
+    private static final String EXIT_DIFF_PERCENTS_DEFAULT_KEY = "DEFAULT";
+
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
 
-    @ReloadableValue("${binarb.exit.diff.percent}")
-    protected double EXIT_DIFF_PERCENT;
+    @ReloadableValue("#{${binarb.exit.diff.percents}}")
+    private Map<String, Number> EXIT_DIFF_PERCENTS;
 
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
@@ -77,7 +81,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     private final BlockChainPriceService blockChainPriceService;
 
     @Override
-    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
         long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
         if (Math.abs(diffSeconds) > ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS) {
             String message = String.format("There is a significant time gap in quotes for instrument %s. Diff seconds: %s. Dex time: %s, Benchmark time: %s",
@@ -94,8 +98,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
-        double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - EXIT_DIFF_PERCENT - spread;
-        if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+        double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - spread;
+        if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT / multiplier + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
             return true;
         } else {
@@ -130,13 +134,17 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                         }
 
                         Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
+                        Map<Double, Double> amountToSpreadPercent = new LinkedHashMap<>(bidOfferList.size());
                         for (PriceResponse bidOffer : bidOfferList) {
                             double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - bidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
                             amountToDiffPercent.put(bidOffer.getAmount(), thisDiffPercent);
+                            double thisDiffSpread = 100.0 * (bidOffer.getAskPrice() - bidOffer.getBidPrice()) / bidOffer.getAskPrice();
+                            amountToSpreadPercent.put(bidOffer.getAmount(), thisDiffSpread);
                         }
                         ScaleProjectionObj build = ScaleProjectionObj.builder()
                                 .diffPercent(diffPercent)
                                 .amountToDiffPercent(amountToDiffPercent)
+                                .amountToSpreadPercent(amountToSpreadPercent)
                                 .offerList(bidOfferList)
                                 .build();
                         auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getKey().toString(), build);
@@ -151,8 +159,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @Override
     public abstract boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
 
-    @Override
-    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord) {
+    public abstract SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier);
+
+    protected SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier, PositionStatusChangeListener positionStatusChangeListener) {
         String coinFrom = instrument.getQuoteCurrency();
         double tradeSize = getTradeSize(coinFrom);
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
@@ -164,19 +173,26 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
         swapPosition.setInstrumentId(instrument.getId());
         swapPosition.setInstrument(instrument.getPair());
+        swapPosition.setSize(entryPriceRecord.getPrimaryDexAskSize());
+        swapPosition.setSetupMultiplier(sizeMultiplier);
         swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
+        swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
         double entryDiffPercent = entryPriceRecord.calculateAndGetDiffPercent();
         swapPosition.setEntryDiffPercent(entryDiffPercent);
 
         double inOutSpreadPercent = pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord);
+        swapPosition.setEntryInOutSpreadPercent(inOutSpreadPercent);
+
+        final double minDesiredProfitPercent = MIN_DESIRED_PROFIT_PERCENT / sizeMultiplier;
+        swapPosition.setMinDesiredProfitPercent(minDesiredProfitPercent);
+
         // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
-        double acceptableSlippagePercent = entryDiffPercent - EXIT_DIFF_PERCENT - inOutSpreadPercent - MIN_DESIRED_PROFIT_PERCENT;
+        double acceptableSlippagePercent = entryDiffPercent - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - inOutSpreadPercent - minDesiredProfitPercent;
         // we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
         // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT
-        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT);
-
+        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + minDesiredProfitPercent);
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
@@ -195,6 +211,10 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         swapPositionRepository.save(swapPosition);
         return swapPosition;
+    }
+
+    protected double getExitDiffPercentByDex(String dexName) {
+        return EXIT_DIFF_PERCENTS.getOrDefault(dexName, EXIT_DIFF_PERCENTS.get(EXIT_DIFF_PERCENTS_DEFAULT_KEY)).doubleValue();
     }
 
     @Override

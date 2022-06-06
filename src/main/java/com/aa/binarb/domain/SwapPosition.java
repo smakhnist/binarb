@@ -7,6 +7,7 @@ import java.util.Date;
 import javax.validation.constraints.NotNull;
 
 import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -33,13 +34,19 @@ public class SwapPosition {
     private String entryTransactionId;
     private String exitTransactionId;
 
-    // for Binance exit
+    // for Binance exit manager
     private String binanceDepositTransactionId;
+    private WithdrawHistoryObject binanceWithdrawHistoryObject;
+
+    private double totalEntryFeeUsd = 0.0;
+    private double totalExitFeeUsd = 0.0;
 
     @NotNull
     private String instrumentId;
     @NotNull
     private String instrument;
+    private Double size;
+    private Double setupMultiplier;
     private DexInfo dexInfo;
     @NotNull
     private String tokenFrom;
@@ -51,6 +58,8 @@ public class SwapPosition {
     private PriceRecord exitPriceRecord;
 
     private Double entryDiffPercent;
+    private Double entryInOutSpreadPercent;
+    private Double minDesiredProfitPercent;
     private Double entrySlippagePercent;
 
     private Double exitSlippagePercent;

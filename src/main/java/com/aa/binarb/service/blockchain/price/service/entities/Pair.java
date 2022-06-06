@@ -7,6 +7,8 @@ import lombok.NoArgsConstructor;
 import org.web3j.crypto.Keys;
 
 import java.math.BigInteger;
+import java.util.HashMap;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -20,12 +22,21 @@ public class Pair {
     Reserves reserves;
     BigInteger updateBlockNumber;
 
+    private static final Map<String, String> tokenToChecksum = new HashMap<>();
+
     public String getPairId() {
         return buildPairId(dexName, token0, token1);
     }
 
     public static String buildPairId(String dexName, String token0, String token1) {
-        return String.format("%s_%s_%s", dexName, Keys.toChecksumAddress(token0), Keys.toChecksumAddress(token1));
+        return String.format("%s_%s_%s", dexName, getTokenChecksum(token0), getTokenChecksum(token1));
+    }
+
+    private static String getTokenChecksum(String tokenAddress) {
+        if (!tokenToChecksum.containsKey(tokenAddress)) {
+            tokenToChecksum.put(tokenAddress, Keys.toChecksumAddress(tokenAddress));
+        }
+        return tokenToChecksum.get(tokenAddress);
     }
 
 }

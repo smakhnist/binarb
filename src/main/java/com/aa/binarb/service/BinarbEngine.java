@@ -23,6 +23,7 @@ import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.instruments.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
@@ -45,6 +46,7 @@ public class BinarbEngine {
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
+    private final InstrumentsFilter instrumentsFilter;
     private final AuditService auditService;
 
     private final Map<InstrumentKey, String> activePositions = new HashMap<>(); // instrument.key -> positionId
@@ -65,14 +67,13 @@ public class BinarbEngine {
         List<String> filteredOut = new ArrayList<>();
         for (Iterator<Instrument> iterator = instruments.iterator(); iterator.hasNext(); ) {
             Instrument i = iterator.next();
-            boolean filteredOutBool = ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES.stream().noneMatch(quoteCurrency -> i.getPair().endsWith(quoteCurrency));
-            if (filteredOutBool) {
+            if (!instrumentsFilter.isAllowInstrument(i)) {
                 filteredOut.add(i.getPair());
                 iterator.remove();
             }
         }
         if (!filteredOut.isEmpty()) {
-            log.info("following pairs will be excluded due to not consistent with SUPPORTED_QUOTE_CURRENCIES list {}", filteredOut);
+            log.info("following pairs will be excluded by instrumentsFilter {}", filteredOut);
         }
 
         Set<InstrumentKey> supportedPairs = instruments.stream().map(Instrument::getKey).collect(Collectors.toSet());
@@ -94,7 +95,7 @@ public class BinarbEngine {
         if (status != EngineStatus.STOPPED) {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
         }
-        priceRecordSupplier.addFeedListener(this::processInstrument);
+        priceRecordSupplier.addFeedListener((instrument, priceRecord, multiplier) -> processInstrument(instrument, priceRecord, multiplier));
         priceRecordSupplier.start(instruments);
     }
 
@@ -110,7 +111,7 @@ public class BinarbEngine {
         }
     }
 
-    private void processInstrument(Instrument instrument, PriceRecord priceRecord) {
+    private void processInstrument(Instrument instrument, PriceRecord priceRecord, double sizeMultiplier) {
         SwapPosition activeSwapPosition = getActivePosition(instrument.getKey());
 
         if (activeSwapPosition != null) {
@@ -119,14 +120,14 @@ public class BinarbEngine {
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord, instrument);
             }
         } else {
-            if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument)) {
+            if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument, sizeMultiplier)) {
                 int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
                     priceRecordSupplier.onEntrySignal(priceRecord, instrument);
                     log.info(String.format("got signal on %s", instrument.getPair()));
 
                     if (checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(instrument)) {
-                        SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord);
+                        SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, sizeMultiplier);
                         activePositions.put(instrument.getKey(), newPosition.getId());
                     }
                 } else {
@@ -134,7 +135,7 @@ public class BinarbEngine {
                 }
             }
         }
-        priceRecorder.save(instrument.getKey(), priceRecord);
+        priceRecorder.save(instrument.getKey(), priceRecord, sizeMultiplier);
         healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), priceRecord.calculateAndGetDiffPercent());
     }
 
@@ -155,7 +156,6 @@ public class BinarbEngine {
         Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
         if (swapPositionOptional.isEmpty()) {
             activePositions.remove(instrumentKey);
-            return;
         } else {
             swapPosition = swapPositionOptional.get();
 
@@ -164,19 +164,7 @@ public class BinarbEngine {
 
                 errorPositions.putIfAbsent(instrumentKey, new ArrayList<>());
                 errorPositions.get(instrumentKey).add(swapPosition);
-                return;
-            }
-        }
-
-        if (!StringUtils.isEmpty(swapPosition.getExitTransactionId())) {
-            Optional<SwapTransaction> exitTransactionOptional = transactionRepository.findById(swapPosition.getExitTransactionId());
-            if (exitTransactionOptional.isPresent()) {
-                SwapTransaction exitTransaction = exitTransactionOptional.get();
-                if (exitTransaction.getStatus().isAccomplished()) {
-                    activePositions.remove(instrumentKey);
-                }
-            } else { // unlikely it's possible scenario, but let's log
-                log.error("Unable to find exit transaction with id {} in database for active position of {}", swapPosition.getExitTransactionId(), instrumentKey);
+            } else if(swapPosition.getPositionStatus() == PositionStatus.FINISHED) {
                 activePositions.remove(instrumentKey);
             }
         }
