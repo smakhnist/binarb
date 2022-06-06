@@ -63,13 +63,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         return buildPriceRecord(priceResponse, databankQuote);
     }
 
-    public PriceRecord buildPriceRecordWithMultIndex(Instrument instrument, int multiplierIndex) {
-        PriceResponse priceResponse = priceResponseMap.get(multiplierIndex).get(instrument.getKey());
-        DatabankQuote databankQuote = databankQuoteMap.get(instrument.getPair());
-
-        return buildPriceRecord(priceResponse, databankQuote);
-    }
-
     private PriceRecord buildPriceRecord(PriceResponse priceResponse, DatabankQuote databankQuote) {
         if (databankQuote == null || priceResponse == null) {
             return null;
