@@ -46,8 +46,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
-                                       AuditService auditService, DatabankService databankService, PnlAndSpreadCalculator pnlAndSpreadCalculator, BlockChainPriceService blockChainPriceService, BinanceExchangeManager binanceExchangeManager) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, databankService, auditService, blockChainPriceService);
+                                       AuditService auditService, PnlAndSpreadCalculator pnlAndSpreadCalculator, BlockChainPriceService blockChainPriceService, BinanceExchangeManager binanceExchangeManager) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, blockChainPriceService);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 

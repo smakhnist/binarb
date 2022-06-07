@@ -1,14 +1,12 @@
 package com.aa.binarb.service.swap;
 
 import java.util.ArrayList;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
-
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
@@ -17,7 +15,6 @@ import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
@@ -29,7 +26,6 @@ import com.aa.binarb.service.audit.domain.ScaleProjectionObj;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
 import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
-import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -54,6 +50,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
 
+    @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
+    protected Double MIN_DESIRED_USD_PNL;
+
     @ReloadableValue("${binarb.trading.min.entry.slippage.percent}")
     protected Double MIN_ENTRY_SLIPPAGE_PERCENT; // minimal slippage for position entry
 
@@ -68,11 +67,11 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final BlockchainSwapService blockchainSwapService;
     protected final HealthMonitor healthMonitor;
-    protected final DatabankService databankService;
 
     // just for auditing alpha background
     @ReloadableValue("${binarb.audit.diffPercent.value}")
     private Double AUDIT_DIFF_PERCENT_VALUE;
+
     @ReloadableValue("#{${binarb.audit.scaleAmountList}}")
     private List<Number> AUDIT_SCALE_AMOUNT_LIST;
 
@@ -99,8 +98,18 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
         double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - spread;
-        if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT / multiplier + MIN_ENTRY_SLIPPAGE_PERCENT) {
+        if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
+
+            // check expected return in USD
+            if (MIN_DESIRED_USD_PNL != null) {
+                double expectedUsdPnl = targetProfitConsiderSpread * getAnyStableTradeSize();
+                if (expectedUsdPnl < MIN_DESIRED_USD_PNL){
+                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), expectedUsdPnl);
+                    return false;
+                }
+            }
+
             return true;
         } else {
             return false;
@@ -125,7 +134,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                     try {
                         // get amounts request
                         double thisCoinTradeSize = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-                        double multiplierPerUSD = thisCoinTradeSize / TRADESIZE.getOrDefault("USDT", TRADESIZE.get("BUSD")).doubleValue();
+                        double multiplierPerUSD = thisCoinTradeSize / getAnyStableTradeSize();
                         List<Number> auditScaleAmountListRequest = AUDIT_SCALE_AMOUNT_LIST.stream().map(x -> x.doubleValue() * multiplierPerUSD).collect(Collectors.toList());
 
                         List<PriceResponse> bidOfferList = new ArrayList<>();
@@ -185,7 +194,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double inOutSpreadPercent = pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord);
         swapPosition.setEntryInOutSpreadPercent(inOutSpreadPercent);
 
-        final double minDesiredProfitPercent = MIN_DESIRED_PROFIT_PERCENT / sizeMultiplier;
+        final double minDesiredProfitPercent = MIN_DESIRED_PROFIT_PERCENT;
         swapPosition.setMinDesiredProfitPercent(minDesiredProfitPercent);
 
         // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
@@ -224,6 +233,16 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double minAmountOut = isEntry ? tradesize / price : tradesize * price;
         minAmountOut = minAmountOut - (minAmountOut / 100) * slippagePercent;
         return minAmountOut;
+    }
+
+    private double getAnyStableTradeSize() {
+        for (String stableCoinName : ConfigurationConstants.STABLES_COINS) {
+            Number val = TRADESIZE.get(stableCoinName);
+            if (val != null) {
+                return val.doubleValue();
+            }
+        }
+        throw new RuntimeException("Unable to get any stable coin tradeSize");
     }
 
     private double getTradeSize(String coinName) {
