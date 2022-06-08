@@ -142,7 +142,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             pairToInstruments.get(instr.getPair()).add(instr);
         }
         databankService.subscribe(this::onDatabankPriceUpdate);
-        
+
         blockChainPriceService.addPriceUpdateListener(this::onDexPriceUpdate);
         blockChainPriceService.start(instrumentsList);
 
