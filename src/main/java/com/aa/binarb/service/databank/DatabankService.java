@@ -7,6 +7,7 @@ import com.aa.binarb.service.databank.dto.DatabankQuote;
 
 public interface DatabankService {
     DatabankQuote lastQuote(String instrument);
-    Map<String, DatabankQuote> lastQuotes();
+    void subscribe(IDatabankPriceUpdateListener iDatabankPriceUpdateListener);
+    void stop();
 }
 
