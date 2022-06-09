@@ -19,8 +19,8 @@ public class Pair {
     String dexName;
     String token0;
     String token1;
-    Reserves reserves;
-    BigInteger updateBlockNumber;
+    @EqualsAndHashCode.Exclude Reserves reserves;
+    @EqualsAndHashCode.Exclude BigInteger updateBlockNumber;
 
     private static final Map<String, String> tokenToChecksum = new HashMap<>();
 
@@ -29,7 +29,9 @@ public class Pair {
     }
 
     public static String buildPairId(String dexName, String token0, String token1) {
-        return String.format("%s_%s_%s", dexName, getTokenChecksum(token0), getTokenChecksum(token1));
+        return dexName + "_" +
+                getTokenChecksum(token0) + "_" +
+                getTokenChecksum(token1);
     }
 
     private static String getTokenChecksum(String tokenAddress) {
