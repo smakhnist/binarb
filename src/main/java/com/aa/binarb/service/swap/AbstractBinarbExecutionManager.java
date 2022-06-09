@@ -50,7 +50,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
 
-    @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
+    @ReloadableValue("${binarb.entry.min.desired.profit.usd}")
     protected Double MIN_DESIRED_USD_PNL;
 
     @ReloadableValue("${binarb.trading.min.entry.slippage.percent}")
