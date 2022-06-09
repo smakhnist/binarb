@@ -1,15 +1,28 @@
 package com.aa.binarb.service.blockchain.price.service;
 
+import java.io.IOException;
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ThreadPoolExecutor;
+import javax.annotation.PostConstruct;
+
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.exception.BlockChainCalculatePriceException;
 import com.aa.binarb.exception.BlockChainPriceServiceException;
-import com.aa.binarb.exception.BlockchainDataRetrievalException;
 import com.aa.binarb.service.blockchain.BlockchainUtils;
 import com.aa.binarb.service.blockchain.TokenInfoService;
-import com.aa.binarb.service.blockchain.abi.CoinAbi;
 import com.aa.binarb.service.blockchain.abi.PairAbi;
 import com.aa.binarb.service.blockchain.abi.providers.FactoryAbiProvider;
 import com.aa.binarb.service.blockchain.abi.providers.PairAbiProvider;
@@ -19,15 +32,17 @@ import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
 import com.aa.binarb.service.blockchain.price.service.entities.Reserves;
 import com.aa.binarb.service.blockchain.price.service.web3j.CustomLogFilter;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.binarb.util.ThreadUtil;
+import com.aa.binarb.util.Tuple;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.google.common.collect.Lists;
 import io.reactivex.BackpressureStrategy;
 import io.reactivex.Flowable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 import org.web3j.abi.EventEncoder;
 import org.web3j.abi.EventValues;
 import org.web3j.crypto.Credentials;
@@ -41,23 +56,8 @@ import org.web3j.protocol.core.methods.response.EthSyncing;
 import org.web3j.protocol.core.methods.response.Log;
 import org.web3j.tx.Contract;
 import org.web3j.tx.gas.StaticGasProvider;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 import org.web3j.utils.Async;
 import org.web3j.utils.Numeric;
-
-import javax.annotation.PostConstruct;
-import java.io.IOException;
-import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ThreadPoolExecutor;
 
 @Service
 @RequiredArgsConstructor
@@ -112,10 +112,11 @@ public class BlockChainPriceService {
 
     private final Map<String, Pair> pairIdToPair = new HashMap<>();
     private final Map<String, Pair> pairTokenIdToPair = new HashMap<>();
-    private final Map<InstrumentKey, List<Pair>> instrumentKeyToPairs = new HashMap<>();
-    private final List<InstrumentKey> notSupportedInstruments = new ArrayList<>();
+    private final Map<InstrumentKey, Set<Pair>> instrumentKeyToPairs = new HashMap<>();
+    private final Set<InstrumentKey> notSupportedInstruments = new HashSet<>();
 
     private final List<InstrumentKey> instrumentsUpdated = new ArrayList<>();
+
     private ThreadPoolExecutor executorService;
 
     private String syncEventHash;
@@ -123,7 +124,9 @@ public class BlockChainPriceService {
     private long lastUpdateTime;
 
     private LogFilter filter;
+
     private List<List<String>> generatedPathVariants;
+    private final Map<Tuple<String, String>, List<List<String>>> pathCache = new ConcurrentHashMap<>();
 
     @PostConstruct
     private void postConstruct() {
@@ -147,6 +150,7 @@ public class BlockChainPriceService {
         pairTokenIdToPair.clear();
         instrumentKeyToPairs.clear();
         notSupportedInstruments.clear();
+        pathCache.clear();
     }
 
     public void start(List<Instrument> instrumentsList) {
@@ -176,7 +180,7 @@ public class BlockChainPriceService {
 
             List<List<String>> paths = buildPaths(quoteCurrencyTokenId, instrument.getPrimaryDexTokenId());
 
-            instrumentKeyToPairs.put(instrument.getKey(), new ArrayList<>());
+            instrumentKeyToPairs.put(instrument.getKey(), new HashSet<>());
 
             for (List<String> path : paths) {
                 for (int i = 0; i < path.size() - 1; i++) {
@@ -330,7 +334,7 @@ public class BlockChainPriceService {
         pair.getReserves().setReserve0(reserve0);
         pair.getReserves().setReserve1(reserve1);
         pair.setUpdateBlockNumber(blockNumber);
-        for (Map.Entry<InstrumentKey, List<Pair>> entry : instrumentKeyToPairs.entrySet()) {
+        for (Map.Entry<InstrumentKey, Set<Pair>> entry : instrumentKeyToPairs.entrySet()) {
             if (entry.getValue().contains(pair)) {
                 synchronized (instrumentsUpdated) {
                     instrumentsUpdated.add(entry.getKey());
@@ -460,21 +464,27 @@ public class BlockChainPriceService {
     }
 
     private List<List<String>> buildPaths(String tokenFrom, String tokenTo) {
-        List<List<String>> result = new ArrayList<>();
-        // add direct path
-        result.add(Arrays.asList(tokenFrom, tokenTo));
+        List<List<String>> cacheValue;
+        Tuple<String, String> tuple = new Tuple<>(tokenFrom, tokenTo);
+        if ((cacheValue = pathCache.get(tuple)) == null) {
+            List<List<String>> result = new ArrayList<>();
+            // add direct path
+            result.add(Arrays.asList(tokenFrom, tokenTo));
 
-        for (List<String> constPathVariant : generatedPathVariants) {
-            // get paths without target coins and add from and to addresses
-            if (!constPathVariant.contains(tokenFrom) && !constPathVariant.contains(tokenTo)) {
-                List<String> path = new ArrayList<>(constPathVariant);
-                path.add(0, tokenFrom);
-                path.add(tokenTo);
-                result.add(path);
+            for (List<String> constPathVariant : generatedPathVariants) {
+                // get paths without target coins and add from and to addresses
+                if (!constPathVariant.contains(tokenFrom) && !constPathVariant.contains(tokenTo)) {
+                    List<String> path = new ArrayList<>(constPathVariant);
+                    path.add(0, tokenFrom);
+                    path.add(tokenTo);
+                    result.add(path);
+                }
             }
+            pathCache.put(tuple, result);
+            return result;
+        } else {
+            return cacheValue;
         }
-
-        return result;
     }
 
     public boolean isAlive() {
@@ -489,10 +499,10 @@ public class BlockChainPriceService {
         EthSyncing.Result syncResult = ethSyncing.getResult();
         if (syncResult.isSyncing()) {
             EthSyncing.Syncing syncing = (EthSyncing.Syncing) syncResult;
-            long highsetBlock = Numeric.decodeQuantity(syncing.getHighestBlock()).longValue();
+            long highestBlock = Numeric.decodeQuantity(syncing.getHighestBlock()).longValue();
             long currentBlock = Numeric.decodeQuantity(syncing.getCurrentBlock()).longValue();
 
-            long toSync = highsetBlock - currentBlock;
+            long toSync = highestBlock - currentBlock;
             return toSync <= MAX_UNSYNCED_BLOCKS;
         } else {
             return true;
@@ -577,6 +587,4 @@ public class BlockChainPriceService {
             return null;
         }
     }
-
-
 }
