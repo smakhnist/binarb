@@ -150,6 +150,7 @@ public class BlockChainPriceService {
         pairTokenIdToPair.clear();
         instrumentKeyToPairs.clear();
         notSupportedInstruments.clear();
+        pathCache.clear();
     }
 
     public void start(List<Instrument> instrumentsList) {
