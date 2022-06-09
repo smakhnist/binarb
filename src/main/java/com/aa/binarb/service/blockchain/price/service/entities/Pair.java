@@ -19,8 +19,8 @@ public class Pair {
     String dexName;
     String token0;
     String token1;
-    Reserves reserves;
-    BigInteger updateBlockNumber;
+    @EqualsAndHashCode.Exclude Reserves reserves;
+    @EqualsAndHashCode.Exclude BigInteger updateBlockNumber;
 
     private static final Map<String, String> tokenToChecksum = new HashMap<>();
 
