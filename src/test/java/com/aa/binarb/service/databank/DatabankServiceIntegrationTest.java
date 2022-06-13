@@ -29,7 +29,7 @@ public class DatabankServiceIntegrationTest extends OffSpringBootTest {
     static class StaticTestConfiguration {
         @Bean
         public DatabankService databankService() {
-            return new DatabankServiceImpl(restCallerService());
+            return new DatabankServiceImpl();
         }
 
         @Bean
