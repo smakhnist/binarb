@@ -93,8 +93,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 for (int multIndex = 0; multIndex< actualAmountMultipliers.size(); ++multIndex) {
                     PriceRecord priceRecord = buildPriceRecord(priceResponseMap.get(multIndex).get(instrument.getKey()), databankQuote);
                     if (priceRecord != null) {
-                        synchronized (feedListener) {
-                            feedListener.onPriceRecord(instrument, priceRecord, actualAmountMultipliers.get(multIndex).doubleValue());
+                        if (feedListener != null) {
+                            synchronized (feedListener) {
+                                feedListener.onPriceRecord(instrument, priceRecord, actualAmountMultipliers.get(multIndex).doubleValue());
+                            }
                         }
                     }
                 }
@@ -110,18 +112,18 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 double size = actualAmountMultipliers.get(multIndex).doubleValue() * TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
                 PriceResponse priceResponse = blockChainPriceService.getPrice(instrument, size);
                 if (priceResponse != null) {
-                    if (feedListener != null) {
-                        PriceResponse prevResponse = priceResponseMap.get(multIndex).get(instrumentKey);
-                        if (priceResponse.hasPriceChanged(prevResponse)) {
-                            PriceRecord priceRecord = buildPriceRecord(priceResponse, databankService.lastQuote(pair));
-                            if (priceRecord != null) {
+                    PriceResponse prevResponse = priceResponseMap.get(multIndex).get(instrumentKey);
+                    if (priceResponse.hasPriceChanged(prevResponse)) {
+                        PriceRecord priceRecord = buildPriceRecord(priceResponse, databankService.lastQuote(pair));
+                        if (priceRecord != null) {
+                            if (feedListener != null) {
                                 synchronized (feedListener) {
                                     feedListener.onPriceRecord(instrument, priceRecord, actualAmountMultipliers.get(multIndex).doubleValue());
                                 }
                             }
                         }
+                        priceResponseMap.get(multIndex).put(instrumentKey, priceResponse);
                     }
-                    priceResponseMap.get(multIndex).put(instrumentKey, priceResponse);
                 }
             } catch (Exception e) {
                 log.error("Can not get price", e);
