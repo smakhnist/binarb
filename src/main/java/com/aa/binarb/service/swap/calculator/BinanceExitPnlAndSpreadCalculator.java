@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component;
 public class BinanceExitPnlAndSpreadCalculator implements PnlAndSpreadCalculator {
     @Override
     public double currentInOutSpreadPercent(PriceRecord priceRecord) {
-        double diff = priceRecord.getPrimaryDexAsk() - priceRecord.getBenchmarkBid();
-        return 100.0 * diff / priceRecord.getPrimaryDexAsk();
+        // yes 0.0 cause for binance_exit spread is already considered
+        return 0.0;
     }
 
     @Override
