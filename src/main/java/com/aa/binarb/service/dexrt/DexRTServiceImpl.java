@@ -17,6 +17,7 @@ import com.aa.ira.common.ntp.NtpDateProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -107,7 +108,7 @@ public class DexRTServiceImpl implements DexRTService{
             @Override
             public void onConnected(WebSocketSession session) {
 
-                List<InstrumentRequest> instrumentRequests = new ArrayList<>();
+                List<InstrumentRequest> allRequests = new ArrayList<>();
                 List<Instrument> instruments = instrumentService.getInstruments();
 
                 for (Instrument instrument : instruments) {
@@ -115,25 +116,38 @@ public class DexRTServiceImpl implements DexRTService{
                     for (Number multiplier : actualAmountMultipliers) {
                         double amount = tradesize.doubleValue() * multiplier.doubleValue();
                         InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), instrument.getKey().getDex().name(), amount);
-                        instrumentRequests.add(instrumentRequest);
+                        allRequests.add(instrumentRequest);
                     }
                 }
 
-                DexrtRequest dexrtRequest = new DexrtRequest();
-                dexrtRequest.setOperation("subscribe");
-                dexrtRequest.setInstruments(instrumentRequests);
+                List<List<InstrumentRequest>> chunks = Lists.partition(allRequests, 20);
 
-                TextMessage requestMessage;
-                try {
-                    requestMessage = new TextMessage(OBJECT_MAPPER.writeValueAsString(dexrtRequest));
-                } catch (JsonProcessingException e) {
-                    throw new RuntimeException("Can't create request message", e);
-                }
+                for (List<InstrumentRequest> chunk : chunks) {
+                    DexrtRequest subscribeBidAsk = DexrtRequest.builder()
+                            .operation("subscribe")
+                            .instruments(chunk)
+                            .clientTokenId("binarbTokenId")
+                            .build();
 
-                try {
-                    session.sendMessage(requestMessage);
-                } catch (IOException e) {
-                    log.error("Error during send message after connect", e);
+                    TextMessage requestMessage;
+
+                    try {
+                        requestMessage = new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeBidAsk));
+                    } catch (JsonProcessingException e) {
+                        throw new RuntimeException("Can't create request message", e);
+                    }
+
+                    if (requestMessage.getPayloadLength() >= 8196) { // max websocket payload
+                        log.error("!!! You're trying to send payload of length {} which isn't accepted", requestMessage.getPayloadLength());
+                    }
+
+
+                    try {
+                        session.sendMessage(requestMessage);
+                    } catch (IOException e) {
+                        log.error("Error during send message after connect", e);
+                    }
+
                 }
             }
         };
