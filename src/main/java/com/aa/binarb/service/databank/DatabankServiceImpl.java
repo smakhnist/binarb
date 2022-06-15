@@ -2,15 +2,11 @@ package com.aa.binarb.service.databank;
 
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import javax.annotation.PostConstruct;
 
-import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.databank.dto.RTErrorMessage;
 import com.aa.binarb.service.databank.dto.RTMessage;
@@ -18,15 +14,11 @@ import com.aa.binarb.service.databank.dto.RTQuotesMessage;
 import com.aa.binarb.service.databank.dto.RTWelcomeMessage;
 import com.aa.binarb.service.databank.model.ClientRequestVO;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.checkerframework.checker.units.qual.C;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
