@@ -1,4 +1,4 @@
-package com.aa.binarb.service.blockchain.price.service.entities;
+package com.aa.binarb.service.dexrt.api.entity;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,7 +19,8 @@ public class Pair {
     String dexName;
     String token0;
     String token1;
-    @EqualsAndHashCode.Exclude Reserves reserves;
+    @EqualsAndHashCode.Exclude
+    Reserves reserves;
     @EqualsAndHashCode.Exclude BigInteger updateBlockNumber;
 
     private static final Map<String, String> tokenToChecksum = new HashMap<>();

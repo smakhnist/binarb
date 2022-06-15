@@ -9,7 +9,6 @@ import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
@@ -20,8 +19,8 @@ import com.aa.binarb.service.binance.WithdrawStatus;
 import com.aa.binarb.service.binance.WithdrawUpdateListener;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
-import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
-import com.aa.binarb.service.databank.DatabankService;
+import com.aa.binarb.service.dexrt.DexRTService;
+import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.ApplicationContextProvider;
@@ -43,12 +42,14 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private int THREAD_POOL_SIZE;
 
     private final BinanceExchangeManager binanceExchangeManager;
+    private final InstrumentService instrumentService;
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
-                                       AuditService auditService, PnlAndSpreadCalculator pnlAndSpreadCalculator, BlockChainPriceService blockChainPriceService, BinanceExchangeManager binanceExchangeManager) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, blockChainPriceService);
+                                       AuditService auditService, PnlAndSpreadCalculator pnlAndSpreadCalculator, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService, instrumentService);
         this.binanceExchangeManager = binanceExchangeManager;
+        this.instrumentService = instrumentService;
     }
 
     @PostConstruct
@@ -112,8 +113,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                 double transferAmount = entryTransaction.getActualAmountOut();
 
                 BinanceDepositService binanceDepositService = ApplicationContextProvider.get().getBean(BinanceDepositService.class);
-                InstrumentRepository instrumentRepository = ApplicationContextProvider.get().getBean(InstrumentRepository.class);
-                Instrument instr = instrumentRepository.getById(swapPosition.getInstrumentId());
+                InstrumentService instrumentService = ApplicationContextProvider.get().getBean(InstrumentService.class);
+                Instrument instr = instrumentService.getById(swapPosition.getInstrumentId());
 
                 SwapTransaction binanceTransferTransaction = binanceDepositService.deposit(swapPosition, instr, transferAmount);
 

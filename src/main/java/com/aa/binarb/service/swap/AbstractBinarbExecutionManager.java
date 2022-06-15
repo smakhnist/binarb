@@ -24,8 +24,9 @@ import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.audit.domain.DiffAuditObj;
 import com.aa.binarb.service.audit.domain.ScaleProjectionObj;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
-import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
-import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
+import com.aa.binarb.service.dexrt.DexRTService;
+import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
+import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -77,7 +78,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     protected final AuditService auditService;
     private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
-    private final BlockChainPriceService blockChainPriceService;
+    private final DexRTService dexRTService;
+    private final InstrumentService instrumentService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
@@ -139,7 +141,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
                         List<PriceResponse> bidOfferList = new ArrayList<>();
                         for (Number amount : auditScaleAmountListRequest) {
-                            bidOfferList.add(blockChainPriceService.getPrice(instrument, amount.doubleValue()));
+                            bidOfferList.add(dexRTService.getLastPrice(instrument.getKey(), amount.doubleValue()));
                         }
 
                         Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());

@@ -13,6 +13,8 @@ import com.aa.binarb.service.databank.dto.RTMessage;
 import com.aa.binarb.service.databank.dto.RTQuotesMessage;
 import com.aa.binarb.service.databank.dto.RTWelcomeMessage;
 import com.aa.binarb.service.databank.model.ClientRequestVO;
+import com.aa.binarb.websocket.BinarbWebSocketClient;
+import com.aa.binarb.websocket.WebSocketClientHandler;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -38,7 +40,7 @@ public class DatabankServiceImpl implements DatabankService {
     private String DATABANK_EXCHANGE_NAME;
 
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-    private DatabankWebSocketClient wsClient;
+    private BinarbWebSocketClient wsClient;
     private final Map<String, DatabankQuote> databankQuoteMap = new HashMap<>();
 
     @PostConstruct
@@ -53,7 +55,7 @@ public class DatabankServiceImpl implements DatabankService {
 
     @Override
     public void subscribe(IDatabankPriceUpdateListener updateListener) {
-        DatabankWebSocketClientHandler databankWebSocketClientHandler = new DatabankWebSocketClientHandler() {
+        WebSocketClientHandler databankWebSocketClientHandler = new WebSocketClientHandler() {
             @Override
             public void onMessage(TextMessage message) {
                 String payload = message.getPayload();
@@ -104,7 +106,7 @@ public class DatabankServiceImpl implements DatabankService {
                 }
             }
         };
-        wsClient = new DatabankWebSocketClient(DATABANK_WEBSOCKET_ENDPOINT, databankWebSocketClientHandler);
+        wsClient = new BinarbWebSocketClient(DATABANK_WEBSOCKET_ENDPOINT, databankWebSocketClientHandler);
 
         try {
             wsClient.connect();

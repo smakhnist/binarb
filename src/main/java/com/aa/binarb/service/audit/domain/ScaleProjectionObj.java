@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 
-import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
+import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

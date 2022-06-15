@@ -13,7 +13,6 @@ import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
-import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.PriceRecorder;
@@ -23,6 +22,7 @@ import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.blockchain.transaction.BlockchainTransactionInfoService;
 import com.aa.binarb.domain.transaction.TransactionReceiptStatus;
 import com.aa.binarb.service.databank.DatabankService;
+import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.swap.QuoteCurrencyHelper;
 import com.aa.binarb.util.CachedSupplier;
 import com.aa.ira.common.IOUtils;
@@ -45,9 +45,9 @@ public class TransactionStatusManager {
     private final BlockchainTransactionInfoService blockchainTransactionInfoService;
     private final TelegramSender telegramSender;
     private final PriceRecorder priceRecorder;
-    private final InstrumentRepository instrumentRepository;
     private final AuditService auditService;
     private final DatabankService databankService;
+    private final InstrumentService instrumentService;
 
     @Value("${binarb.telegram.receiver.channel}")
     private String TELEGRAM_CHANNEL;
@@ -80,7 +80,7 @@ public class TransactionStatusManager {
                     sendTGStatusError(swapTransaction);
 
                     SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
-                    Instrument instrument = instrumentRepository.getById(swapPosition.getInstrumentId());
+                    Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
                     PriceRecord priceRecord = priceRecorder.getLatest(instrument.getKey());
 
                     auditService.audit(AuditType.SWAP_ERROR,

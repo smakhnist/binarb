@@ -6,9 +6,9 @@ import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
-import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.pure.execution.api.ExchangeRequest;
@@ -37,7 +37,7 @@ public class BinanceExchangeManager {
     private final RestTemplate restTemplate;
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionRepository swapPositionRepository;
-    private final InstrumentRepository instrumentRepository;
+    private final InstrumentService instrumentService;
 
     public void fireBinanceExitTransaction(SwapPosition swapPosition, Instrument instrument) {
         SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
@@ -85,7 +85,7 @@ public class BinanceExchangeManager {
         swapTransaction.setInstrumentName(exchangeResponse.getInstrument());
 
         SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
-        Instrument instrument = instrumentRepository.getById(swapPosition.getInstrumentId());
+        Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
 
         swapTransaction.setActualAmountOut(calculateAmountOut(exchangeResponse.getFilledInfoList(), instrument.getBinancePriceTickSize()));
 

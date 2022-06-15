@@ -86,14 +86,7 @@ public class DtoMapper {
     public HealthMonitorDto toDto(HealthMonitor healthMonitor){
         HealthMonitorDto healthMonitorDto = new HealthMonitorDto();
 
-        healthMonitorDto.setBinanceQuotesCallTime(toDto(healthMonitor.getBinanceQuotesCallTime()));
-        healthMonitorDto.setBinanceProcessingTime(toDto(healthMonitor.getBinanceProcessingTime()));
-
-        healthMonitorDto.setDexQuotesCallTime(toDto(healthMonitor.getDexQuotesCallTime()));
-        healthMonitorDto.setDexQuotesCallTotalTime(toDto(healthMonitor.getDexQuotesCallTotalTime()));
-        healthMonitorDto.setDexQuotesPoolQueueSize(toDto(healthMonitor.getDexQuotesPoolQueueSize()));
-
-        healthMonitorDto.setLastDexPriceServiceUpdateTime(new Date(healthMonitor.getLastDexPriceServiceUpdateTime().get()));
+        healthMonitorDto.setLastDexRTUpdateTime(new Date(healthMonitor.getLastDexRTUpdateTime().get()));
 
         // instruments statistics
         Map<String, Double> diffPercentDto = healthMonitor.getCurrentDiffPercent().entrySet().stream().collect(Collectors

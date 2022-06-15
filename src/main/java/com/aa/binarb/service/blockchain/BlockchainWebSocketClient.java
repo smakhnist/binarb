@@ -1,4 +1,4 @@
-package com.aa.binarb.service.blockchain.price.service;
+package com.aa.binarb.service.blockchain;
 
 import lombok.extern.slf4j.Slf4j;
 import org.java_websocket.framing.CloseFrame;
