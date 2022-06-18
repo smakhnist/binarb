@@ -6,8 +6,7 @@ import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.dex.DEXService;
-import com.aa.binarb.service.dex.dto.TransferResponse;
+import com.aa.binarb.service.blockchain.dto.TransferResponse;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.IOUtils;
@@ -22,7 +21,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
-import java.util.Date;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executors;
@@ -39,7 +37,7 @@ public class BlockchainTransferService {
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionRepository swapPositionRepository;
     private ThreadPoolExecutor executorService;
-    private final DEXService dexService;
+    private final BlockchainDexService dexService;
     private final TelegramSender telegramSender;
 
     @ReloadableValue("${binarb.transactions.gas.limit}")
@@ -47,9 +45,6 @@ public class BlockchainTransferService {
 
     @ReloadableValue("${binarb.transactions.gas.price}")
     private Integer GAS_PRICE;
-
-    @ReloadableValue("${binarb.transactions.deadline.seconds}")
-    private Integer DEADLINE_SECONDS;
 
     @Value("${binarb.exchange.thread.pool.size}")
     private int THREAD_POOL_SIZE;

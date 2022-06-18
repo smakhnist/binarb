@@ -1,7 +1,6 @@
 package com.aa.binarb.service.blockchain;
 
 import java.io.InputStream;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -14,8 +13,7 @@ import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.dex.DEXService;
-import com.aa.binarb.service.dex.dto.SwapResponse;
+import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.StopWatch2;
@@ -42,7 +40,7 @@ public class BlockchainSwapService {
     private final SwapTransactionRepository swapTransactionRepository;
     private final SwapPositionRepository swapPositionRepository;
     private ThreadPoolExecutor executorService;
-    private final DEXService dexService;
+    private final BlockchainDexService dexService;
     private final TelegramSender telegramSender;
 
     @Value("${binarb.exchange.thread.pool.size}")
@@ -50,15 +48,6 @@ public class BlockchainSwapService {
 
     @Value("${binarb.telegram.receiver.channel}")
     private String TELEGRAM_CHANNEL;
-
-    @ReloadableValue("${binarb.transactions.gas.limit}")
-    private Integer GAS_LIMIT;
-
-    @ReloadableValue("${binarb.transactions.gas.price}")
-    private Integer GAS_PRICE;
-
-    @ReloadableValue("${binarb.transactions.deadline.seconds}")
-    private Integer DEADLINE_SECONDS;
 
     @PostConstruct
     private void postConstruct() {
@@ -88,7 +77,7 @@ public class BlockchainSwapService {
         executorService.execute(() -> {
             try {
                 SwapResponse swapResponse = dexService
-                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, DEADLINE_SECONDS, GAS_LIMIT, GAS_PRICE, path);
+                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, path);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 
