@@ -2,6 +2,7 @@ package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
+import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.service.blockchain.abi.CoinAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
@@ -16,6 +17,7 @@ import org.web3j.tx.gas.StaticGasProvider;
 import javax.annotation.PostConstruct;
 import java.math.BigInteger;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -92,5 +94,20 @@ public class TokenInfoService {
         }
 
         return tokenInfoMap.get(tokenId);
+    }
+
+    public void preloadCache(List<Instrument> instruments) {
+        log.info("Start of preloading token info...");
+        // preload currency tokens
+        for (String quoteCurrencyToken : ConfigurationConstants.QUOTE_CURRENCY_TOKENS.values()) {
+            getTokenInfo(quoteCurrencyToken);
+        }
+
+        // preload other tokens
+        for (Instrument instrument : instruments) {
+            getTokenInfo(instrument.getPrimaryDexTokenId());
+        }
+
+        log.info("Preload finished");
     }
 }
