@@ -1,82 +1,51 @@
 package com.aa.binarb.service.dex;
 
+import com.aa.binarb.domain.DexInfo;
 
-import com.aa.binarb.component.RestCaller;
-import com.aa.binarb.junit.OffSpringBootTest;
 
-import com.aa.binarb.service.blockchain.BlockchainUtils;
+import com.aa.binarb.junit.OnSpringBootTest;
+import com.aa.binarb.service.blockchain.BlockchainDexService;
+
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
+
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
-import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.util.DecimalUtil;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.web3j.utils.Convert;
+;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.web.client.RestTemplate;
 
-import java.math.BigDecimal;
-import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 
 @Disabled
-public class DEXServiceIntegrationTest extends OffSpringBootTest {
+public class DEXServiceIntegrationTest extends OnSpringBootTest {
+
+    @Autowired
+    BlockchainDexService blockchainDexService;
 
 
     @Test
     @Disabled
     public void testSwap() {
-        // bnb to busd
-        BigInteger bigInteger = BlockchainUtils.toWei(1.23456789, 6);
+        List<String> path  = new ArrayList<String>(Arrays.asList("0x55d398326f99059fF775485246999027B3197955",
+                "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+                "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"));
 
-        BigDecimal bigDecimal = Convert.toWei("1.23456789", Convert.Unit.MWEI);
+        SwapResponse swapResponse = blockchainDexService.swap(path.get(0), path.get(path.size() - 1), 1, 0.16, DexInfo.BISWAP.getContractTokenId(), path);
 
-        System.out.println(bigInteger.toString());
-        System.out.println(bigDecimal.toString());
-
-        System.out.println("11");
+        System.out.println(swapResponse);
     }
 
     @Test
+    @Disabled
     public void transferTest() {
-//        TransferResponse transferResponse = dexService.transfer("0xDc883F2352c8ce9aecB8" +
-//                        "8BEB68194830736d109c",
-//                "0x3910db0600ea925f63c36ddb1351ab6e2c6eb102", 0.1, 600000, 5);
-//
-//        System.out.println(transferResponse);
+        TransferResponse transferResponse = blockchainDexService.transfer("0xa1dD0138907840f5f48B26be6603B7E12FA851D6",
+                "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", 0.01);
+
+        System.out.println(transferResponse);
     }
 
 
-
-//    @TestConfiguration
-//    static class StaticTestConfiguration {
-//        @Bean
-//        public DexNodeSelector dexNodeSelector() {
-//            return new DexNodeSelector(restCallerService());
-//        }
-//
-//        @Bean
-//        public DEXServiceImpl dexService() {
-//            return new DEXServiceImpl(restCallerService(), dexNodeSelector());
-//        }
-//
-//        @Bean
-//        public HealthMonitor healthMonitor() {
-//            return new HealthMonitor();
-//        }
-//
-//        @Bean
-//        public RestCaller restCallerService() {
-//            return new RestCaller(restTemplate());
-//        }
-//
-//        @Bean
-//        public RestTemplate restTemplate() {
-//            return new RestTemplate();
-//        }
-//    }
 }

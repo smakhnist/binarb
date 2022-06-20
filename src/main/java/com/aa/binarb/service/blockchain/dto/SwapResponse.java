@@ -13,10 +13,6 @@ import java.util.List;
 public class SwapResponse {
     private String transactionHash;
     private List<String> path;
-
-    private Integer error;
-    private String reason;
-    private String version;
     private Date requestTime;
     private Date responseTime;
 }

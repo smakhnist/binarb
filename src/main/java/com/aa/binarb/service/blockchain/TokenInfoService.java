@@ -55,8 +55,11 @@ public class TokenInfoService {
 
     public TokenInfo getTokenInfo(String tokenId) {
         if (!tokenInfoMap.containsKey(tokenId)) {
-            TokenInfo tokenInfo = new TokenInfo();
             CoinAbi coinAbi = coinAbiProvider.get(tokenId);
+
+            TokenInfo tokenInfo = new TokenInfo();
+            tokenInfo.setTokenId(tokenId);
+
             boolean isTransferFee = false;
             try {
                 BigInteger fee = coinAbi.feeOnTransfer().send();
@@ -86,7 +89,6 @@ public class TokenInfoService {
 
             tokenInfo.setAllowances(allowances);
             tokenInfoMap.put(tokenId, tokenInfo);
-
         }
 
         return tokenInfoMap.get(tokenId);

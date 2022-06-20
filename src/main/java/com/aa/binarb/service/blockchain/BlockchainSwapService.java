@@ -74,31 +74,28 @@ public class BlockchainSwapService {
     }
 
     private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId, List<String> path) {
+        log.info("PERFORM");
         executorService.execute(() -> {
             try {
+                log.info("START SWAP");
                 SwapResponse swapResponse = dexService
                         .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, path);
+                log.info("END SWAP");
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 
-                if (0 == defaultIfNull(swapResponse.getError(), 0)) { // no error
-                    swapTransaction.setTransactionHash(swapResponse.getTransactionHash());
-                    swapTransaction.setExecutionPath(swapResponse.getPath());
-                    swapTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
-                    swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
-                    sendTGTransactionInitiated(swapTransaction);
-                } else {
-                    String errorReason = swapResponse.getReason();
-                    swapTransaction.setErrorReason(errorReason);
-                    swapTransaction.setStatus(TransactionStatus.ERROR);
-                    swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
-                    sendTG(String.format("Unable to initiate swap transaction. Error reason: %s", errorReason));
-                }
+                swapTransaction.setTransactionHash(swapResponse.getTransactionHash());
+                swapTransaction.setExecutionPath(swapResponse.getPath());
+                swapTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
+                swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
+                sendTGTransactionInitiated(swapTransaction);
+
             } catch (Throwable throwable) {
                 log.error("Error calling DEX swap for {}, transactionId = '{}'", entryTokenId, swapTransaction.getId(), throwable);
                 swapTransaction.setErrorReason(throwable.getMessage());
                 swapTransaction.setStatus(TransactionStatus.INTERNAL_ERROR);
                 swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
+                sendTG(String.format("Unable to initiate swap transaction. Error reason: %s", throwable.getMessage()));
             } finally {
                 swapTransactionRepository.save(swapTransaction);
             }

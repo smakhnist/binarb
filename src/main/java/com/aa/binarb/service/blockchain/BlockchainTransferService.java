@@ -40,12 +40,6 @@ public class BlockchainTransferService {
     private final BlockchainDexService dexService;
     private final TelegramSender telegramSender;
 
-    @ReloadableValue("${binarb.transactions.gas.limit}")
-    private Integer GAS_LIMIT;
-
-    @ReloadableValue("${binarb.transactions.gas.price}")
-    private Integer GAS_PRICE;
-
     @Value("${binarb.exchange.thread.pool.size}")
     private int THREAD_POOL_SIZE;
 
@@ -76,26 +70,20 @@ public class BlockchainTransferService {
     private void perform(SwapTransaction transferTransaction, String recipient, String tokenId) {
         executorService.execute(() -> {
             try {
-                TransferResponse transferResponse = dexService.transfer(recipient, tokenId, transferTransaction.getRequestedAmountIn(), GAS_LIMIT, GAS_PRICE);
+                TransferResponse transferResponse = dexService.transfer(recipient, tokenId, transferTransaction.getRequestedAmountIn());
                 transferTransaction.setInitiateTransferResponse(transferResponse);
 
-                if (0 == defaultIfNull(transferResponse.getError(), 0)) { // no error
-                    transferTransaction.setTransactionHash(transferResponse.getTransactionHash());
-                    transferTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
-                    transferTransaction.setStatus(TransactionStatus.IN_PROGRESS);
-                    sendTGTransactionInitiated(transferTransaction);
-                } else {
-                    String errorReason = transferResponse.getReason();
-                    transferTransaction.setErrorReason(errorReason);
-                    transferTransaction.setStatus(TransactionStatus.ERROR);
-                    transferTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, transferTransaction);
-                    sendTG(String.format("Unable to initiate transfer transaction. Error reason: %s", errorReason));
-                }
+                transferTransaction.setTransactionHash(transferResponse.getTransactionHash());
+                transferTransaction.setSubmittedDate(NtpDateProvider.getAsDate());
+                transferTransaction.setStatus(TransactionStatus.IN_PROGRESS);
+                sendTGTransactionInitiated(transferTransaction);
+
             } catch (Throwable throwable) {
                 log.error("Error calling blockchain transfer for {}, transactionId = '{}'", tokenId, transferTransaction.getId(), throwable);
                 transferTransaction.setErrorReason(throwable.getMessage());
                 transferTransaction.setStatus(TransactionStatus.INTERNAL_ERROR);
                 transferTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, transferTransaction);
+                sendTG(String.format("Unable to initiate transfer transaction. Error reason: %s", throwable.getMessage()));
             } finally {
                 swapTransactionRepository.save(transferTransaction);
             }

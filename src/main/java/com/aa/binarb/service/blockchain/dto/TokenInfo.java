@@ -16,6 +16,7 @@ import java.util.Map;
 public class TokenInfo {
     int decimals;
     String symbol;
+    String tokenId;
     boolean isTokenTransferFee;
     Map<DexInfo, BigInteger> allowances;
 }
