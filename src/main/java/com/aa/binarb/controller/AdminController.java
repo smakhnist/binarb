@@ -63,6 +63,11 @@ public class AdminController {
         return "Stopped executed";
     }
 
+    @GetMapping("/loggly-tag")
+    public String getLogglyTag() {
+        return environment.getProperty("binarb.loggly.tag","undefined");
+    }
+
     @GetMapping("/build-info")
     public Map<String, Object> getBuildInfo() {
         BuildProperties buildProperties = BuildPropertiesUtil.getBuildProperties();
