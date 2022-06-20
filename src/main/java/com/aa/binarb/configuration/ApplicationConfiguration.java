@@ -4,10 +4,19 @@ import java.net.Authenticator;
 import java.net.InetSocketAddress;
 import java.net.PasswordAuthentication;
 import java.net.Proxy;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
+import com.aa.binarb.domain.PositionStatus;
+import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.domain.SwapPosition;
+import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionStatus;
+import com.aa.binarb.domain.transaction.TransactionType;
+import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.BinarbEngine;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.common.ntp.NtpException;
@@ -143,7 +152,41 @@ public class ApplicationConfiguration {
     @EventListener(ApplicationReadyEvent.class)
     public void applicationReady(ApplicationReadyEvent event) throws NtpException {
         NtpDateProvider.initialize();
+
+        // to bypass first mongo save operation latency we need to save/delete a collection record
+        initSwapPositionRepository(event);
+        initSwapTransactionRepository(event);
+
         BinarbEngine binarbEngine = event.getApplicationContext().getBean(BinarbEngine.class);
         binarbEngine.start();
+    }
+
+    private void initSwapPositionRepository(ApplicationReadyEvent event) {
+        SwapPositionRepository swapPositionRepository = event.getApplicationContext().getBean(SwapPositionRepository.class);
+        SwapPosition tempSwapPosition = SwapPosition.builder()
+                .createdDate(new Date())
+                .positionStatus(PositionStatus.FINISHED)
+                .instrumentId("none")
+                .instrument("none")
+                .tokenFrom("none")
+                .tokenTo("none")
+                .entryPriceRecord(new PriceRecord())
+                .build();
+        swapPositionRepository.save(tempSwapPosition);
+        swapPositionRepository.deleteById(tempSwapPosition.getId());
+    }
+
+    private void initSwapTransactionRepository(ApplicationReadyEvent event) {
+        SwapTransactionRepository swapTransactionRepository = event.getApplicationContext().getBean(SwapTransactionRepository.class);
+        SwapTransaction tempSwapTransaction = SwapTransaction.builder()
+                .createdDate(new Date())
+                .positionId("none")
+                .instrumentName("none")
+                .requestedAmountIn(0.0)
+                .transactionType(TransactionType.EXIT)
+                .status(TransactionStatus.FINISHED)
+                .build();
+        swapTransactionRepository.save(tempSwapTransaction);
+        swapTransactionRepository.deleteById(tempSwapTransaction.getId());
     }
 }
