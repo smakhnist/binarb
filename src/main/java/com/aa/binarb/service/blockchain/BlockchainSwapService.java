@@ -74,13 +74,10 @@ public class BlockchainSwapService {
     }
 
     private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId, List<String> path) {
-        log.info("PERFORM");
         executorService.execute(() -> {
             try {
-                log.info("START SWAP");
                 SwapResponse swapResponse = dexService
                         .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, path);
-                log.info("END SWAP");
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 
