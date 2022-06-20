@@ -1,6 +1,5 @@
 package com.aa.binarb.service.pricerecord;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -10,10 +9,10 @@ import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
-import com.aa.binarb.service.blockchain.price.service.BlockChainPriceService;
-import com.aa.binarb.service.blockchain.price.service.entities.PriceResponse;
+import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
+import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -39,11 +38,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private List<Number> AMOUNT_MULTIPLIERS;
 
     private final DatabankService databankService;
+    private final DexRTService dexRTService;
     private final HealthMonitor healthMonitor;
     private final AuditService auditService;
 
-    private final BlockChainPriceService blockChainPriceService;
-    private List<Map<InstrumentKey, PriceResponse>> priceResponseMap;
     private final Map<InstrumentKey, Instrument> instruments = new HashMap<>();
     private final Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
     private List<Number> actualAmountMultipliers;
@@ -53,7 +51,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     public PriceRecord buildPriceRecord(Instrument instrument, double quoteCurrencySize) {
-        PriceResponse priceResponse = blockChainPriceService.getPrice(instrument, quoteCurrencySize);
+        PriceResponse priceResponse = dexRTService.getLastPrice(instrument.getKey(), quoteCurrencySize);
         DatabankQuote databankQuote = databankService.lastQuote(instrument.getPair());
 
         return buildPriceRecord(priceResponse, databankQuote);
@@ -91,11 +89,12 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         if (!CollectionUtils.isEmpty(instruments)) { // yes all quotes from binance may have excessive pairs prices
             for (Instrument instrument : instruments) {
                 for (int multIndex = 0; multIndex< actualAmountMultipliers.size(); ++multIndex) {
-                    PriceRecord priceRecord = buildPriceRecord(priceResponseMap.get(multIndex).get(instrument.getKey()), databankQuote);
+                    double multiplier = actualAmountMultipliers.get(multIndex).doubleValue();
+                    PriceRecord priceRecord = buildPriceRecord(dexRTService.getLastPrice(instrument.getKey(), multiplier), databankQuote);
                     if (priceRecord != null) {
                         if (feedListener != null) {
                             synchronized (feedListener) {
-                                feedListener.onPriceRecord(instrument, priceRecord, actualAmountMultipliers.get(multIndex).doubleValue());
+                                feedListener.onPriceRecord(instrument, priceRecord, multiplier);
                             }
                         }
                     }
@@ -104,30 +103,24 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         }
     }
 
-    private void onDexPriceUpdate(InstrumentKey instrumentKey) {
-        Instrument instrument = instruments.get(instrumentKey);
-        String pair = instrument.getPair();
-        for (int multIndex = 0; multIndex< actualAmountMultipliers.size(); ++multIndex){
-            try {
-                double size = actualAmountMultipliers.get(multIndex).doubleValue() * TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-                PriceResponse priceResponse = blockChainPriceService.getPrice(instrument, size);
-                if (priceResponse != null) {
-                    PriceResponse prevResponse = priceResponseMap.get(multIndex).get(instrumentKey);
-                    if (priceResponse.hasPriceChanged(prevResponse)) {
-                        PriceRecord priceRecord = buildPriceRecord(priceResponse, databankService.lastQuote(pair));
-                        if (priceRecord != null) {
-                            if (feedListener != null) {
-                                synchronized (feedListener) {
-                                    feedListener.onPriceRecord(instrument, priceRecord, actualAmountMultipliers.get(multIndex).doubleValue());
-                                }
+    private void onDexPriceUpdate(InstrumentKey instrumentKey, PriceResponse priceResponse) {
+        if (priceResponse != null) {
+            PriceRecord priceRecord = buildPriceRecord(priceResponse, databankService.lastQuote(priceResponse.getPair()));
+                if (priceRecord != null) {
+                    if (feedListener != null) {
+                        try {
+                            Instrument instrument = instruments.get(instrumentKey);
+                            double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+                            double multiplier = priceResponse.getAmount() / size;
+                            synchronized (feedListener) {
+                                feedListener.onPriceRecord(instrument, priceRecord, multiplier);
                             }
-                        }
-                        priceResponseMap.get(multIndex).put(instrumentKey, priceResponse);
+                        } catch (Exception e) {
+                            log.error("Failed process price", e);
+                    }
                     }
                 }
-            } catch (Exception e) {
-                log.error("Can not get price", e);
-            }
+
         }
     }
 
@@ -135,8 +128,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     public void start(List<Instrument> instrumentsList) {
         actualAmountMultipliers = CollectionUtils.isEmpty(AMOUNT_MULTIPLIERS) ? new ArrayList<>(List.of(1.0)) : AMOUNT_MULTIPLIERS;
         actualAmountMultipliers.sort((o1, o2) -> (int)(o2.doubleValue() - o1.doubleValue())); // sort descending
-        priceResponseMap = new ArrayList<>(actualAmountMultipliers.size());
-        actualAmountMultipliers.forEach(multiplier -> priceResponseMap.add(new HashMap<>()));
 
         for (Instrument instr : instrumentsList) {
             instruments.put(instr.getKey(), instr);
@@ -144,9 +135,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             pairToInstruments.get(instr.getPair()).add(instr);
         }
         databankService.subscribe(this::onDatabankPriceUpdate);
-
-        blockChainPriceService.addPriceUpdateListener(this::onDexPriceUpdate);
-        blockChainPriceService.start(instrumentsList);
+        dexRTService.subscribe(actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);
 
         isRunning.set(true);
     }
@@ -154,14 +143,9 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     @Override
     public void stop() {
         isRunning.set(false);
-        try {
-            blockChainPriceService.stop();
-        } catch (IOException e) {
-            log.error("Error on closing session", e);
-        }
+        dexRTService.stop();
         databankService.stop();
         feedListener = null;
-        priceResponseMap.clear();
         instruments.clear();
         healthMonitor.resetTimingStatistics();
     }

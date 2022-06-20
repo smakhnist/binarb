@@ -27,4 +27,13 @@ public enum DexInfo {
         this.dexFeeValue = dexFeeValue;
         this.dexFeeBase = dexFeeBase;
     }
+
+    public static DexInfo fromContractTokenId(String contractTokenId) {
+        for (DexInfo dexInfo : values()) {
+            if (dexInfo.getContractTokenId().equalsIgnoreCase(contractTokenId)) {
+                return dexInfo;
+            }
+        }
+        throw new IllegalArgumentException(String.format("Undefined Dex contractTokenIs '%s'", contractTokenId));
+    }
 }

@@ -9,11 +9,11 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionStatus;
-import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.databank.DatabankService;
+import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import lombok.RequiredArgsConstructor;
@@ -31,9 +31,9 @@ public class SwapPositionService {
     private final SwapTransactionRepository swapTransactionRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordSupplier priceRecordSupplier;
-    private final InstrumentRepository instrumentRepository;
     private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     private final DatabankService databankService;
+    private final InstrumentService instrumentService;
 
     public List<SwapPosition> getActivePositions() {
         List<SwapPosition> activePositions = swapPositionCustomRepository.getActivePositions();
@@ -43,7 +43,7 @@ public class SwapPositionService {
         Map<String, SwapTransaction> swapTransactionMap = swapTransactions.stream().collect(Collectors.toMap(SwapTransaction::getId, st -> st, (a, b) -> b));
 
         List<String> instrumentIds = activePositions.stream().map(SwapPosition::getInstrumentId).collect(Collectors.toList());
-        List<Instrument> instruments = instrumentRepository.findByIdIn(instrumentIds);
+        List<Instrument> instruments = instrumentService.getByIds(instrumentIds);
         Map<String, Instrument> instrumentMap = instruments.stream().collect(Collectors.toMap(Instrument::getId, instrument -> instrument, (a, b) -> b));
 
         for (SwapPosition swapPosition : activePositions) {
@@ -112,7 +112,7 @@ public class SwapPositionService {
             }
         }
 
-        Instrument instrument = instrumentRepository.getById(swapPosition.getInstrumentId());
+        Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
         PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, swapPosition.getSize());
 
         swapPosition.setManuallyClosed(true);

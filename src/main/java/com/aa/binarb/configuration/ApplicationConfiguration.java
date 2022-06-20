@@ -18,6 +18,8 @@ import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.BinarbEngine;
+import com.aa.binarb.service.blockchain.TokenInfoService;
+import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.common.ntp.NtpException;
 import com.aa.ira.notifier.TelegramSender;
@@ -156,9 +158,17 @@ public class ApplicationConfiguration {
         // to bypass first mongo save operation latency we need to save/delete a collection record
         initSwapPositionRepository(event);
         initSwapTransactionRepository(event);
+        preloadTokenInfo(event);
 
         BinarbEngine binarbEngine = event.getApplicationContext().getBean(BinarbEngine.class);
         binarbEngine.start();
+    }
+
+    private void preloadTokenInfo(ApplicationReadyEvent event) {
+        InstrumentService instrumentService = event.getApplicationContext().getBean(InstrumentService.class);
+        TokenInfoService tokenInfoService = event.getApplicationContext().getBean(TokenInfoService.class);
+
+        tokenInfoService.preloadCache(instrumentService.getInstruments());
     }
 
     private void initSwapPositionRepository(ApplicationReadyEvent event) {

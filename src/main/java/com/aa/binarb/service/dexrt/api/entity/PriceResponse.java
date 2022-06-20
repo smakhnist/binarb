@@ -1,4 +1,4 @@
-package com.aa.binarb.service.blockchain.price.service.entities;
+package com.aa.binarb.service.dexrt.api.entity;
 
 
 import java.util.List;

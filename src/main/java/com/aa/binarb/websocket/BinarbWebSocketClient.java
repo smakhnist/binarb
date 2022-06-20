@@ -1,4 +1,4 @@
-package com.aa.binarb.service.databank;
+package com.aa.binarb.websocket;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
-public class DatabankWebSocketClient implements Closeable {
+public class BinarbWebSocketClient implements Closeable {
     private static final long DEFAULT_CONNECTION_TIMEOUT = 30;
 
     private final AtomicReference<WebSocketSession> sessionRef = new AtomicReference<>();
@@ -29,12 +29,12 @@ public class DatabankWebSocketClient implements Closeable {
 
     private final String uri;
     private final WebSocketClient client;
-    private final DexrtWebSocketClientHandlerWrapper clientWebSocketHandler;
+    private final WebSocketClientHandlerWrapper clientWebSocketHandler;
 
-    public DatabankWebSocketClient(String uri, DatabankWebSocketClientHandler clientHandler) {
+    public BinarbWebSocketClient(String uri, WebSocketClientHandler clientHandler) {
         this.uri = uri;
         this.client = new StandardWebSocketClient();
-        this.clientWebSocketHandler = new DexrtWebSocketClientHandlerWrapper(clientHandler) {
+        this.clientWebSocketHandler = new WebSocketClientHandlerWrapper(clientHandler) {
             private final AtomicInteger attempts = new AtomicInteger();
             private final ScheduledExecutorService resubscribeExecutor = Executors.newSingleThreadScheduledExecutor();
             private final AtomicReference<ScheduledFuture<?>> reconnectFutureRef = new AtomicReference<>();
@@ -103,8 +103,8 @@ public class DatabankWebSocketClient implements Closeable {
     }
 
     @AllArgsConstructor
-    private static abstract class DexrtWebSocketClientHandlerWrapper implements DatabankWebSocketClientHandler {
-        private final DatabankWebSocketClientHandler messageHandler;
+    private static abstract class WebSocketClientHandlerWrapper implements WebSocketClientHandler {
+        private final WebSocketClientHandler messageHandler;
 
         abstract void onReconnect();
 
@@ -119,7 +119,7 @@ public class DatabankWebSocketClient implements Closeable {
 
     @AllArgsConstructor
     private static class DefaultWebSocketHandler extends TextWebSocketHandler {
-        private final DexrtWebSocketClientHandlerWrapper handler;
+        private final WebSocketClientHandlerWrapper handler;
 
         @Override
         public void afterConnectionEstablished(WebSocketSession session) throws Exception {

@@ -1,6 +1,5 @@
 package com.aa.binarb.service.blockchain;
 
-import com.aa.binarb.service.blockchain.price.service.BlockchainWebSocketClient;
 import org.springframework.util.Base64Utils;
 import org.web3j.protocol.Web3jService;
 import org.web3j.protocol.websocket.WebSocketService;

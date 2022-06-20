@@ -11,18 +11,16 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
-import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.repository.InstrumentRepository;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.instruments.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -30,7 +28,6 @@ import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -39,7 +36,7 @@ import org.springframework.util.CollectionUtils;
 @Slf4j
 public class BinarbEngine {
     private final SwapTransactionRepository transactionRepository;
-    private final InstrumentRepository instrumentRepository;
+    private final InstrumentService instrumentService;
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
@@ -63,7 +60,7 @@ public class BinarbEngine {
 
     @PostConstruct
     private void init() {
-        List<Instrument> instruments = instrumentRepository.findAll();
+        List<Instrument> instruments = instrumentService.getInstruments();
         List<String> filteredOut = new ArrayList<>();
         for (Iterator<Instrument> iterator = instruments.iterator(); iterator.hasNext(); ) {
             Instrument i = iterator.next();
@@ -90,7 +87,7 @@ public class BinarbEngine {
     }
 
     public void start() {
-        List<Instrument> instruments = instrumentRepository.findAll();
+        List<Instrument> instruments = instrumentService.getInstruments();
         EngineStatus status = getStatus();
         if (status != EngineStatus.STOPPED) {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));

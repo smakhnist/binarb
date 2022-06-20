@@ -13,24 +13,14 @@ import org.springframework.stereotype.Component;
 @Component
 @Getter
 public class HealthMonitor {
-    private final CurrMaxAvg binanceQuotesCallTime = new CurrMaxAvg();
-    private final CurrMaxAvg binanceProcessingTime = new CurrMaxAvg();
-
-    private final CurrMaxAvg dexQuotesCallTime = new CurrMaxAvg();
-    private final CurrMaxAvg dexQuotesCallTotalTime = new CurrMaxAvg();
-    private final CurrMaxAvg dexQuotesPoolQueueSize = new CurrMaxAvg();
-
     // current diffPercent
     private final Map<InstrumentKey, Double> currentDiffPercent = new HashMap<>();
 
     private final Map<InstrumentKey, Double> currentOppositeDiffPercent = new HashMap<>();
 
-    private final AtomicLong lastDexPriceServiceUpdateTime = new AtomicLong();
+    private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
     public void resetTimingStatistics(){
-        binanceQuotesCallTime.reset();
-        binanceProcessingTime.reset();
 
-        dexQuotesCallTime.reset();
     }
 }
