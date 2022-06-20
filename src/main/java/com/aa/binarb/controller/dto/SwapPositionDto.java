@@ -1,13 +1,13 @@
 package com.aa.binarb.controller.dto;
 
-import java.util.Date;
-
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.Date;
 
 @Getter
 @Setter // setters are used with reflections

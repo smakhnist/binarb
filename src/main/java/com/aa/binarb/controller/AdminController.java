@@ -1,16 +1,12 @@
 package com.aa.binarb.controller;
 
-import java.util.Arrays;
-import java.util.Date;
-import java.util.Map;
-
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
 import com.aa.binarb.service.BinarbEngine;
 import com.aa.binarb.service.EngineStatus;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.BuildPropertiesUtil;
-import com.aa.binarb.util.ThreadUtil;
+import static java.util.Objects.requireNonNullElse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.info.BuildProperties;
@@ -20,7 +16,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import static java.util.Objects.requireNonNullElse;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -45,7 +43,7 @@ public class AdminController {
 
     @PostMapping("/reset-timing-stats")
     public void resetTimingStats() {
-        healthMonitor.resetTimingStatistics();
+        healthMonitor.reset();
     }
 
     @PostMapping("/engine/restart")

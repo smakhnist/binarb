@@ -1,18 +1,10 @@
 package com.aa.binarb.controller;
 
 
-import java.util.Date;
-
-import com.aa.binarb.service.swap.BinanceExchangeManager;
-import com.aa.ira.common.ntp.NtpDateProvider;
-import com.aa.ira.pure.execution.api.ExchangeResponse;
-import com.aa.ira.pure.execution.api.OrderStatus;
-import com.aa.binarb.domain.PositionStatus;
-import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.swap.BinanceExchangeManager;
+import com.aa.ira.pure.execution.api.ExchangeResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PostMapping;

@@ -1,7 +1,5 @@
 package com.aa.binarb.service.pricerecord;
 
-import java.util.List;
-
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
@@ -9,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor

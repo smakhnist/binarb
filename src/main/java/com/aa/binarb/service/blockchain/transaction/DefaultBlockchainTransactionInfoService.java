@@ -1,8 +1,8 @@
 package com.aa.binarb.service.blockchain.transaction;
 
 import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
-import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.service.blockchain.BlockchainUtils;
+import static com.aa.binarb.service.blockchain.BlockchainUtils.getWeb3jService;
 import com.aa.binarb.service.blockchain.TokenInfoService;
 import com.aa.binarb.service.blockchain.abi.CoinAbi;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
@@ -27,8 +27,6 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import static com.aa.binarb.service.blockchain.BlockchainUtils.getWeb3jService;
 
 @Service
 @RequiredArgsConstructor

@@ -1,12 +1,12 @@
 package com.aa.binarb.util;
 
-import java.lang.reflect.InvocationTargetException;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.InvocationTargetException;
 
 public class ReflectionUtilTest {
     @Data

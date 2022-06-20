@@ -1,21 +1,20 @@
 package com.aa.binarb.domain.transaction;
 
-import java.util.Date;
-import java.util.List;
-
-import javax.validation.constraints.NotNull;
-
-import com.aa.ira.common.ntp.NtpDateProvider;
-import com.aa.ira.pure.execution.api.ExchangeRequest;
-import com.aa.ira.pure.execution.api.ExchangeResponse;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
+import com.aa.ira.common.ntp.NtpDateProvider;
+import com.aa.ira.pure.execution.api.ExchangeRequest;
+import com.aa.ira.pure.execution.api.ExchangeResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
+
+import javax.validation.constraints.NotNull;
+import java.util.Date;
+import java.util.List;
 
 @Data
 @Builder

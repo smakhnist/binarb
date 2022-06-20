@@ -1,14 +1,14 @@
 package com.aa.binarb.service.dexrt.api.entity;
 
 
-import java.util.List;
-import java.util.Objects;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+
+import java.util.List;
+import java.util.Objects;
 
 @Data
 @NoArgsConstructor

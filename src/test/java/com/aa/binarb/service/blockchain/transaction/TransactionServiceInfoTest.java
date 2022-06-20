@@ -2,17 +2,12 @@ package com.aa.binarb.service.blockchain.transaction;
 
 import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.domain.transaction.TransactionReceiptStatus;
-import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.junit.OnSpringBootTest;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-import java.io.IOException;
 
 
 @Disabled

@@ -1,8 +1,5 @@
 package com.aa.binarb.service.swap;
 
-import java.util.UUID;
-import java.util.concurrent.ThreadPoolExecutor;
-
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
@@ -33,6 +30,8 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
+import java.util.UUID;
+import java.util.concurrent.ThreadPoolExecutor;
 
 @Service
 @Conditional(StrategyType.BINANCE_EXIT_CONDITION.class)
@@ -42,14 +41,12 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private int THREAD_POOL_SIZE;
 
     private final BinanceExchangeManager binanceExchangeManager;
-    private final InstrumentService instrumentService;
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
                                        AuditService auditService, PnlAndSpreadCalculator pnlAndSpreadCalculator, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
         super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService, instrumentService);
         this.binanceExchangeManager = binanceExchangeManager;
-        this.instrumentService = instrumentService;
     }
 
     @PostConstruct

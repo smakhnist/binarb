@@ -1,8 +1,8 @@
 package com.aa.ira.notifier;
 
-import java.util.concurrent.Executors;
-
 import com.aa.ira.notifier.exception.DeliveryException;
+
+import java.util.concurrent.Executors;
 
 public interface NotificationSender {
     default void sendMessageAsync(String receiver, String message) {

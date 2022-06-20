@@ -1,13 +1,13 @@
 package com.aa.binarb.controller.dto;
 
-import java.util.Date;
-import java.util.List;
-
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.Date;
+import java.util.List;
 
 @Getter
 @Setter // setters are used with reflections

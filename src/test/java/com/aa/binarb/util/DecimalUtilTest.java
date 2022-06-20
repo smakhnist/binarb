@@ -1,10 +1,9 @@
 package com.aa.binarb.util;
 
-import org.junit.jupiter.api.Test;
-
 import static com.aa.binarb.util.DecimalUtil.floor;
 import static com.aa.binarb.util.DecimalUtil.precise;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 public class DecimalUtilTest {
 

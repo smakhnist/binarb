@@ -1,14 +1,5 @@
 package com.aa.binarb.controller.mapper;
 
-import java.lang.reflect.InvocationTargetException;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
 import com.aa.binarb.controller.dto.CurrMaxAvgDto;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
@@ -17,7 +8,6 @@ import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.PriceRecorder;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -27,6 +17,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.stereotype.Component;
+
+import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor

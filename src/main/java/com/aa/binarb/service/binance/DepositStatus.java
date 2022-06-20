@@ -2,8 +2,6 @@ package com.aa.binarb.service.binance;
 
 import lombok.Getter;
 
-import java.util.EnumSet;
-
 public enum DepositStatus {
     PENDING(0),
     SUCCESS(1),

@@ -1,10 +1,10 @@
 package com.aa.binarb.service.databank.dto;
 
-import java.util.Date;
-
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+
+import java.util.Date;
 
 @Data
 @NoArgsConstructor

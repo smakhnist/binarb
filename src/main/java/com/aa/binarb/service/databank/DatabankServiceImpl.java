@@ -1,12 +1,6 @@
 package com.aa.binarb.service.databank;
 
 
-import java.io.IOException;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import javax.annotation.PostConstruct;
-
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.databank.dto.RTErrorMessage;
 import com.aa.binarb.service.databank.dto.RTMessage;
@@ -24,6 +18,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+
+import javax.annotation.PostConstruct;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor

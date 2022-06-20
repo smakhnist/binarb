@@ -1,11 +1,6 @@
 package com.aa.binarb.domain;
 
 
-import java.util.Date;
-
-
-import javax.validation.constraints.NotNull;
-
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.spring.ApplicationContextProvider;
@@ -15,6 +10,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.annotation.Id;
+
+import javax.validation.constraints.NotNull;
+import java.util.Date;
 
 @Data
 @Builder

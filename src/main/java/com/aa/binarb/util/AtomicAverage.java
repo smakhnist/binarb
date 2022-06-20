@@ -1,8 +1,8 @@
 package com.aa.binarb.util;
 
-import java.util.concurrent.atomic.AtomicReference;
-
 import lombok.AllArgsConstructor;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 public class AtomicAverage {
     @AllArgsConstructor

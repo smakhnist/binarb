@@ -1,8 +1,6 @@
 package com.aa.binarb.repository;
 
 
-import java.util.List;
-
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.exception.ObjectNotFoundException;
 import org.springframework.data.mongodb.repository.MongoRepository;

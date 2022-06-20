@@ -1,22 +1,19 @@
 package com.aa.binarb.service.dex;
 
 import com.aa.binarb.domain.DexInfo;
-
-
 import com.aa.binarb.junit.OnSpringBootTest;
 import com.aa.binarb.service.blockchain.BlockchainDexService;
-
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
-
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
+;
 
 
 @Disabled

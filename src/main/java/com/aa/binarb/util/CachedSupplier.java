@@ -1,8 +1,8 @@
 package com.aa.binarb.util;
 
-import java.util.function.Supplier;
-
 import lombok.RequiredArgsConstructor;
+
+import java.util.function.Supplier;
 
 @RequiredArgsConstructor
 public class CachedSupplier<T> {

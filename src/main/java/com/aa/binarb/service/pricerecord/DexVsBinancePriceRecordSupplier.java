@@ -1,18 +1,15 @@
 package com.aa.binarb.service.pricerecord;
 
-import java.util.*;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
-import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
+import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -21,6 +18,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
 @RequiredArgsConstructor
@@ -147,7 +151,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         databankService.stop();
         feedListener = null;
         instruments.clear();
-        healthMonitor.resetTimingStatistics();
+        healthMonitor.reset();
     }
 
     public boolean isRunning() {

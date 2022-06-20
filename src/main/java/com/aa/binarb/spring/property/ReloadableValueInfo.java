@@ -1,9 +1,9 @@
 package com.aa.binarb.spring.property;
 
-import java.lang.reflect.Field;
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+
+import java.lang.reflect.Field;
 
 @AllArgsConstructor
 @Getter

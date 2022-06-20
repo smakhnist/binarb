@@ -1,14 +1,5 @@
 package com.aa.binarb.configuration;
 
-import java.net.Authenticator;
-import java.net.InetSocketAddress;
-import java.net.PasswordAuthentication;
-import java.net.Proxy;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
-
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
@@ -51,6 +42,15 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.Authenticator;
+import java.net.InetSocketAddress;
+import java.net.PasswordAuthentication;
+import java.net.Proxy;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
 @Configuration
 @PropertySource(value = {"classpath:application-common.properties"})
 @ComponentScan(basePackageClasses = {TelegramSender.class})
@@ -68,7 +68,7 @@ public class ApplicationConfiguration {
 
     @Bean(name = "restTemplate") // fast impl of asynchronous RestTemplate
     public RestTemplate restTemplate() {
-        final int CONNECT_TIMEOUT = 120000;
+        final int CONNECT_TIMEOUT = 5000;
         RequestConfig requestConfig = RequestConfig.custom()
                 .setConnectTimeout(CONNECT_TIMEOUT)
                 .setConnectionRequestTimeout(CONNECT_TIMEOUT)

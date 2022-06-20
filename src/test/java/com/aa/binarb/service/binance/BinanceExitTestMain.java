@@ -11,8 +11,6 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.Objects;
-
 @Disabled
 public class BinanceExitTestMain extends OnSpringBootTest {
 

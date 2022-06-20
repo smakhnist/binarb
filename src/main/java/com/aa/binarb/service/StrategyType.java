@@ -1,10 +1,10 @@
 package com.aa.binarb.service;
 
-import java.util.Objects;
-
 import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.core.type.AnnotatedTypeMetadata;
+
+import java.util.Objects;
 
 public interface StrategyType {
     String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";

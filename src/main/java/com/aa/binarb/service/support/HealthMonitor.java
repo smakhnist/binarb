@@ -1,14 +1,12 @@
 package com.aa.binarb.service.support;
 
+import com.aa.binarb.domain.InstrumentKey;
+import lombok.Getter;
+import org.springframework.stereotype.Component;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
-
-import com.aa.binarb.domain.InstrumentKey;
-import com.aa.binarb.util.AtomicAverage;
-import com.aa.binarb.util.CurrMaxAvg;
-import lombok.Getter;
-import org.springframework.stereotype.Component;
 
 @Component
 @Getter
@@ -20,7 +18,8 @@ public class HealthMonitor {
 
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
-    public void resetTimingStatistics(){
-
+    public void reset(){
+        currentDiffPercent.clear();
+        currentOppositeDiffPercent.clear();
     }
 }

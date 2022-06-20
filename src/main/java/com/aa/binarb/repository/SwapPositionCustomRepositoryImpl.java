@@ -1,7 +1,5 @@
 package com.aa.binarb.repository;
 
-import java.util.List;
-
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +13,8 @@ import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 
 @RequiredArgsConstructor

@@ -1,12 +1,7 @@
 package com.aa.binarb.controller;
 
-import java.lang.reflect.InvocationTargetException;
-import java.util.List;
-import java.util.stream.Collectors;
-
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
-import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.service.swap.SwapPositionService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +15,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.lang.reflect.InvocationTargetException;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor

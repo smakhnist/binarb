@@ -1,8 +1,8 @@
 package com.aa.binarb.util;
 
-import java.util.concurrent.atomic.AtomicLong;
-
 import lombok.Getter;
+
+import java.util.concurrent.atomic.AtomicLong;
 
 @Getter
 public class CurrMaxAvg {

@@ -1,9 +1,9 @@
 package com.aa.binarb.spring;
 
-import java.util.Properties;
-
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.info.BuildProperties;
+
+import java.util.Properties;
 
 public class BuildPropertiesUtil {
     public static BuildProperties getBuildProperties() {

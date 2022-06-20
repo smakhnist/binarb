@@ -1,11 +1,11 @@
 package com.aa.ira.common.properties;
 
+import com.aa.ira.common.FileUtils;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
-
-import com.aa.ira.common.FileUtils;
 
 
 public class ResourceLoadUtil {

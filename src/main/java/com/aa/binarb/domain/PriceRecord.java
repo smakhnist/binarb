@@ -1,15 +1,15 @@
 package com.aa.binarb.domain;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Objects;
-
 import com.aa.binarb.service.dexrt.api.entity.Pair;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Objects;
 
 @Data
 @Builder

@@ -1,8 +1,8 @@
 package com.aa.binarb.service.binance;
 
-import java.util.EnumSet;
-
 import lombok.Getter;
+
+import java.util.EnumSet;
 
 public enum WithdrawStatus {
     EMAIL_SENT(0),

@@ -1,12 +1,12 @@
 package com.aa.binarb.service.binance;
 
-import java.util.Objects;
-
 import com.aa.binarb.junit.OnSpringBootTest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.client.RestTemplate;
+
+import java.util.Objects;
 
 public class BinanceDirectApiRestViaProxyTest extends OnSpringBootTest {
     @Autowired
