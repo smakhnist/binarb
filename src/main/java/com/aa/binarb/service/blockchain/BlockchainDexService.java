@@ -54,13 +54,13 @@ public class BlockchainDexService {
 
     private final Object LOCK = new Object();
 
-    @Value("${blockchain.node.url}")
+    @Value("${blockchain.trading.node.url}")
     private String NODE_URL;
 
-    @Value("${blockchain.node.authorization.login}")
+    @Value("${blockchain.trading.node.authorization.login}")
     private String NODE_AUTHORIZATION_LOGIN;
 
-    @Value("${blockchain.node.authorization.password}")
+    @Value("${blockchain.trading.node.authorization.password}")
     private String NODE_AUTHORIZATION_PASSWORD;
 
     @Value("${blockchain.node.wallet.private.key}")

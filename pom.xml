@@ -18,6 +18,8 @@
         <guava.version>31.0.1-jre</guava.version>
         <commons-net.version>3.9.0</commons-net.version>
         <web3j.version>4.9.1</web3j.version>
+        <okhttp3.web3j.version>4.9.1</okhttp3.web3j.version>
+        <resilience4j.version>1.7.1</resilience4j.version>
         <resilience4j.version>1.7.1</resilience4j.version>
     </properties>
 
@@ -115,7 +117,7 @@
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
-            <version>${okhttp3.version}</version>
+            <version>${okhttp3.web3j.version}</version>
         </dependency>
 
         <!-- test frameworks dependencies -->

@@ -42,13 +42,13 @@ public class DefaultBlockchainTransactionInfoService implements BlockchainTransa
 
     private final String transferHash = EventEncoder.encode(CoinAbi.TRANSFER_EVENT);
 
-    @Value("${blockchain.node.url}")
+    @Value("${blockchain.info.node.url}")
     private String NODE_URL;
 
-    @Value("${blockchain.node.authorization.login}")
+    @Value("${blockchain.info.node.authorization.login}")
     private String NODE_AUTHORIZATION_LOGIN;
 
-    @Value("${blockchain.node.authorization.password}")
+    @Value("${blockchain.info.node.authorization.password}")
     private String NODE_AUTHORIZATION_PASSWORD;
 
     @Value("${blockchain.node.wallet.private.key}")
