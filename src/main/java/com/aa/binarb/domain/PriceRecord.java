@@ -23,6 +23,7 @@ public class PriceRecord {
     private Date createdDate;
 
     private Date primaryDexTime;
+    private Date primaryDexRTDepartureTime;
     private double primaryDexBid;
     private double primaryDexAsk;
     private double primaryDexBidSize;

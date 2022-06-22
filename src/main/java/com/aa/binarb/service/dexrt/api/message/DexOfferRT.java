@@ -38,5 +38,8 @@ public class DexOfferRT extends RTMessage {
 
     @JsonProperty(value = "bid_path")
     private List<String> bidPath;
+
+    @JsonProperty(value = "departure_time")
+    private long departureTime;
 }
 

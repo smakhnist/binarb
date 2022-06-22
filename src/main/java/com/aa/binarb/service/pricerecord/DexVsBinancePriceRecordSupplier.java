@@ -69,7 +69,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         return PriceRecord.builder()
                 .instrument(priceResponse.getPair())
                 .dexInfo(DexInfo.valueOf(priceResponse.getDex()))
-                .primaryDexTime(new Date(priceResponse.getTime()))
+                .primaryDexRTDepartureTime(priceResponse.getDexRTDepartureTime() != null ? new Date(priceResponse.getDexRTDepartureTime()) : null)
                 .primaryDexBid(priceResponse.getBidPrice())
                 .primaryDexAsk(priceResponse.getAskPrice())
                 .primaryDexBidSize(priceResponse.getAmount())
