@@ -1,16 +1,17 @@
 package com.aa.binarb.service;
 
-import com.aa.binarb.domain.InstrumentKey;
-import com.aa.binarb.domain.PriceRecord;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.stereotype.Component;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+
+import com.aa.binarb.domain.InstrumentKey;
+import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.spring.property.ReloadableValue;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
@@ -21,9 +22,15 @@ public class PriceRecorder {
     private final Map<InstrumentKey, PriceRecord> lastPrices = new HashMap<>();
     private final Executor executor = Executors.newSingleThreadExecutor();
 
+    @ReloadableValue("${binarb.disable.price.recorder.flag}")
+    private boolean DISABLE_PRICE_RECORDER_FLAG;
+
     private double maxMultiplier = 0;
 
     public void save(InstrumentKey instrumentKey, PriceRecord priceRecord, double sizeMultiplier) {
+        if (DISABLE_PRICE_RECORDER_FLAG) {
+            return;
+        }
         // save only max multiplier
         if (sizeMultiplier >= maxMultiplier) {
             maxMultiplier = sizeMultiplier;
