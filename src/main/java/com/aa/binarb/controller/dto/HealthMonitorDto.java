@@ -20,4 +20,5 @@ public class HealthMonitorDto {
     private Map<String, Long> currentTimeLagSeconds;
 
     private Date lastDexRTUpdateTime;
+    private CurrMaxAvgDto priceRecorderQueueSize;
 }

@@ -2,12 +2,13 @@ package com.aa.binarb.service;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.binarb.util.ThreadUtil;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -20,7 +21,8 @@ public class PriceRecorder {
     private final MongoTemplate mongoTemplate;
     @Getter
     private final Map<InstrumentKey, PriceRecord> lastPrices = new HashMap<>();
-    private final Executor executor = Executors.newSingleThreadExecutor();
+    private final ThreadPoolExecutor executor = ThreadUtil.newSingleThreadExecutorExposed();
+    private final HealthMonitor healthMonitor;
 
     @ReloadableValue("${binarb.disable.price.recorder.flag}")
     private boolean DISABLE_PRICE_RECORDER_FLAG;
@@ -38,6 +40,7 @@ public class PriceRecorder {
             // saving price record asynchronously
             if (priceRecord.hasChanged(lastPrices.get(instrumentKey))) {
                 executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
+                healthMonitor.getPriceRecorderQueueSize().add(executor.getQueue().size());
             }
             lastPrices.put(instrumentKey, priceRecord);
         }
