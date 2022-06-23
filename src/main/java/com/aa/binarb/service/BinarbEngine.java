@@ -8,8 +8,6 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
-import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.instruments.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
@@ -36,7 +34,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class BinarbEngine {
-    private final SwapTransactionRepository transactionRepository;
     private final InstrumentService instrumentService;
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
@@ -46,7 +43,7 @@ public class BinarbEngine {
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
 
-    private final Map<InstrumentKey, String> activePositions = new ConcurrentHashMap<>(); // instrument.key -> positionId
+    private final Map<InstrumentKey, String> activePositions = new HashMap<>(); // instrument.key -> positionId
     private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new HashMap<>();
 
     private final Object MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY_LOCK_OBJECT = new Object();
