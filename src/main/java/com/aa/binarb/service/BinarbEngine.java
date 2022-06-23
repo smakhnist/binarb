@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @Component
@@ -42,8 +43,8 @@ public class BinarbEngine {
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
 
-    private final Map<InstrumentKey, String> activePositions = new HashMap<>(); // instrument.key -> positionId
-    private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new HashMap<>();
+    private final Map<InstrumentKey, String> activePositions = new ConcurrentHashMap<>(); // instrument.key -> positionId
+    private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new ConcurrentHashMap<>();
 
     private final Object MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY_LOCK_OBJECT = new Object();
 
