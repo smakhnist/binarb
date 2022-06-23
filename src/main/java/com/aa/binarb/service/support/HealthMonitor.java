@@ -19,11 +19,13 @@ public class HealthMonitor {
 
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
+    private final CurrMaxAvg binarbProcessorPoolQueueSize = new CurrMaxAvg();
     private final CurrMaxAvg priceRecorderQueueSize = new CurrMaxAvg();
 
     public void reset(){
         currentDiffPercent.clear();
         currentOppositeDiffPercent.clear();
+        binarbProcessorPoolQueueSize.reset();
         priceRecorderQueueSize.reset();
     }
 }
