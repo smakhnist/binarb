@@ -33,7 +33,6 @@ public class PriceRecorder {
         // save only max multiplier
         if (sizeMultiplier >= maxMultiplier) {
             maxMultiplier = sizeMultiplier;
-            lastPrices.put(instrumentKey, priceRecord);
 
             if (!DISABLE_PRICE_RECORDER_FLAG) {
                 // saving price record asynchronously
@@ -42,6 +41,7 @@ public class PriceRecorder {
                     healthMonitor.getPriceRecorderQueueSize().add(executor.getQueue().size());
                 }
             }
+            lastPrices.put(instrumentKey, priceRecord);
         }
     }
 
