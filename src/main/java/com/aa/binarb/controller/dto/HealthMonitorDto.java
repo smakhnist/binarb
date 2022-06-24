@@ -14,14 +14,12 @@ import java.util.Map;
 @Getter
 @Setter
 public class HealthMonitorDto {
-    private Map<String, Double> currentDiffPercent;
-    private Map<String, Double> currentPositiveDiffPercent;
-
-
-    private Map<String, Long> currentTimeLagSeconds;
-
+    private CurrMaxAvgDto quoteProcessingTime;
+    private CurrMaxAvgDto binarbProcessorPoolQueueSize;
     private Date lastDexRTUpdateTime;
 
-    private CurrMaxAvgDto binarbProcessorPoolQueueSize;
+    private Map<String, Double> currentDiffPercent;
+    private Map<String, Double> currentPositiveDiffPercent;
+    private Map<String, Long> currentTimeLagSeconds;
     private CurrMaxAvgDto priceRecorderQueueSize;
 }
