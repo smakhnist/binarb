@@ -124,7 +124,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 healthMonitor.getQuoteProcessingTime().add(stopWatch.stop());
             }
         });
-        if (instrumentToExecutor.size() == 1 || executor != lastExecutorInMap) { // last executor may have a smaller set of instruments to serve
+        if (PRICE_RECORD_POOL_SIZE == 1 || executor != lastExecutorInMap) { // last executor may have a smaller set of instruments to serve
             healthMonitor.getBinarbProcessorPoolQueueSize().add(executor.getQueue().size());
         }
     }
