@@ -1,5 +1,6 @@
 package com.aa.binarb.controller.dto;
 
+import com.aa.binarb.util.CurrMaxAvg;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -13,12 +14,12 @@ import java.util.Map;
 @Getter
 @Setter
 public class HealthMonitorDto {
+    private CurrMaxAvgDto quoteProcessingTime;
+    private CurrMaxAvgDto binarbProcessorPoolQueueSize;
+    private Date lastDexRTUpdateTime;
+
     private Map<String, Double> currentDiffPercent;
     private Map<String, Double> currentPositiveDiffPercent;
-
-
     private Map<String, Long> currentTimeLagSeconds;
-
-    private Date lastDexRTUpdateTime;
     private CurrMaxAvgDto priceRecorderQueueSize;
 }

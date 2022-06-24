@@ -8,8 +8,6 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
-import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.instruments.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
@@ -29,13 +27,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class BinarbEngine {
-    private final SwapTransactionRepository transactionRepository;
     private final InstrumentService instrumentService;
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
@@ -44,10 +42,11 @@ public class BinarbEngine {
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
-    private final AuditService auditService;
 
-    private final Map<InstrumentKey, String> activePositions = new HashMap<>(); // instrument.key -> positionId
-    private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new HashMap<>();
+    private final Map<InstrumentKey, String> activePositions = new ConcurrentHashMap<>(); // instrument.key -> positionId
+    private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new ConcurrentHashMap<>();
+
+    private final Object MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY_LOCK_OBJECT = new Object();
 
     @ReloadableValue("${binarb.trading.maxSimultaneousTransactionsPerCoreCurrency}")
     private Integer MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY;
@@ -125,7 +124,9 @@ public class BinarbEngine {
 
                     if (checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(instrument)) {
                         SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, sizeMultiplier);
-                        activePositions.put(instrument.getKey(), newPosition.getId());
+                        synchronized (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY_LOCK_OBJECT) {
+                            activePositions.put(instrument.getKey(), newPosition.getId());
+                        }
                     }
                 } else {
                     log.info("Skip trade because current error positions is {}", errorsForInstr);
@@ -180,11 +181,13 @@ public class BinarbEngine {
 
     private boolean checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(Instrument instrument) {
         if (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY != null){
-            String quoteCurrency = instrument.getQuoteCurrency();
-            int progressPositionsAmountOfQuoteCurrency = getProgressPositionsAmountOfQuoteCurrency(quoteCurrency);
-            if (progressPositionsAmountOfQuoteCurrency >= MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY) {
-                log.info("There are already {} simultaneous positions in progress for quote currency {}", progressPositionsAmountOfQuoteCurrency, quoteCurrency);
-                return false;
+            synchronized (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY_LOCK_OBJECT) {
+                String quoteCurrency = instrument.getQuoteCurrency();
+                int progressPositionsAmountOfQuoteCurrency = getProgressPositionsAmountOfQuoteCurrency(quoteCurrency);
+                if (progressPositionsAmountOfQuoteCurrency >= MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY) {
+                    log.info("There are already {} simultaneous positions in progress for quote currency {}", progressPositionsAmountOfQuoteCurrency, quoteCurrency);
+                    return false;
+                }
             }
         }
         return true;

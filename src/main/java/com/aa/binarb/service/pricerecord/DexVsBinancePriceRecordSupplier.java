@@ -1,30 +1,32 @@
 package com.aa.binarb.service.pricerecord;
 
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
-import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.binarb.util.StopWatch2;
+import com.aa.binarb.util.ThreadUtil;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
-
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
 @RequiredArgsConstructor
@@ -41,14 +43,19 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     @ReloadableValue("#{${binarb.amount.multipliers}}")
     private List<Number> AMOUNT_MULTIPLIERS;
 
+    @ReloadableValue("${binarb.price.record.pool.size}")
+    private int PRICE_RECORD_POOL_SIZE;
+
     private final DatabankService databankService;
     private final DexRTService dexRTService;
     private final HealthMonitor healthMonitor;
-    private final AuditService auditService;
 
     private final Map<InstrumentKey, Instrument> instruments = new HashMap<>();
     private final Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
     private List<Number> actualAmountMultipliers;
+
+    private Map<String, ThreadPoolExecutor> instrumentToExecutor;
+    private ThreadPoolExecutor lastExecutorInMap;
 
 
     private IFeedListener feedListener;
@@ -92,14 +99,12 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         List<Instrument> instruments = pairToInstruments.get(pair);
         if (!CollectionUtils.isEmpty(instruments)) { // yes all quotes from binance may have excessive pairs prices
             for (Instrument instrument : instruments) {
-                for (int multIndex = 0; multIndex< actualAmountMultipliers.size(); ++multIndex) {
-                    double multiplier = actualAmountMultipliers.get(multIndex).doubleValue();
+                for (Number actualAmountMultiplier : actualAmountMultipliers) {
+                    double multiplier = actualAmountMultiplier.doubleValue();
                     PriceRecord priceRecord = buildPriceRecord(dexRTService.getLastPrice(instrument.getKey(), multiplier), databankQuote);
                     if (priceRecord != null) {
                         if (feedListener != null) {
-                            synchronized (feedListener) {
-                                feedListener.onPriceRecord(instrument, priceRecord, multiplier);
-                            }
+                            feedEvent(instrument, priceRecord, multiplier);
                         }
                     }
                 }
@@ -107,23 +112,34 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         }
     }
 
+    private void feedEvent(Instrument instrument, PriceRecord priceRecord, double multiplier) {
+        ThreadPoolExecutor executor = instrumentToExecutor.get(instrument.getPair());
+        executor.execute(() -> {
+            StopWatch2 stopWatch = new StopWatch2();
+            try {
+                feedListener.onPriceRecord(instrument, priceRecord, multiplier);
+            } catch (Exception e) {
+                log.error("Failed process price", e);
+            } finally {
+                healthMonitor.getQuoteProcessingTime().add(stopWatch.stop());
+            }
+        });
+        if (PRICE_RECORD_POOL_SIZE == 1 || executor != lastExecutorInMap) { // last executor may have a smaller set of instruments to serve
+            healthMonitor.getBinarbProcessorPoolQueueSize().add(executor.getQueue().size());
+        }
+    }
+
     private void onDexPriceUpdate(InstrumentKey instrumentKey, PriceResponse priceResponse) {
         if (priceResponse != null) {
             PriceRecord priceRecord = buildPriceRecord(priceResponse, databankService.lastQuote(priceResponse.getPair()));
-                if (priceRecord != null) {
-                    if (feedListener != null) {
-                        try {
-                            Instrument instrument = instruments.get(instrumentKey);
-                            double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-                            double multiplier = priceResponse.getAmount() / size;
-                            synchronized (feedListener) {
-                                feedListener.onPriceRecord(instrument, priceRecord, multiplier);
-                            }
-                        } catch (Exception e) {
-                            log.error("Failed process price", e);
-                    }
-                    }
+            if (priceRecord != null) {
+                if (feedListener != null) {
+                    Instrument instrument = instruments.get(instrumentKey);
+                    double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+                    double multiplier = priceResponse.getAmount() / size;
+                    feedEvent(instrument, priceRecord, multiplier);
                 }
+            }
         }
     }
 
@@ -137,6 +153,22 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             pairToInstruments.putIfAbsent(instr.getPair(), new ArrayList<>());
             pairToInstruments.get(instr.getPair()).add(instr);
         }
+
+        instrumentToExecutor = new HashMap<>();
+
+        // initializing Executors for quotes processing
+        int instrumentsPerExecutor = instrumentsList.size() /  PRICE_RECORD_POOL_SIZE + (instrumentsList.size() % PRICE_RECORD_POOL_SIZE != 0 ? 1 : 0);
+        ThreadPoolExecutor executor = ThreadUtil.newSingleThreadExecutorExposed();
+        int i = 0;
+        for (Instrument instr : instrumentsList) {
+            if (++i > instrumentsPerExecutor) {
+                executor = ThreadUtil.newSingleThreadExecutorExposed();
+                i = 0;
+            }
+            instrumentToExecutor.put(instr.getPair(), executor);
+        }
+        lastExecutorInMap = executor;
+
         databankService.subscribe(this::onDatabankPriceUpdate);
         dexRTService.subscribe(actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);
 
