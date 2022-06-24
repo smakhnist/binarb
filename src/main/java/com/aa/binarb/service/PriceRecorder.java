@@ -30,19 +30,19 @@ public class PriceRecorder {
     private double maxMultiplier = 0;
 
     public void save(InstrumentKey instrumentKey, PriceRecord priceRecord, double sizeMultiplier) {
-        if (DISABLE_PRICE_RECORDER_FLAG) {
-            return;
-        }
         // save only max multiplier
         if (sizeMultiplier >= maxMultiplier) {
-            maxMultiplier = sizeMultiplier;
-
-            // saving price record asynchronously
-            if (priceRecord.hasChanged(lastPrices.get(instrumentKey))) {
-                executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
-                healthMonitor.getPriceRecorderQueueSize().add(executor.getQueue().size());
-            }
             lastPrices.put(instrumentKey, priceRecord);
+
+            if (!DISABLE_PRICE_RECORDER_FLAG) {
+                maxMultiplier = sizeMultiplier;
+
+                // saving price record asynchronously
+                if (priceRecord.hasChanged(lastPrices.get(instrumentKey))) {
+                    executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
+                    healthMonitor.getPriceRecorderQueueSize().add(executor.getQueue().size());
+                }
+            }
         }
     }
 
