@@ -32,11 +32,10 @@ public class PriceRecorder {
     public void save(InstrumentKey instrumentKey, PriceRecord priceRecord, double sizeMultiplier) {
         // save only max multiplier
         if (sizeMultiplier >= maxMultiplier) {
+            maxMultiplier = sizeMultiplier;
             lastPrices.put(instrumentKey, priceRecord);
 
             if (!DISABLE_PRICE_RECORDER_FLAG) {
-                maxMultiplier = sizeMultiplier;
-
                 // saving price record asynchronously
                 if (priceRecord.hasChanged(lastPrices.get(instrumentKey))) {
                     executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
