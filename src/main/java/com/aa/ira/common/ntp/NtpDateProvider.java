@@ -56,7 +56,7 @@ public class NtpDateProvider {
             });
             thread.setDaemon(true);
             thread.setPriority(Thread.MIN_PRIORITY);
-            scheduledExecutorService.scheduleAtFixedRate(thread, delay, delay, timeUnit);
+            scheduledExecutorService.scheduleAtFixedRate(thread, 0, delay, timeUnit);
         }
     }
 
