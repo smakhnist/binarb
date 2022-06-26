@@ -106,6 +106,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 for (Map.Entry<Double, PriceResponse> entry : offerToPriceResponse.entrySet()){
                     PriceRecord priceRecord = buildPriceRecord(entry.getValue(), databankQuote);
                     if (priceRecord != null) {
+                        priceRecord.setIsPrimaryUpdate(false);
                         if (feedListener != null) {
                             feedEvent(instrument, priceRecord, actualAmountMultipliers.get(i));
                         }
@@ -137,6 +138,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         if (priceResponse != null) {
             PriceRecord priceRecord = buildPriceRecord(priceResponse, databankService.lastQuote(priceResponse.getPair()));
             if (priceRecord != null) {
+                priceRecord.setIsPrimaryUpdate(true);
+
                 if (feedListener != null) {
                     Instrument instrument = instruments.get(instrumentKey);
                     double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();

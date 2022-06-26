@@ -47,6 +47,8 @@ public class PriceRecord {
     private double benchmarkBidSize;
     private double benchmarkAskSize;
 
+    private Boolean isPrimaryUpdate;
+
     public double calculateAndGetDiffPercent() {
         double diff = benchmarkBid - primaryDexAsk;
         return 100.0 * diff / benchmarkBid;
