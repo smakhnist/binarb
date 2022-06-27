@@ -211,7 +211,9 @@ public class BlockchainDexService {
     }
 
     private String sendTransaction(String to, String data, BigInteger value) {
-        RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(getNonceAndIncrement()), staticGasProvider.getGasPrice(), staticGasProvider.getGasLimit(), to, value, data);
+        long nonce = getNonceAndIncrement();
+        log.info(String.format("Send transaction with nonce %s", nonce));
+        RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), staticGasProvider.getGasPrice(), staticGasProvider.getGasLimit(), to, value, data);
         EthSendTransaction ethSendTransaction;
         try {
             ethSendTransaction =  manager.signAndSend(rawTransaction);
