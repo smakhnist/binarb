@@ -222,7 +222,7 @@ public class BlockchainDexService {
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
             return ethSendTransaction.getTransactionHash();
         }else {
-            throw new RuntimeException(String.format("Error send transaction (%s) : %s", rawTransaction, ethSendTransaction.getError()));
+            throw new RuntimeException(String.format("Error send transaction (%s) : %s", rawTransaction, ethSendTransaction.getError().getMessage()));
         }
     }
 
