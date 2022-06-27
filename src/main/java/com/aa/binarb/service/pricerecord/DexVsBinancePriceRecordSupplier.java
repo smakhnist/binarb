@@ -102,17 +102,20 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         if (!CollectionUtils.isEmpty(instruments)) { // yes all quotes from binance may have excessive pairs prices
             for (Instrument instrument : instruments) {
                 Map<Double, PriceResponse> offerToPriceResponse = dexRTService.getOfferToPriceResponse(instrument.getKey());
-                int i = 0;
-                for (Map.Entry<Double, PriceResponse> entry : offerToPriceResponse.entrySet()){
-                    PriceRecord priceRecord = buildPriceRecord(entry.getValue(), databankQuote);
-                    if (priceRecord != null) {
-                        priceRecord.setIsPrimaryUpdate(false);
-                        if (feedListener != null) {
-                            feedEvent(instrument, priceRecord, actualAmountMultipliers.get(i));
+                if (offerToPriceResponse != null) {
+                    int i = 0;
+                    for (Map.Entry<Double, PriceResponse> entry : offerToPriceResponse.entrySet()){
+                        PriceRecord priceRecord = buildPriceRecord(entry.getValue(), databankQuote);
+                        if (priceRecord != null) {
+                            priceRecord.setIsPrimaryUpdate(false);
+                            if (feedListener != null) {
+                                feedEvent(instrument, priceRecord, actualAmountMultipliers.get(i));
+                            }
                         }
+                        ++i;
                     }
-                    ++i;
                 }
+
             }
         }
     }
