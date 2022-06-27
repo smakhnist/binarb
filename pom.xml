@@ -15,8 +15,8 @@
         <jenkins.branchName>undefined</jenkins.branchName>
 
         <aa-loggly.version>0.0.1</aa-loggly.version>
+        <aa-ntp.version>0.0.1</aa-ntp.version>
         <guava.version>31.0.1-jre</guava.version>
-        <commons-net.version>3.9.0</commons-net.version>
         <web3j.version>4.9.1</web3j.version>
         <okhttp3.web3j.version>4.9.1</okhttp3.web3j.version>
         <resilience4j.version>1.7.1</resilience4j.version>
@@ -38,6 +38,12 @@
             <groupId>com.aa</groupId>
             <artifactId>aa-loggly</artifactId>
             <version>${aa-loggly.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.aa</groupId>
+            <artifactId>aa-ntp</artifactId>
+            <version>${aa-ntp.version}</version>
         </dependency>
 
         <dependency>

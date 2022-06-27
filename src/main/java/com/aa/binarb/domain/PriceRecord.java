@@ -23,6 +23,7 @@ public class PriceRecord {
     private Date createdDate;
 
     private Date primaryDexTime;
+    private Date primaryDexRTDepartureTime;
     private double primaryDexBid;
     private double primaryDexAsk;
     private double primaryDexBidSize;
@@ -45,6 +46,8 @@ public class PriceRecord {
     private double benchmarkAsk;
     private double benchmarkBidSize;
     private double benchmarkAskSize;
+
+    private Boolean isPrimaryUpdate;
 
     public double calculateAndGetDiffPercent() {
         double diff = benchmarkBid - primaryDexAsk;

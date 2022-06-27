@@ -8,8 +8,9 @@ import java.util.List;
 import java.util.Map;
 
 public interface DexRTService{
-    void subscribe(List<Number> actualAmountMultipliers, Map<String, Number> tradesizes,
+    void subscribe(List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
                    IDexRTPriceUpdateListener iDexRTPriceUpdateListener);
     PriceResponse getLastPrice(InstrumentKey instrumentKey, double amount);
+    Map<Double, PriceResponse> getOfferToPriceResponse(InstrumentKey instrumentKey);
     void stop();
 }

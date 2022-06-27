@@ -1,6 +1,7 @@
 package com.aa.binarb.service.support;
 
 import com.aa.binarb.domain.InstrumentKey;
+import com.aa.binarb.util.CurrMaxAvg;
 import lombok.Getter;
 import org.springframework.stereotype.Component;
 
@@ -18,8 +19,16 @@ public class HealthMonitor {
 
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
+    private final CurrMaxAvg quoteProcessingTime = new CurrMaxAvg();
+    private final CurrMaxAvg binarbProcessorPoolQueueSize = new CurrMaxAvg();
+
+    private final CurrMaxAvg priceRecorderQueueSize = new CurrMaxAvg();
+
     public void reset(){
         currentDiffPercent.clear();
         currentOppositeDiffPercent.clear();
+        binarbProcessorPoolQueueSize.reset();
+        quoteProcessingTime.reset();
+        priceRecorderQueueSize.reset();
     }
 }

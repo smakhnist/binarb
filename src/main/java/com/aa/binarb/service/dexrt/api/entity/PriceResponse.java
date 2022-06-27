@@ -26,14 +26,5 @@ public class PriceResponse {
     List<Pair> askPairs;
     List<Pair> bidPairs;
     double amount;
-
-    public boolean hasPriceChanged(PriceResponse priceResponse){
-        if (priceResponse == null){
-            return true;
-        }
-
-        return !Objects.equals(priceResponse.getAskPrice(), askPrice)
-                || !Objects.equals(priceResponse.getBidPrice(), bidPrice)
-                || !Objects.equals(priceResponse.getAmount(), amount);
-    }
+    Long dexRTDepartureTime;
 }

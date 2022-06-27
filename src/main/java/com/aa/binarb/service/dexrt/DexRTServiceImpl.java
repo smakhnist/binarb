@@ -28,9 +28,11 @@ import org.springframework.web.socket.WebSocketSession;
 import javax.annotation.PostConstruct;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 @Service
 @RequiredArgsConstructor
@@ -45,7 +47,7 @@ public class DexRTServiceImpl implements DexRTService{
 
     private BinarbWebSocketClient wsClient;
 
-    private Map<InstrumentKey, Map<Number, PriceResponse>> lastPricesMap = new HashMap();
+    private Map<InstrumentKey, Map<Double, PriceResponse>> lastPricesMap = new HashMap();
 
     @PostConstruct
     private void postConstruct() {
@@ -54,15 +56,21 @@ public class DexRTServiceImpl implements DexRTService{
 
     @Override
     public PriceResponse getLastPrice(InstrumentKey instrumentKey, double amount) {
-        if (lastPricesMap.containsKey(instrumentKey)) {
-            return lastPricesMap.get(instrumentKey).get(amount);
+        Map<Double, PriceResponse> offerToPriceResponse = getOfferToPriceResponse(instrumentKey);
+        if (offerToPriceResponse != null) {
+            return offerToPriceResponse.get(amount);
         }else {
             return null;
         }
     }
 
     @Override
-    public void subscribe(List<Number> actualAmountMultipliers, Map<String, Number> tradesizes,
+    public Map<Double, PriceResponse> getOfferToPriceResponse(InstrumentKey instrumentKey) {
+        return lastPricesMap.get(instrumentKey);
+    }
+
+    @Override
+    public void subscribe(List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
                           IDexRTPriceUpdateListener updateListener) {
         WebSocketClientHandler dexrtWebSocketClientHandler = new WebSocketClientHandler() {
             @Override
@@ -90,9 +98,10 @@ public class DexRTServiceImpl implements DexRTService{
                         priceResponse.setDex(dexOfferRT.getDex());
                         priceResponse.setPair(dexOfferRT.getPair());
                         priceResponse.setTime(dexOfferRT.getTime());
+                        priceResponse.setDexRTDepartureTime(dexOfferRT.getDepartureTime());
 
                         InstrumentKey instrumentKey = new InstrumentKey(dexOfferRT.getPair(), DexInfo.valueOf(dexOfferRT.getDex()));
-                        lastPricesMap.putIfAbsent(instrumentKey, new HashMap<>());
+                        lastPricesMap.putIfAbsent(instrumentKey, new TreeMap<>(Comparator.reverseOrder()));
                         lastPricesMap.get(instrumentKey).put(dexOfferRT.getAmount(), priceResponse);
 
                         updateListener.onPriceUpdate(instrumentKey, priceResponse);
@@ -113,8 +122,8 @@ public class DexRTServiceImpl implements DexRTService{
 
                 for (Instrument instrument : instruments) {
                     Number tradesize = tradesizes.get(instrument.getQuoteCurrency());
-                    for (Number multiplier : actualAmountMultipliers) {
-                        double amount = tradesize.doubleValue() * multiplier.doubleValue();
+                    for (double multiplier : actualAmountMultipliers) {
+                        double amount = tradesize.doubleValue() * multiplier;
                         InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), instrument.getKey().getDex().name(), amount);
                         allRequests.add(instrumentRequest);
                     }
