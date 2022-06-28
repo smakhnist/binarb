@@ -10,8 +10,8 @@ import java.util.Date;
 @NoArgsConstructor
 @ToString
 public class DatabankQuote {
-    Date time;
-    Date localTime;
+    long time;
+    long localTime;
     double bid;
     double ask;
     double bidSize;

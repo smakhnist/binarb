@@ -42,10 +42,13 @@ public class DatabankServiceImpl implements DatabankService {
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private BinarbWebSocketClient wsClient;
     private final Map<String, DatabankQuote> databankQuoteMap = new HashMap<>();
+    private int EXCHANGE_NAME_LEN;
 
     @PostConstruct
-    private void postConstruct() {
+    private void postConstruct()
+    {
         OBJECT_MAPPER.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        EXCHANGE_NAME_LEN = DATABANK_EXCHANGE_NAME.length();
     }
 
     @Override
@@ -127,11 +130,7 @@ public class DatabankServiceImpl implements DatabankService {
 
     }
 
-    private String pairToDatabankSymbol(String pair) {
-        return String.format("%s:%s", DATABANK_EXCHANGE_NAME, pair);
-    }
-
     private String databankSymbolToPair(String databankSymbol) {
-        return databankSymbol.replaceAll(String.format("(?i)%s:",DATABANK_EXCHANGE_NAME), "");
+        return databankSymbol.substring(EXCHANGE_NAME_LEN + 1);
     }
 }
