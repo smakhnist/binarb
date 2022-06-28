@@ -1,7 +1,10 @@
 package com.aa.binarb.service.blockchain;
 
+import okhttp3.OkHttpClient;
 import org.springframework.util.Base64Utils;
+import org.springframework.util.StringUtils;
 import org.web3j.protocol.Web3jService;
+import org.web3j.protocol.http.HttpService;
 import org.web3j.protocol.websocket.WebSocketService;
 
 import java.math.BigDecimal;
@@ -28,8 +31,17 @@ public class BlockchainUtils {
 
     public static Web3jService getWeb3jService(String nodeUrl, String nodeLogin, String nodePass) {
         Web3jService service;
+        if (nodeUrl.startsWith("http")) {
+            OkHttpClient.Builder clientBuilder = new OkHttpClient.Builder();
+            if (StringUtils.hasLength(nodeLogin)) {
+                clientBuilder.authenticator((route, response) -> {
+                    String credential = okhttp3.Credentials.basic(nodeLogin, nodePass);
+                    return response.request().newBuilder().header("Authorization", credential).build();
+                });
+            }
+            service = new HttpService(nodeUrl, clientBuilder.build(), false);
 
-        if (nodeUrl.startsWith("ws")) {
+        } else if (nodeUrl.startsWith("ws")) {
             Map<String, String> headers = new HashMap<>();
             String authString = "Basic " + Base64Utils.encodeToString(String.format("%s:%s", nodeLogin, nodePass).getBytes());
             headers.put("Authorization", authString);

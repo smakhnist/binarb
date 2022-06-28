@@ -54,13 +54,13 @@ public class BlockchainDexService {
 
     private final Object LOCK = new Object();
 
-    @Value("${blockchain.node.url}")
+    @Value("${blockchain.trading.node.url}")
     private String NODE_URL;
 
-    @Value("${blockchain.node.authorization.login}")
+    @Value("${blockchain.trading.node.authorization.login}")
     private String NODE_AUTHORIZATION_LOGIN;
 
-    @Value("${blockchain.node.authorization.password}")
+    @Value("${blockchain.trading.node.authorization.password}")
     private String NODE_AUTHORIZATION_PASSWORD;
 
     @Value("${blockchain.node.wallet.private.key}")
@@ -211,7 +211,9 @@ public class BlockchainDexService {
     }
 
     private String sendTransaction(String to, String data, BigInteger value) {
-        RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(getNonceAndIncrement()), staticGasProvider.getGasPrice(), staticGasProvider.getGasLimit(), to, value, data);
+        long nonce = getNonceAndIncrement();
+        log.info(String.format("Send transaction with nonce %s", nonce));
+        RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), staticGasProvider.getGasPrice(), staticGasProvider.getGasLimit(), to, value, data);
         EthSendTransaction ethSendTransaction;
         try {
             ethSendTransaction =  manager.signAndSend(rawTransaction);
@@ -222,7 +224,7 @@ public class BlockchainDexService {
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
             return ethSendTransaction.getTransactionHash();
         }else {
-            throw new RuntimeException(String.format("Error send transaction (%s) : %s", rawTransaction, ethSendTransaction.getError()));
+            throw new RuntimeException(String.format("Error send transaction (%s) : %s", rawTransaction, ethSendTransaction.getError().getMessage()));
         }
     }
 

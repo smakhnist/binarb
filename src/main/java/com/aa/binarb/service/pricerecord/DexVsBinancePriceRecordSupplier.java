@@ -92,7 +92,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .benchmarkAsk(databankQuote.getAsk())
                 .benchmarkBidSize(databankQuote.getBidSize())
                 .benchmarkAskSize(databankQuote.getAskSize())
-                .benchmarkTime(databankQuote.getTime())
+                .benchmarkTime(new Date(databankQuote.getTime()))
                 .createdDate(NtpDateProvider.getAsDate())
                 .build();
     }
