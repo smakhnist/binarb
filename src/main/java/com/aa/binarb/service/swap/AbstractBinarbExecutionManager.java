@@ -184,7 +184,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
         swapPosition.setInstrumentId(instrument.getId());
         swapPosition.setInstrument(instrument.getPair());
-        swapPosition.setSize(entryPriceRecord.getPrimaryDexAskSize());
+        swapPosition.setSize(tradeSize);
         swapPosition.setSetupMultiplier(sizeMultiplier);
         swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
