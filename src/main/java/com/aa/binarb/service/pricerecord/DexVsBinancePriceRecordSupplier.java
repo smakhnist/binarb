@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
@@ -157,7 +158,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     public void start(List<Instrument> instrumentsList) {
         actualAmountMultipliers = CollectionUtils.isEmpty(AMOUNT_MULTIPLIERS) ?
                 new ArrayList<>(List.of(1.0)) :
-                AMOUNT_MULTIPLIERS.stream().map(x -> x.doubleValue()).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
+                AMOUNT_MULTIPLIERS.stream().map(Number::doubleValue).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
 
         for (Instrument instr : instrumentsList) {
             instruments.put(instr.getKey(), instr);
@@ -168,17 +169,18 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         instrumentToExecutor = new HashMap<>();
 
         // initializing Executors for quotes processing
-        int instrumentsPerExecutor = instrumentsList.size() /  PRICE_RECORD_POOL_SIZE + (instrumentsList.size() % PRICE_RECORD_POOL_SIZE != 0 ? 1 : 0);
-        ThreadPoolExecutor executor = ThreadUtil.newSingleThreadExecutorExposed();
+        int executorsAmount = Math.min(instrumentsList.size(), PRICE_RECORD_POOL_SIZE);
+        List<ThreadPoolExecutor> executors = IntStream.range(0, executorsAmount).mapToObj(i -> ThreadUtil.newSingleThreadExecutorExposed()).collect(Collectors.toList());
+        // we sort to make sure we assign pairs with same base coin XYZ towards diff Executor for better multitasking and performance
+        instrumentsList.sort(Comparator.comparing(Instrument::getPair));
         int i = 0;
-        for (Instrument instr : instrumentsList) {
-            if (++i > instrumentsPerExecutor) {
-                executor = ThreadUtil.newSingleThreadExecutorExposed();
-                i = 0;
-            }
-            instrumentToExecutor.put(instr.getPair(), executor);
+        while (i < instrumentsList.size()) {
+            Instrument instrument = instrumentsList.get(i);
+            ThreadPoolExecutor executor = executors.get(i % executorsAmount);
+            instrumentToExecutor.put(instrument.getPair(), executor);
+            ++i;
         }
-        lastExecutorInMap = executor;
+        lastExecutorInMap = executors.get(executors.size() - 1);
 
         databankService.subscribe(this::onDatabankPriceUpdate);
         dexRTService.subscribe(actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);
