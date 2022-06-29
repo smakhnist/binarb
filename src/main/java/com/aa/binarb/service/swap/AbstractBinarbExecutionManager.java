@@ -174,7 +174,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     protected SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier, PositionStatusChangeListener positionStatusChangeListener) {
         String coinFrom = instrument.getQuoteCurrency();
-        double tradeSize = getTradeSize(coinFrom);
+        double tradeSize = getTradeSize(coinFrom) * sizeMultiplier;
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();
