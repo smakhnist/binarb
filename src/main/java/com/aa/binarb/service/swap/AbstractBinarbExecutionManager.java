@@ -18,7 +18,6 @@ import com.aa.binarb.service.audit.domain.ScaleProjectionObj;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
-import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -26,7 +25,6 @@ import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -73,13 +71,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.audit.diffPercent.value}")
     private Double AUDIT_DIFF_PERCENT_VALUE;
 
-    @ReloadableValue("#{${binarb.audit.scaleAmountList}}")
-    private List<Number> AUDIT_SCALE_AMOUNT_LIST;
-
     protected final AuditService auditService;
     private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
     private final DexRTService dexRTService;
-    private final InstrumentService instrumentService;
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
@@ -131,39 +125,29 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                     .build();
             auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, instrument.getKey().toString(), diffAuditObj);
 
-            if (!CollectionUtils.isEmpty(AUDIT_SCALE_AMOUNT_LIST)){
-                auditHelperExecutor.execute(() -> {
-                    try {
-                        // get amounts request
-                        double thisCoinTradeSize = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-                        double multiplierPerUSD = thisCoinTradeSize / getAnyStableTradeSize();
-                        List<Number> auditScaleAmountListRequest = AUDIT_SCALE_AMOUNT_LIST.stream().map(x -> x.doubleValue() * multiplierPerUSD).collect(Collectors.toList());
+            auditHelperExecutor.execute(() -> {
+                try {
+                    List<PriceResponse> bidOfferList = new ArrayList<>(dexRTService.getOfferToPriceResponse(instrument.getKey()).values());
 
-                        List<PriceResponse> bidOfferList = new ArrayList<>();
-                        for (Number amount : auditScaleAmountListRequest) {
-                            bidOfferList.add(dexRTService.getLastPrice(instrument.getKey(), amount.doubleValue()));
-                        }
-
-                        Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
-                        Map<Double, Double> amountToSpreadPercent = new LinkedHashMap<>(bidOfferList.size());
-                        for (PriceResponse bidOffer : bidOfferList) {
-                            double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - bidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
-                            amountToDiffPercent.put(bidOffer.getAmount(), thisDiffPercent);
-                            double thisDiffSpread = 100.0 * (bidOffer.getAskPrice() - bidOffer.getBidPrice()) / bidOffer.getAskPrice();
-                            amountToSpreadPercent.put(bidOffer.getAmount(), thisDiffSpread);
-                        }
-                        ScaleProjectionObj build = ScaleProjectionObj.builder()
-                                .diffPercent(diffPercent)
-                                .amountToDiffPercent(amountToDiffPercent)
-                                .amountToSpreadPercent(amountToSpreadPercent)
-                                .offerList(bidOfferList)
-                                .build();
-                        auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getKey().toString(), build);
-                    } catch (Exception e) {
-                        log.error("Error on SCALE_PROJECTION audit:", e);
+                    Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
+                    Map<Double, Double> amountToSpreadPercent = new LinkedHashMap<>(bidOfferList.size());
+                    for (PriceResponse bidOffer : bidOfferList) {
+                        double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - bidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
+                        amountToDiffPercent.put(bidOffer.getAmount(), thisDiffPercent);
+                        double thisDiffSpread = 100.0 * (bidOffer.getAskPrice() - bidOffer.getBidPrice()) / bidOffer.getAskPrice();
+                        amountToSpreadPercent.put(bidOffer.getAmount(), thisDiffSpread);
                     }
-                });
-            }
+                    ScaleProjectionObj build = ScaleProjectionObj.builder()
+                            .diffPercent(diffPercent)
+                            .amountToDiffPercent(amountToDiffPercent)
+                            .amountToSpreadPercent(amountToSpreadPercent)
+                            .offerList(bidOfferList)
+                            .build();
+                    auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getKey().toString(), build);
+                } catch (Exception e) {
+                    log.error("Error on SCALE_PROJECTION audit:", e);
+                }
+            });
         }
     }
 

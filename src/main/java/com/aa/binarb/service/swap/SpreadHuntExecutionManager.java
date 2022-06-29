@@ -36,8 +36,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                       BlockchainSwapService blockchainSwapService,
                                       HealthMonitor healthMonitor, AuditService auditService,
                                       PnlAndSpreadCalculator pnlAndSpreadCalculator,
-                                      DexRTService dexRTService, InstrumentService instrumentService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService, instrumentService);
+                                      DexRTService dexRTService) {
+        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
     }
 
     @Override
