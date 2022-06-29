@@ -14,6 +14,7 @@ import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.common.ntp.NtpException;
 import com.aa.ira.notifier.TelegramSender;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
@@ -50,10 +51,13 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @Configuration
 @PropertySource(value = {"classpath:application-common.properties"})
 @ComponentScan(basePackageClasses = {TelegramSender.class})
+@Slf4j
 public class ApplicationConfiguration {
     static {
         // otherwise https proxy tunneling (for binance direct api) does not work!
@@ -156,8 +160,20 @@ public class ApplicationConfiguration {
         NtpDateProvider.initialize();
 
         // to bypass first mongo save operation latency we need to save/delete a collection record
-        initSwapPositionRepository(event);
-        initSwapTransactionRepository(event);
+        SwapPositionRepository swapPositionRepository = event.getApplicationContext().getBean(SwapPositionRepository.class);
+        SwapTransactionRepository swapTransactionRepository = event.getApplicationContext().getBean(SwapTransactionRepository.class);
+        Executors.newSingleThreadScheduledExecutor().scheduleAtFixedRate(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    initSwapPositionRepository(swapPositionRepository);
+                    initSwapTransactionRepository(swapTransactionRepository);
+                } catch (Throwable e) {
+                    log.error("Error on singleThreadScheduledExecutor designated to give some dummy workload to mongo and prevent it goes in sleep mode", e);
+                }
+            }
+        }, 0, 5, TimeUnit.MINUTES);
+
         preloadTokenInfo(event);
 
         BinarbEngine binarbEngine = event.getApplicationContext().getBean(BinarbEngine.class);
@@ -171,8 +187,7 @@ public class ApplicationConfiguration {
         tokenInfoService.preloadCache(instrumentService.getInstruments());
     }
 
-    private void initSwapPositionRepository(ApplicationReadyEvent event) {
-        SwapPositionRepository swapPositionRepository = event.getApplicationContext().getBean(SwapPositionRepository.class);
+    private void initSwapPositionRepository(SwapPositionRepository swapPositionRepository) {
         SwapPosition tempSwapPosition = SwapPosition.builder()
                 .createdDate(new Date())
                 .positionStatus(PositionStatus.FINISHED)
@@ -186,8 +201,7 @@ public class ApplicationConfiguration {
         swapPositionRepository.deleteById(tempSwapPosition.getId());
     }
 
-    private void initSwapTransactionRepository(ApplicationReadyEvent event) {
-        SwapTransactionRepository swapTransactionRepository = event.getApplicationContext().getBean(SwapTransactionRepository.class);
+    private void initSwapTransactionRepository(SwapTransactionRepository swapTransactionRepository) {
         SwapTransaction tempSwapTransaction = SwapTransaction.builder()
                 .createdDate(new Date())
                 .positionId("none")
