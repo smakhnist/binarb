@@ -85,7 +85,7 @@ public class BinanceExchangeManager {
 
         SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
 
-        swapTransaction.setActualAmountOut(exchangeResponse.getFilledQuantity());
+        swapTransaction.setActualAmountOut(exchangeResponse.getFilledQuantity() * exchangeResponse.getFilledPrice());
         swapTransaction.setBinanceExchangeResponse(exchangeResponse);
         swapTransaction.setExecutionPrice(exchangeResponse.getFilledPrice());
         swapTransaction.setErrorReason(exchangeResponse.getRejectionReason());
