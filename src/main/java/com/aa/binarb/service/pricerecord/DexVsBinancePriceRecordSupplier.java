@@ -100,11 +100,12 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
     private void onDatabankPriceUpdate(String pair, DatabankQuote databankQuote) {
         List<Instrument> instruments = pairToInstruments.get(pair);
+        if(!CollectionUtils.isEmpty(instruments)) { // list can be null. check is mandatory.
         for (Instrument instrument : instruments) {
             Map<Double, PriceResponse> offerToPriceResponse = dexRTService.getOfferToPriceResponse(instrument.getKey());
             if (offerToPriceResponse != null) {
                 int i = 0;
-                for (Map.Entry<Double, PriceResponse> entry : offerToPriceResponse.entrySet()){
+                for (Map.Entry<Double, PriceResponse> entry : offerToPriceResponse.entrySet()) {
                     PriceRecord priceRecord = buildPriceRecord(entry.getValue(), databankQuote);
                     if (priceRecord != null) {
                         priceRecord.setIsPrimaryUpdate(false);
@@ -115,6 +116,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                     ++i;
                 }
             }
+        }
         }
     }
 
