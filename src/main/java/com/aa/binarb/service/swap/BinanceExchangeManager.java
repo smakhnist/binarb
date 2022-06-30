@@ -13,7 +13,6 @@ import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.pure.execution.api.ExchangeRequest;
 import com.aa.ira.pure.execution.api.ExchangeResponse;
-import com.aa.ira.pure.execution.api.FilledInfo;
 import com.aa.ira.pure.execution.api.OrderSide;
 import com.aa.ira.pure.execution.api.OrderStatus;
 import lombok.RequiredArgsConstructor;
@@ -85,13 +84,10 @@ public class BinanceExchangeManager {
         swapTransaction.setInstrumentName(exchangeResponse.getInstrument());
 
         SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
-        Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
 
-        swapTransaction.setActualAmountOut(calculateAmountOut(exchangeResponse.getFilledInfoList(), instrument.getBinancePriceTickSize()));
-
-        double filledPrice = swapTransaction.getActualAmountOut() / exchangeResponse.getFilledQuantity();
+        swapTransaction.setActualAmountOut(exchangeResponse.getFilledQuantity());
         swapTransaction.setBinanceExchangeResponse(exchangeResponse);
-        swapTransaction.setExecutionPrice(filledPrice);
+        swapTransaction.setExecutionPrice(exchangeResponse.getFilledPrice());
         swapTransaction.setErrorReason(exchangeResponse.getRejectionReason());
         swapTransaction.setFinishDate(NtpDateProvider.getAsDate());
         TransactionStatus transactionStatus = exchangeResponse.getOrderStatus() == OrderStatus.FILLED ? TransactionStatus.FINISHED : TransactionStatus.ERROR;
@@ -101,18 +97,5 @@ public class BinanceExchangeManager {
         PositionStatus newPositionStatus = (transactionStatus == TransactionStatus.FINISHED) ? PositionStatus.BINANCE_EXCHANGE_DONE : PositionStatus.BINANCE_EXCHANGE_FAILED;
         swapPosition.setPositionStatus(newPositionStatus);
         swapPositionRepository.save(swapPosition);
-    }
-
-    private double calculateAmountOut(List<FilledInfo> filledInfoList, double tickSize) {
-        double amountOut = 0;
-        for (FilledInfo filledInfo : filledInfoList) {
-            double filledPrice = DecimalUtil.floor(filledInfo.getFilledPrice(), tickSize);
-            // Not sure if we should subtract the tickSize. But binance sometimes rounds with subtracting one tick
-            // e.g. price 0.008344737 binance round to 0.00833
-            // but price 0.008353386 rounds to 0.00835
-            filledPrice = filledPrice - tickSize;
-            amountOut += filledPrice * filledInfo.getFiiledQuantity();
-        }
-        return amountOut;
     }
 }
