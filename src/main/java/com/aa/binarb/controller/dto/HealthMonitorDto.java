@@ -1,6 +1,5 @@
 package com.aa.binarb.controller.dto;
 
-import com.aa.binarb.util.CurrMaxAvg;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
