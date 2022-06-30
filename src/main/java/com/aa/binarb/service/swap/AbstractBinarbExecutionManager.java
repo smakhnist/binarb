@@ -79,10 +79,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
         long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
         if (Math.abs(diffSeconds) > ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS) {
-            String message = String.format("There is a significant time gap in quotes for instrument %s. Diff seconds: %s. Dex time: %s, Benchmark time: %s",
-                    priceRecord.getInstrument(), diffSeconds,
-                    priceRecord.getPrimaryDexTime(),
-                    priceRecord.getBenchmarkTime());
             return false;
         }
 
