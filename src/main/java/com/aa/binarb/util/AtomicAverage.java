@@ -7,22 +7,21 @@ import java.util.concurrent.atomic.AtomicReference;
 public class AtomicAverage {
     @AllArgsConstructor
     private static class AvgObject{
-        double avg;
-        int n;
+        double currAvg;
+        int nextN;
     }
 
     private final AtomicReference<AvgObject> avgObject = new AtomicReference<>(new AvgObject(0.0, 0));
 
     public double addAngGet(double d){
         return avgObject.accumulateAndGet(null, (avgObject, avgObject2) -> {
-            avgObject.avg = avgObject.n / (avgObject.n + 1.0) * avgObject.avg + d / (avgObject.n + 1);
-            avgObject.n = avgObject.n + 1;
-            return avgObject;
-        }).avg;
+            double currAvgChunk = (avgObject.nextN * avgObject.currAvg + d) / (avgObject.nextN + 1);
+            return new AvgObject(currAvgChunk, avgObject.nextN > 10000 ? 1000 : avgObject.nextN + 1);
+        }).currAvg;
     }
 
     public double get() {
-        return avgObject.get().avg;
+        return avgObject.get().currAvg;
     }
 
     public void reset(){
