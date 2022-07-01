@@ -1,5 +1,9 @@
 package com.aa.binarb.service.swap;
 
+import java.util.UUID;
+import java.util.concurrent.ThreadPoolExecutor;
+import javax.annotation.PostConstruct;
+
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
@@ -28,10 +32,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
-
-import javax.annotation.PostConstruct;
-import java.util.UUID;
-import java.util.concurrent.ThreadPoolExecutor;
 
 @Service
 @Conditional(StrategyType.BINANCE_EXIT_CONDITION.class)
@@ -162,31 +162,37 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_INIT);
             swapPositionRepository.save(swapPosition);
 
-
-
-            String withdrawalInitId = binanceWithdrawalService.withdraw(UUID.randomUUID().toString(), quoteCurrency, amountOut,
-                    new WithdrawUpdateListener() {
-                        @Override
-                        public void onUpdate(WithdrawStatus status, WithdrawHistoryObject withdrawHistoryObject) {
-                            switch (status){
-                                case COMPLETED:
-                                    swapPosition.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
-                                    swapPositionRepository.save(swapPosition);
-                                    swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_DONE);
-                                    break;
-                                case CANCELLED:
-                                case REJECTED:
-                                case FAILURE:
-                                    swapPosition.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
-                                    swapPositionRepository.save(swapPosition);
-                                    swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
-                                    break;
-                                default:
-                                    // skip as not important
+            try {
+                log.info("Binance withdrawal for {} of size {} is about to submit", quoteCurrency, amountOut);
+                String withdrawalInitId = binanceWithdrawalService.withdraw(UUID.randomUUID().toString(), quoteCurrency, amountOut,
+                        new WithdrawUpdateListener() {
+                            @Override
+                            public void onUpdate(WithdrawStatus status, WithdrawHistoryObject withdrawHistoryObject) {
+                                switch (status) {
+                                    case COMPLETED:
+                                        swapPosition.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
+                                        swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_DONE); // saves in PositionStatusChangeListener
+                                        break;
+                                    case CANCELLED:
+                                    case REJECTED:
+                                    case FAILURE:
+                                        swapPosition.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
+                                        swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
+                                        swapPositionRepository.save(swapPosition);
+                                        sendTG(String.format("Withdrawal failed for %s", swapPosition.getInstrument()));
+                                        break;
+                                    default:
+                                        // skip as not important
+                                }
                             }
-                        }
-                    });
-            log.info("Binance withdrawalInitId {} for {} of size {} has been submitted", withdrawalInitId, quoteCurrency, amountOut);
+                        });
+                log.info("Binance withdrawalInitId {} for {} of size {} has been submitted", withdrawalInitId, quoteCurrency, amountOut);
+            } catch (Exception e) {
+                log.error("Error in Binance withdrawal call for {}", quoteCurrency, e);
+                swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
+                swapPositionRepository.save(swapPosition);
+                sendTG(String.format("Withdrawal failed for %s", swapPosition.getInstrument()));
+            }
         }
     }
 }
