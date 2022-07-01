@@ -20,7 +20,7 @@ public class ExchangeResponse {
     private String orderId;
     private OrderStatus orderStatus;
     private double filledQuantity;
-    private List<FilledInfo> filledInfoList;
+    private double filledPrice;
     private String exchangeOrderId;
     private String rejectionReason;
 }

@@ -14,6 +14,7 @@ import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.binarb.util.DecimalUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -21,10 +22,10 @@ import org.springframework.util.CollectionUtils;
 
 import javax.annotation.PostConstruct;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -111,7 +112,7 @@ public class BinarbEngine {
         SwapPosition activeSwapPosition = getActivePosition(instrument.getKey());
 
         if (activeSwapPosition != null) {
-            if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
+            if (Objects.equals(activeSwapPosition.getSetupMultiplier(), sizeMultiplier) && binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
                 log.info("got close condition for {}", instrument.getPair());
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord, instrument);
             }
