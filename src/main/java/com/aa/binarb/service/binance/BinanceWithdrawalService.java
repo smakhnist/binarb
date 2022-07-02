@@ -4,8 +4,10 @@ import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.BinanceBalanceObject;
+import com.aa.binarb.service.binance.dto.NetworkInformationObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
+import com.aa.binarb.service.instruments.BinanceCoinInfoService;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.ThreadUtil;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ public class BinanceWithdrawalService {
     private static final int ACCOUNT_INFO_UPDATE_MAX_ATTEMPTS = 10;
 
     private final BinanceDirectApiService binanceDirectApiService;
+    private final BinanceCoinInfoService binanceCoinInfoService;
 
     private final Map<String, WithdrawUpdateListener> withdrawUpdateListenerMap = new HashMap<>();
     private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
@@ -71,9 +74,11 @@ public class BinanceWithdrawalService {
     }
 
     public String withdraw(String withdrawOrderId, String coin, double amount, WithdrawUpdateListener withdrawUpdateListener) {
-        waitForBalance(amount, coin);
+        NetworkInformationObject coinNetworkInformationObject  = binanceCoinInfoService.getCoinInfo(coin);
+        double adjustedAmount = DecimalUtil.floor(amount, coinNetworkInformationObject.getWithdrawIntegerMultiple());
 
-        WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, withdrawWallet, amount);
+        waitForBalance(adjustedAmount, coin);
+        WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, withdrawWallet, adjustedAmount);
         WithdrawUpdateListener prevListener = withdrawUpdateListenerMap.putIfAbsent(withdrawOrderId, withdrawUpdateListener);
         if (prevListener != null) {
             throw new IllegalStateException(String.format("withdrawal order '%s' isn't unique", withdrawOrderId));

@@ -10,5 +10,6 @@ import lombok.ToString;
 public class NetworkInformationObject {
     String coin;
     boolean depositEnable;
+    double withdrawIntegerMultiple;
     String network;
 }
