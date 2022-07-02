@@ -42,13 +42,11 @@ public class DatabankServiceImpl implements DatabankService {
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private BinarbWebSocketClient wsClient;
     private final Map<String, DatabankQuote> databankQuoteMap = new HashMap<>();
-    private int EXCHANGE_NAME_LEN;
 
     @PostConstruct
     private void postConstruct()
     {
         OBJECT_MAPPER.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        EXCHANGE_NAME_LEN = DATABANK_EXCHANGE_NAME.length();
     }
 
     @Override
@@ -72,13 +70,13 @@ public class DatabankServiceImpl implements DatabankService {
                         log.error("Error response from databank rt server: {}", rtErrorMessage.getMessage());
                     } else if (rtMessage instanceof RTQuotesMessage) {
                         RTQuotesMessage rtQuotesMessage = (RTQuotesMessage) rtMessage;
-                        String pair = databankSymbolToPair(rtQuotesMessage.getSymbol());
+                        String pair = rtQuotesMessage.getSymbol();
                         DatabankQuote databankQuote = rtQuotesMessage.getData();
                         databankQuoteMap.put(pair, databankQuote);
 
                         updateListener.onPriceUpdate(pair, databankQuote);
                     } else {
-                        log.error("Unexcepted message from databank rt {}", payload);
+                        log.error("Unexpected message from databank rt {}", payload);
                     }
 
                 }catch (Exception e) {
@@ -128,9 +126,5 @@ public class DatabankServiceImpl implements DatabankService {
         }
         databankQuoteMap.clear();
 
-    }
-
-    private String databankSymbolToPair(String databankSymbol) {
-        return databankSymbol.substring(EXCHANGE_NAME_LEN + 1);
     }
 }

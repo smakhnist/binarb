@@ -42,6 +42,7 @@ public class PriceRecord {
     private List<Pair> primaryDexBidPairs;
 
     private Date benchmarkTime;
+    private Date benchmarkLocalTime;
     private double benchmarkBid;
     private double benchmarkAsk;
     private double benchmarkBidSize;
