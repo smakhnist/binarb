@@ -17,14 +17,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BinanceExitInstrumentsFilter extends AbstractInstrumentsFilter {
 
-    private final BinanceDirectApiService binanceDirectApiService;
-
-    private List<AllCoinsInformationObject> allCoinsInformationObjects;
-
-    @PostConstruct
-    private void postConstruct() {
-        allCoinsInformationObjects = binanceDirectApiService.getCoins();
-    }
+    private final BinanceCoinInfoService binanceCoinInfoService;
 
     @Override
     public boolean isAllowInstrument(Instrument instrument) {
@@ -37,16 +30,7 @@ public class BinanceExitInstrumentsFilter extends AbstractInstrumentsFilter {
     }
 
     private boolean checkIsCoinAllowedToDeposit(String coinName) {
-        for (AllCoinsInformationObject allCoinsInformationObject : allCoinsInformationObjects) {
-            if (allCoinsInformationObject.getCoin().equalsIgnoreCase(coinName)) {
-                for (NetworkInformationObject networkInformationObject : allCoinsInformationObject.getNetworkList()) {
-                    if (networkInformationObject.getNetwork().equalsIgnoreCase("BSC") && networkInformationObject.isDepositEnable()) {
-                        return true;
-                    }
-                }
-                break;
-            }
-        }
-        return false;
+        NetworkInformationObject coinNetworkInformationObject = binanceCoinInfoService.getCoinInfo(coinName);
+        return coinNetworkInformationObject != null && coinNetworkInformationObject.isDepositEnable();
     }
 }
