@@ -94,7 +94,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
             // check expected return in USD
             if (MIN_DESIRED_USD_PNL != null) {
-                double expectedUsdPnl = targetProfitConsiderSpread * (getAnyStableTradeSize() / 100.0);
+                double expectedUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitConsiderSpread / 100.0;
                 if (expectedUsdPnl < MIN_DESIRED_USD_PNL){
                     log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), expectedUsdPnl);
                     return false;
