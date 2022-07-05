@@ -94,6 +94,8 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .benchmarkBidSize(databankQuote.getBidSize())
                 .benchmarkAskSize(databankQuote.getAskSize())
                 .benchmarkTime(new Date(databankQuote.getTime()))
+                .benchmarkLocalTime(new Date(databankQuote.getLocalTime()))
+                .benchmarkDepartureTime(new Date(databankQuote.getDepartureTime()))
                 .createdDate(NtpDateProvider.getAsDate())
                 .build();
     }
@@ -123,13 +125,10 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private void feedEvent(Instrument instrument, PriceRecord priceRecord, double multiplier) {
         ThreadPoolExecutor executor = instrumentToExecutor.get(instrument.getPair());
         executor.execute(() -> {
-            StopWatch2 stopWatch = new StopWatch2();
             try {
                 feedListener.onPriceRecord(instrument, priceRecord, multiplier);
             } catch (Exception e) {
                 log.error("Failed process price", e);
-            } finally {
-                healthMonitor.getQuoteProcessingTime().add(stopWatch.stop());
             }
         });
         if (PRICE_RECORD_POOL_SIZE == 1 || executor != lastExecutorInMap) { // last executor may have a smaller set of instruments to serve

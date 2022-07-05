@@ -84,10 +84,12 @@ public class BinanceExchangeManager {
         swapTransaction.setInstrumentName(exchangeResponse.getInstrument());
 
         SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
+        Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
 
-        swapTransaction.setActualAmountOut(exchangeResponse.getFilledQuantity() * exchangeResponse.getFilledPrice());
+        double filledPrice = DecimalUtil.floor(exchangeResponse.getFilledPrice(), instrument.getBinancePriceTickSize());
+        swapTransaction.setActualAmountOut(exchangeResponse.getFilledQuantity() * filledPrice);
         swapTransaction.setBinanceExchangeResponse(exchangeResponse);
-        swapTransaction.setExecutionPrice(exchangeResponse.getFilledPrice());
+        swapTransaction.setExecutionPrice(filledPrice);
         swapTransaction.setErrorReason(exchangeResponse.getRejectionReason());
         swapTransaction.setFinishDate(NtpDateProvider.getAsDate());
         TransactionStatus transactionStatus = exchangeResponse.getOrderStatus() == OrderStatus.FILLED ? TransactionStatus.FINISHED : TransactionStatus.ERROR;

@@ -6,4 +6,5 @@ import lombok.Data;
 public class RTQuotesMessage extends RTMessage{
     DatabankQuote data;
     String symbol;
+    long departureTime;
 }
