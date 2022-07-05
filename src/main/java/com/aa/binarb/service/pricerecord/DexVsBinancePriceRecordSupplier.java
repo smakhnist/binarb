@@ -37,9 +37,6 @@ import org.springframework.util.CollectionUtils;
 @Conditional(StrategyType.SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER.class)
 public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
 
-    @ReloadableValue("${binance.databank.delay.millis}")
-    private Integer DATABANK_DELAY;
-
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
 
