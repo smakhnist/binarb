@@ -116,7 +116,7 @@ public class BlockchainDexService {
         TokenInfo tokenInfoFrom = tokenInfoService.getTokenInfo(tokenFrom);
         TokenInfo tokenInfoTo = tokenInfoService.getTokenInfo(tokenTo);
 
-        log.info("Start swap from {} to {}. minAmountOut: {}", tokenInfoFrom.getSymbol(), tokenInfoTo.getSymbol(), minAmountOut);
+        log.info("Start swap from {} to {}. amountIn: {}, minAmountOut: {}", tokenInfoFrom.getSymbol(), tokenInfoTo.getSymbol(), amountIn, minAmountOut);
 
         BigInteger amountInWei = BlockchainUtils.toWei(amountIn, tokenInfoFrom.getDecimals());
         BigInteger amountOutWei = BlockchainUtils.toWei(minAmountOut, tokenInfoTo.getDecimals());
