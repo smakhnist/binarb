@@ -218,13 +218,22 @@ public class BlockchainDexService {
         try {
             ethSendTransaction =  manager.signAndSend(rawTransaction);
         } catch (Exception e) {
+            reduceNonce();
             throw new RuntimeException(String.format("Failed to send raw transaction %s", rawTransaction), e);
         }
 
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
             return ethSendTransaction.getTransactionHash();
         }else {
+            reduceNonce();
             throw new RuntimeException(String.format("Error send transaction (%s) : %s", rawTransaction, ethSendTransaction.getError().getMessage()));
+        }
+    }
+
+    private void reduceNonce() {
+        // reduce nonce if transaction was not send
+        synchronized (LOCK) {
+            nonce--;
         }
     }
 
