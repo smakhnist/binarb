@@ -166,7 +166,7 @@ public class BlockchainDexService {
         if (tokenInfo.getAllowances().get(dexInfo).compareTo(amountWei) <= 0) {
             log.info("Approve {} for dex {}", tokenInfo.getSymbol(), dexInfo.name());
             try {
-                BigInteger approveValue = BigInteger.valueOf(Long.MAX_VALUE);
+                BigInteger approveValue = new BigInteger("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff".getBytes());
                 String data = coinAbiProvider.get(tokenInfo.getTokenId()).approve(dexTokenId,  approveValue).encodeFunctionCall();
 
                 String txHash = sendTransaction(tokenInfo.getTokenId(), data, BigInteger.ZERO);
