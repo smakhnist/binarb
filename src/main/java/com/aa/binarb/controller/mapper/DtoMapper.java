@@ -63,6 +63,8 @@ public class DtoMapper {
                 case BINANCE_TRANSFER:
                     swapPosition.setBinanceDepositTransaction(swapTransactionDto);
                     break;
+                case BINANCE_WITHDRAW:
+                    swapPosition.setBinanceWithdrawTransaction(swapTransactionDto);
                 default:
                     throw new IllegalStateException(String.format("Unexpected transaction type '%s'", swapTransaction.getTransactionType()));
             }
