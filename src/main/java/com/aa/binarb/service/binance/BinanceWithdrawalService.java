@@ -92,6 +92,7 @@ public class BinanceWithdrawalService {
         SwapTransaction swapTransaction = new SwapTransaction(amount,amount, TransactionType.BINANCE_WITHDRAW,
                 swapPosition.getInstrument());
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
+        swapTransaction.setPositionId(swapPosition.getId());
 
         SwapTransaction prevTransaction = withdrawTransactionsMap.putIfAbsent(withdrawOrderId, swapTransaction);
         if (prevTransaction != null) {
