@@ -238,10 +238,12 @@ public class BlockchainDexService {
     }
 
     private long getNonceAndIncrement() {
+        long returnNonce;
         synchronized (LOCK) {
+            returnNonce = nonce;
             nonce++;
         }
-        return nonce -1;
+        return returnNonce;
     }
 
     private BigInteger formatGasPrice(Integer gasPrice) {
