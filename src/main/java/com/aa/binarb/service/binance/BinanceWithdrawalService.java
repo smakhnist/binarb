@@ -96,7 +96,7 @@ public class BinanceWithdrawalService {
                 log.info("Current balance {}", balances.get(0));
 
                 balance = balances.get(0).getFree();
-                if (DecimalUtil.eq(needBalance, balance)) {
+                if (DecimalUtil.isLess(needBalance, balance) || DecimalUtil.eq(needBalance, balance)) {
                     // If make withdraw instantly, binance sometimes  shows error: User has insufficient balance
                     log.info("Balance is enough. Waiting {} seconds", WAIT_AFTER_BALANCE_CONFIRM_SECONDS);
                     ThreadUtil.safeSleep(1000 * WAIT_AFTER_BALANCE_CONFIRM_SECONDS);
