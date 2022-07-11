@@ -21,6 +21,10 @@ public class DecimalUtil {
         return a - b < -DEFAULT_EPS;
     }
 
+    public static boolean isLessOrEq(double a, double b) {
+        return isLess(a, b) || eq(a, b);
+    }
+
     /**
      If precisionRation - 3. Means Math.abs(a - b) < 0.001
      */
