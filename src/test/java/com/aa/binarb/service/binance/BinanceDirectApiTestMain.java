@@ -22,8 +22,8 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Test
     @Disabled
     public void testWithdraw() {
-//        WithdrawInitResponse response = binanceDirectApiService.requestWithdraw("test_id2", "BNB", "0xa1dD0138907840f5f48B26be6603B7E12FA851D6", 0.01);
-        WithdrawHistoryObject withdrawHistoryObject = binanceDirectApiService.getWithdrawUpdate("test_id2");
+//        WithdrawInitResponse response = binanceDirectApiService.requestWithdraw("test_id3", "BNB", "0xa1dD0138907840f5f48B26be6603B7E12FA851D6", 0.01);
+        WithdrawHistoryObject withdrawHistoryObject = binanceDirectApiService.getWithdrawUpdate("test_id3");
 
         System.out.println(withdrawHistoryObject);
 

@@ -62,15 +62,18 @@ public class BinanceWithdrawalService {
                 try {
                     WithdrawHistoryObject withdrawHistoryObject = binanceDirectApiService.getWithdrawUpdate(withdrawOrderId);
                     WithdrawStatus withdrawStatus = WithdrawStatus.fromCode(withdrawHistoryObject.getStatus());
-                    if (WithdrawStatus.FINAL_STATUS_SET.contains(withdrawStatus)) {
+                    if (WithdrawStatus.TRANSACTION_SENDED_STATUS_SET.contains(withdrawStatus) && withdrawHistoryObject.getTxId() != null) {
+                        swapTransaction.setTransactionHash(withdrawHistoryObject.getTxId());
+                        swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
+
                         iterator.remove();
-                        if (withdrawStatus.equals(WithdrawStatus.COMPLETED) || withdrawStatus.equals(WithdrawStatus.PROCESSING)) {
-                            swapTransaction.setTransactionHash(withdrawHistoryObject.getTxId());
-                            swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
-                        } else {
-                            swapTransaction.setStatus(TransactionStatus.ERROR);
-                            swapTransaction.setErrorReason(String.format("Withdraw failed. status from binance: %s", withdrawStatus));
-                        }
+                        swapTransaction.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
+                        swapTransactionRepository.save(swapTransaction);
+                    } else if (WithdrawStatus.ERROR_STATUS_SET.contains(withdrawStatus)) {
+                        swapTransaction.setStatus(TransactionStatus.ERROR);
+                        swapTransaction.setErrorReason(String.format("Withdraw failed. status from binance: %s", withdrawStatus));
+
+                        iterator.remove();
                         swapTransaction.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
                         swapTransactionRepository.save(swapTransaction);
                     }
