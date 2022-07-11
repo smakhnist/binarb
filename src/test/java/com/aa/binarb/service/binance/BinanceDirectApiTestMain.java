@@ -22,8 +22,8 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Test
     @Disabled
     public void testWithdraw() {
-//        WithdrawInitResponse response = binanceDirectApiService.requestWithdraw("test_id1", "BNB", "0xa1dD0138907840f5f48B26be6603B7E12FA851D6", 0.1);
-        WithdrawHistoryObject withdrawHistoryObject = binanceDirectApiService.getWithdrawUpdate("test_id1");
+//        WithdrawInitResponse response = binanceDirectApiService.requestWithdraw("test_id2", "BNB", "0xa1dD0138907840f5f48B26be6603B7E12FA851D6", 0.01);
+        WithdrawHistoryObject withdrawHistoryObject = binanceDirectApiService.getWithdrawUpdate("test_id2");
 
         System.out.println(withdrawHistoryObject);
 
@@ -31,7 +31,7 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Test
     @Disabled
     public void testDepositHistory() {
-        DepositHistoryObject depositHistoryObject = binanceDirectApiService.getDepositUpdate("0xa9dd42978755e4998e6410641701300af15c9077685bc5ca87cc28fc33d34050");
+        DepositHistoryObject depositHistoryObject = binanceDirectApiService.getDepositUpdate("0x32b0b6a1f3c3e19bdfaa2ba3b412025913349aa54edfa14436d521ff8dec0d96");
 
         System.out.println(depositHistoryObject);
 

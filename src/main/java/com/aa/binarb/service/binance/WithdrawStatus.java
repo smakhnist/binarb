@@ -20,7 +20,7 @@ public enum WithdrawStatus {
         this.code = code;
     }
 
-    public static EnumSet<WithdrawStatus> FINAL_STATUS_SET = EnumSet.of(FAILURE, COMPLETED, CANCELLED, REJECTED);
+    public static EnumSet<WithdrawStatus> FINAL_STATUS_SET = EnumSet.of(FAILURE, COMPLETED, CANCELLED, REJECTED, PROCESSING);
 
     public static WithdrawStatus fromCode(int code){
         for (WithdrawStatus withdrawStatus : values()){
