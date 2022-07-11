@@ -1,6 +1,5 @@
 package com.aa.binarb.service.binance;
 
-import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
@@ -13,7 +12,6 @@ import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.BinanceBalanceObject;
 import com.aa.binarb.service.binance.dto.NetworkInformationObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
-import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
 import com.aa.binarb.service.instruments.BinanceCoinInfoService;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.ThreadUtil;
@@ -67,13 +65,13 @@ public class BinanceWithdrawalService {
                     if (WithdrawStatus.FINAL_STATUS_SET.contains(withdrawStatus)) {
                         iterator.remove();
                         if (withdrawStatus.equals(WithdrawStatus.COMPLETED) || withdrawStatus.equals(WithdrawStatus.PROCESSING)) {
-                            swapTransaction.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
                             swapTransaction.setTransactionHash(withdrawHistoryObject.getTxId());
                             swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
                         } else {
                             swapTransaction.setStatus(TransactionStatus.ERROR);
-                            swapTransaction.setErrorReason(String.format("Withdraw failed. status: %s", withdrawStatus));
+                            swapTransaction.setErrorReason(String.format("Withdraw failed. status from binance: %s", withdrawStatus));
                         }
+                        swapTransaction.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
                         swapTransactionRepository.save(swapTransaction);
                     }
                 } catch (ObjectNotFoundException e) {
