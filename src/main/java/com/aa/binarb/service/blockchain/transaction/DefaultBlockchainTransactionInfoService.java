@@ -1,5 +1,6 @@
 package com.aa.binarb.service.blockchain.transaction;
 
+import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.BlockchainUtils;
 import static com.aa.binarb.service.blockchain.BlockchainUtils.getWeb3jService;
@@ -82,21 +83,33 @@ public class DefaultBlockchainTransactionInfoService implements BlockchainTransa
         List<Log> transferLogs = eventLogs.stream().filter(eventLog -> eventLog.getTopics().get(0).equals(transferHash) && !eventLog.getTopics().get(2).equals(TRANSFER_COMMISSIONS_RECEIVER))
                 .collect(Collectors.toList());
 
-        Log logFrom = transferLogs.get(0);
-        Log logTo = transferLogs.get(transferLogs.size() - 1);
 
-        EventValues eventValuesFrom = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logFrom);
-        TokenInfo coinFrom = tokenInfoService.getTokenInfo(logFrom.getAddress());
-        double fromValue = BlockchainUtils.fromWei((BigInteger) eventValuesFrom.getNonIndexedValues().get(0).getValue(), coinFrom.getDecimals());
+        if (transferLogs.isEmpty()) {
+            // if transaction in bnb
+            TokenInfo tokenInfo = tokenInfoService.getTokenInfo(ConfigurationConstants.BNB_ADDRESS);
+            double value = BlockchainUtils.fromWei(transaction.getValue(), tokenInfo.getDecimals());
 
-        EventValues eventValuesTo = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logTo);
-        TokenInfo coinTo = tokenInfoService.getTokenInfo(logTo.getAddress());
-        double toValue = BlockchainUtils.fromWei((BigInteger) eventValuesTo.getNonIndexedValues().get(0).getValue(), coinTo.getDecimals());
+            swapCoreInfo.setFromSymbol(tokenInfo.getSymbol());
+            swapCoreInfo.setToSymbol(tokenInfo.getSymbol());
+            swapCoreInfo.setFromValue(value);
+            swapCoreInfo.setToValue(value);
+        } else {
+            Log logFrom = transferLogs.get(0);
+            Log logTo = transferLogs.get(transferLogs.size() - 1);
 
-        swapCoreInfo.setFromSymbol(coinFrom.getSymbol());
-        swapCoreInfo.setToSymbol(coinTo.getSymbol());
-        swapCoreInfo.setFromValue(fromValue);
-        swapCoreInfo.setToValue(toValue);
+            EventValues eventValuesFrom = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logFrom);
+            TokenInfo coinFrom = tokenInfoService.getTokenInfo(logFrom.getAddress());
+            double fromValue = BlockchainUtils.fromWei((BigInteger) eventValuesFrom.getNonIndexedValues().get(0).getValue(), coinFrom.getDecimals());
+
+            EventValues eventValuesTo = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logTo);
+            TokenInfo coinTo = tokenInfoService.getTokenInfo(logTo.getAddress());
+            double toValue = BlockchainUtils.fromWei((BigInteger) eventValuesTo.getNonIndexedValues().get(0).getValue(), coinTo.getDecimals());
+
+            swapCoreInfo.setFromSymbol(coinFrom.getSymbol());
+            swapCoreInfo.setToSymbol(coinTo.getSymbol());
+            swapCoreInfo.setFromValue(fromValue);
+            swapCoreInfo.setToValue(toValue);
+        }
 
         double fee = GAS_MULTIPLIER.multiply(new BigDecimal(swapCoreInfo.getGasPrice())
                 .multiply(GAS_MULTIPLIER).multiply(new BigDecimal(swapCoreInfo.getGasUsed()))).doubleValue();

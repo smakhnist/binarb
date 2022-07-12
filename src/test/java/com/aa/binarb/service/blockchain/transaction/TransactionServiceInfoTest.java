@@ -19,6 +19,8 @@ public class TransactionServiceInfoTest extends OnSpringBootTest {
     // Old transactions may not work on a not archive node
     private static final String TX_HASH_1 = "0xa06db74827755158a8415e335e59a32517c0685bfdc5c8cf20bdedd24b553bf9";
     private static final String TX_HASH_2 = "0x72fd30ac6a2059d7bd66c26255553c072065ace6491dd34d8ee7a5262c91f5f4";
+    private static final String TX_HASH_3 = "0xfd28958dbe166de385ba5f25ec61fcf8c9b7b13215cd30ec8ee9b03f822b5a93";
+    private static final String TX_HASH_4 = "0x9feb16c536ee4e8618fdc0fc3f019c3fd637f07cea16ce4297f0809dcbd6db34";
 
     @Test
     @Disabled
@@ -40,6 +42,26 @@ public class TransactionServiceInfoTest extends OnSpringBootTest {
 
         assertEquals(swapCoreInfo.getFromSymbol(), "USDT");
         assertEquals(swapCoreInfo.getToSymbol(), "CHESS");
+    }
+
+    @Test
+    @Disabled
+    public void testTransactionInfo1() {
+        TransactionReceiptResponse transactionReceiptResponse = defaultBlockchainTransactionInfoService.getTransactionReceiptResponse(TX_HASH_3);
+        SwapCoreInfo swapCoreInfo = defaultBlockchainTransactionInfoService.buildSwapCoreInfo(TX_HASH_3, transactionReceiptResponse, 500);
+
+        assertEquals(swapCoreInfo.getFromSymbol(), "USDT");
+        assertEquals(swapCoreInfo.getFromValue(), 351.39573999);
+    }
+
+    @Test
+    @Disabled
+    public void testTransactionInfo2() {
+        TransactionReceiptResponse transactionReceiptResponse = defaultBlockchainTransactionInfoService.getTransactionReceiptResponse(TX_HASH_4);
+        SwapCoreInfo swapCoreInfo = defaultBlockchainTransactionInfoService.buildSwapCoreInfo(TX_HASH_4, transactionReceiptResponse, 500);
+
+        assertEquals(swapCoreInfo.getFromSymbol(), "WBNB");
+        assertEquals(swapCoreInfo.getFromValue(), 1.695592);
     }
 
 
