@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -36,7 +37,7 @@ public class BinanceDepositService {
     private final BlockchainTransferService blockchainTransferService;
 
     private final List<SwapTransaction> pendingTransactions = new ArrayList<>();
-    private final Map<String, SwapPosition> positions = new HashMap<>();
+    private final Map<String, SwapPosition> positions = new ConcurrentHashMap<>();
     private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
 
     @Value("${binance.deposit.wallet}")
@@ -55,7 +56,8 @@ public class BinanceDepositService {
                             DepositStatus depositStatus = DepositStatus.fromCode(depositHistoryObject.getStatus());
                             if (depositStatus.equals(DepositStatus.SUCCESS)) {
                                 iterator.remove();
-                                positions.get(swapTransaction.getPositionId()).setPositionStatus(PositionStatus.BINANCE_DEPOSIT_DONE);
+                                SwapPosition swapPosition = positions.remove(swapTransaction.getPositionId());
+                                swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_DONE);
                             }
                         } catch (ObjectNotFoundException e) {
                             // nothing. It's ok
@@ -66,16 +68,17 @@ public class BinanceDepositService {
 
                     if (swapTransaction.getStatus().isError()) {
                         iterator.remove();
-                        positions.get(swapTransaction.getPositionId()).setPositionStatus(PositionStatus.BINANCE_DEPOSIT_FAILED);
+                        SwapPosition swapPosition = positions.remove(swapTransaction.getPositionId());
+                        swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_FAILED);
                     }
                 }
             } catch (Exception e) {
                 log.error("Exception during schedule deposit service", e);
             }
-            }, 0, DEPOSIT_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
+        }, 0, DEPOSIT_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
     }
 
-    public synchronized SwapTransaction deposit(SwapPosition swapPosition, Instrument instrument, double transferAmount) {
+    public SwapTransaction deposit(SwapPosition swapPosition, Instrument instrument, double transferAmount) {
         SwapTransaction binanceTransferTransaction = blockchainTransferService.transfer(swapPosition.getId(), binanceDepositWallet, instrument.getPrimaryDexTokenId(),
                 instrument.getPair(), transferAmount, TransactionType.BINANCE_TRANSFER, new VoidPositionStatusHandler());
 
