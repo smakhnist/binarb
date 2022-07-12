@@ -2,6 +2,7 @@ package com.aa.binarb.controller.dto;
 
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
+import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import lombok.Getter;
 import lombok.Setter;
@@ -32,6 +33,8 @@ public class SwapTransactionDto {
     private Double bnbPrice;
 
     private TransactionType transactionType;
+
+    private WithdrawHistoryObject binanceWithdrawHistoryObject;
 
     private Date createdDate;
     private Date submittedDate;

@@ -1,12 +1,17 @@
 package com.aa.binarb.service.binance;
 
+import com.aa.binarb.domain.SwapPosition;
+import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
+import com.aa.binarb.domain.transaction.TransactionStatus;
+import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.exception.ObjectNotFoundException;
+import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.BinanceBalanceObject;
 import com.aa.binarb.service.binance.dto.NetworkInformationObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
-import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
 import com.aa.binarb.service.instruments.BinanceCoinInfoService;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.ThreadUtil;
@@ -38,8 +43,9 @@ public class BinanceWithdrawalService {
 
     private final BinanceDirectApiService binanceDirectApiService;
     private final BinanceCoinInfoService binanceCoinInfoService;
+    private final SwapTransactionRepository swapTransactionRepository;
 
-    private final Map<String, WithdrawUpdateListener> withdrawUpdateListenerMap = new HashMap<>();
+    private final Map<String, SwapTransaction> withdrawTransactionsMap = new HashMap<>();
     private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
 
     @Value("${binance.withdraw.wallet}")
@@ -48,21 +54,28 @@ public class BinanceWithdrawalService {
     @PostConstruct
     private void schedule() {
         scheduledExecutorService.scheduleAtFixedRate(() -> {
-            for (Iterator<Map.Entry<String, WithdrawUpdateListener>> iterator = withdrawUpdateListenerMap.entrySet().iterator(); iterator.hasNext(); ) {
-                Map.Entry<String, WithdrawUpdateListener> entry = iterator.next();
+            for (Iterator<Map.Entry<String, SwapTransaction>> iterator = withdrawTransactionsMap.entrySet().iterator(); iterator.hasNext(); ) {
+                Map.Entry<String, SwapTransaction> entry = iterator.next();
                 String withdrawOrderId = entry.getKey();
-                WithdrawUpdateListener withdrawUpdateListener = entry.getValue();
+                SwapTransaction swapTransaction = entry.getValue();
 
                 try {
                     WithdrawHistoryObject withdrawHistoryObject = binanceDirectApiService.getWithdrawUpdate(withdrawOrderId);
                     WithdrawStatus withdrawStatus = WithdrawStatus.fromCode(withdrawHistoryObject.getStatus());
-                    if (WithdrawStatus.FINAL_STATUS_SET.contains(withdrawStatus)) {
+                    if (WithdrawStatus.TRANSACTION_SENDED_STATUS_SET.contains(withdrawStatus) && withdrawHistoryObject.getTxId() != null) {
+                        swapTransaction.setTransactionHash(withdrawHistoryObject.getTxId());
+                        swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
+
                         iterator.remove();
-                    }
-                    try {
-                        withdrawUpdateListener.onUpdate(withdrawStatus, withdrawHistoryObject);
-                    } catch (Exception e) {
-                        log.error("Error performing WithdrawUpdateListener.onUpdate() for withdrawOrderId '{}'", withdrawOrderId, e);
+                        swapTransaction.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
+                        swapTransactionRepository.save(swapTransaction);
+                    } else if (WithdrawStatus.ERROR_STATUS_SET.contains(withdrawStatus)) {
+                        swapTransaction.setStatus(TransactionStatus.ERROR);
+                        swapTransaction.setErrorReason(String.format("Withdraw failed. status from binance: %s", withdrawStatus));
+
+                        iterator.remove();
+                        swapTransaction.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
+                        swapTransactionRepository.save(swapTransaction);
                     }
                 } catch (ObjectNotFoundException e) {
                     // nothing. It's ok
@@ -73,17 +86,22 @@ public class BinanceWithdrawalService {
         }, 0, WITHDRAW_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
     }
 
-    public String withdraw(String withdrawOrderId, String coin, double amount, WithdrawUpdateListener withdrawUpdateListener) {
+    public SwapTransaction withdraw(SwapPosition swapPosition, String withdrawOrderId, String coin, double amount, TransactionFinishedHandler transactionFinishedHandler) {
         NetworkInformationObject coinNetworkInformationObject  = binanceCoinInfoService.getCoinInfo(coin);
         double adjustedAmount = DecimalUtil.floor(amount, coinNetworkInformationObject.getWithdrawIntegerMultiple());
 
         waitForBalance(adjustedAmount, coin);
-        WithdrawInitResponse withdrawInitResponse = binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, withdrawWallet, adjustedAmount);
-        WithdrawUpdateListener prevListener = withdrawUpdateListenerMap.putIfAbsent(withdrawOrderId, withdrawUpdateListener);
-        if (prevListener != null) {
+        binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, withdrawWallet, adjustedAmount);
+        SwapTransaction swapTransaction = new SwapTransaction(amount,amount, TransactionType.BINANCE_WITHDRAW,
+                swapPosition.getInstrument());
+        swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
+        swapTransaction.setPositionId(swapPosition.getId());
+
+        SwapTransaction prevTransaction = withdrawTransactionsMap.putIfAbsent(withdrawOrderId, swapTransaction);
+        if (prevTransaction != null) {
             throw new IllegalStateException(String.format("withdrawal order '%s' isn't unique", withdrawOrderId));
         }
-        return withdrawInitResponse.getId();
+        return swapTransaction;
     }
 
     private void waitForBalance(double needBalance, String coin) {

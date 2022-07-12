@@ -10,15 +10,13 @@ import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.binance.BinanceDepositService;
 import com.aa.binarb.service.binance.BinanceWithdrawalService;
-import com.aa.binarb.service.binance.WithdrawStatus;
-import com.aa.binarb.service.binance.WithdrawUpdateListener;
-import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
@@ -133,7 +131,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                 submitWithdrawalRequest(swapPosition, swapPositionRepository);
             } else if (positionStatus == PositionStatus.BINANCE_WITHDRAW_DONE) {
                 Double quoteCurrencyPriceForPair = PositionPnlCalculatorUtil.getQuoteCurrencyPriceForPair(swapPosition.getInstrument());
-                double withdrawalFee = quoteCurrencyPriceForPair != null ? swapPosition.getBinanceWithdrawHistoryObject().getTransactionFee() * quoteCurrencyPriceForPair : 0.0;
+                SwapTransaction withdrawTransaction = swapTransactionRepository.getById(swapPosition.getBinanceWithdrawTransactionId());
+                double withdrawalFee = quoteCurrencyPriceForPair != null ? withdrawTransaction.getBinanceWithdrawHistoryObject().getTransactionFee() * quoteCurrencyPriceForPair : 0.0;
                 swapPosition.setTotalExitFeeUsd(swapPosition.getTotalExitFeeUsd() + withdrawalFee);
 
                 swapPosition.setPositionStatus(PositionStatus.FINISHED);
@@ -164,29 +163,12 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
             try {
                 log.info("Binance withdrawal for {} of size {} is about to submit", quoteCurrency, amountOut);
-                String withdrawalInitId = binanceWithdrawalService.withdraw(UUID.randomUUID().toString(), quoteCurrency, amountOut,
-                        new WithdrawUpdateListener() {
-                            @Override
-                            public void onUpdate(WithdrawStatus status, WithdrawHistoryObject withdrawHistoryObject) {
-                                switch (status) {
-                                    case COMPLETED:
-                                        swapPosition.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
-                                        swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_DONE); // saves in PositionStatusChangeListener
-                                        break;
-                                    case CANCELLED:
-                                    case REJECTED:
-                                    case FAILURE:
-                                        swapPosition.setBinanceWithdrawHistoryObject(withdrawHistoryObject);
-                                        swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
-                                        swapPositionRepository.save(swapPosition);
-                                        sendTG(String.format("Withdrawal failed for %s", swapPosition.getInstrument()));
-                                        break;
-                                    default:
-                                        // skip as not important
-                                }
-                            }
-                        });
-                log.info("Binance withdrawalInitId {} for {} of size {} has been submitted", withdrawalInitId, quoteCurrency, amountOut);
+                String withdrawId = UUID.randomUUID().toString();
+                SwapTransaction swapTransaction = binanceWithdrawalService.withdraw(swapPosition, withdrawId, quoteCurrency, amountOut, new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_WITHDRAW_DONE, PositionStatus.BINANCE_WITHDRAW_FAILED));
+                swapTransactionRepository.save(swapTransaction);
+                swapPosition.setBinanceWithdrawTransactionId(swapTransaction.getId());
+                swapPositionRepository.save(swapPosition);
+                log.info("Binance withdrawalInitId {} for {} of size {} has been submitted", withdrawId, quoteCurrency, amountOut);
             } catch (Exception e) {
                 log.error("Error in Binance withdrawal call for {}", quoteCurrency, e);
                 swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
