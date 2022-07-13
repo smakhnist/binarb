@@ -27,4 +27,5 @@ public class PriceResponse {
     List<Pair> bidPairs;
     double amount;
     Long dexRTDepartureTime;
+    Long latestChangeBlockNumber;
 }

@@ -86,6 +86,7 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 .primaryDexBidPairs(priceResponse.getBidPairs())
                 .primaryDexAskPairs(priceResponse.getAskPairs())
                 .primaryDexTime(new Date(priceResponse.getTime()))
+                .primaryDexLatestChangeBlockNumber(priceResponse.getLatestChangeBlockNumber())
                 .benchmarkBid(databankQuote.getBid())
                 .benchmarkAsk(databankQuote.getAsk())
                 .benchmarkBidSize(databankQuote.getBidSize())

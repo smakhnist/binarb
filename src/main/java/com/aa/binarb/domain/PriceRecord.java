@@ -28,6 +28,7 @@ public class PriceRecord {
     private double primaryDexAsk;
     private double primaryDexBidSize;
     private double primaryDexAskSize;
+    private Long primaryDexLatestChangeBlockNumber;
 
     @JsonIgnore
     private List<Pair> primaryDexPairs;
