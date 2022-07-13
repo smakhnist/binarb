@@ -2,6 +2,7 @@ package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
+import com.aa.binarb.service.blockchain.abi.DexAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
@@ -109,7 +110,7 @@ public class BlockchainDexService {
         }
     }
 
-    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId, List<String> path) {
+    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId, List<String> path, int extraGasPrice) {
         SwapResponse swapResponse = new SwapResponse();
         swapResponse.setRequestTime(NtpDateProvider.getAsDate());
 
@@ -125,9 +126,10 @@ public class BlockchainDexService {
 
         String txHash;
 
+        DexAbi dexAbi = DexAbi.load(dexTokenId, web3j, credentials, new StaticGasProvider(formatGasPrice(GAS_PRICE + extraGasPrice), BigInteger.valueOf(GAS_LIMIT)));
         if (isBnb(tokenFrom)) {
             log.info("swap bnb to tokens");
-            String data = dexAbiProvider.get(dexTokenId).swapExactETHForTokens(amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+            String data = dexAbi.swapExactETHForTokens(amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             txHash = sendTransaction(dexTokenId, data, amountInWei);
         } else if (isBnb(tokenTo)) {
             log.info("swap tokens to bnb");
@@ -135,9 +137,9 @@ public class BlockchainDexService {
             String data;
 
             if (tokenInfoFrom.isTokenTransferFee()) {
-                data = dexAbiProvider.get(dexTokenId).swapExactTokensForETHSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+                data = dexAbi.swapExactTokensForETHSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             } else {
-                data = dexAbiProvider.get(dexTokenId).swapExactTokensForETH(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+                data = dexAbi.swapExactTokensForETH(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }
             txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO);
 
@@ -147,9 +149,9 @@ public class BlockchainDexService {
             String data;
 
             if (tokenInfoFrom.isTokenTransferFee()) {
-                data = dexAbiProvider.get(dexTokenId).swapExactTokensForTokensSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+                data = dexAbi.swapExactTokensForTokensSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }else {
-                data = dexAbiProvider.get(dexTokenId).swapExactTokensForTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+                data = dexAbi.swapExactTokensForTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }
             txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO);
         }

@@ -50,7 +50,9 @@ public class BlockchainSwapService {
         executorService = (ThreadPoolExecutor) Executors.newFixedThreadPool(THREAD_POOL_SIZE);
     }
 
-    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, String dexTokenId, double amountIn, Double minAmountOut, Double requestedPrice, List<String> path, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
+    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, String dexTokenId, double amountIn,
+                                Double minAmountOut, Double requestedPrice, List<String> path, int extraGasPrice, TransactionType transactionType,
+                                TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
         // we must to precise size value, otherwise we could have insufficient of funds to swap
@@ -64,16 +66,16 @@ public class BlockchainSwapService {
         swapTransactionRepository.save(swapTransaction);
         log.info("save created transaction {} millis", stopWatch.stop());
 
-        perform(swapTransaction, entryTokenId, exitTokenId, dexTokenId, path);
+        perform(swapTransaction, entryTokenId, exitTokenId, dexTokenId, path, extraGasPrice);
 
         return swapTransaction;
     }
 
-    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId, List<String> path) {
+    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId, List<String> path, int extraGasPrice) {
         executorService.execute(() -> {
             try {
                 SwapResponse swapResponse = dexService
-                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, path);
+                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, path, extraGasPrice);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 
