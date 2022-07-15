@@ -99,6 +99,7 @@ public class DexRTServiceImpl implements DexRTService{
                         priceResponse.setPair(dexOfferRT.getPair());
                         priceResponse.setTime(dexOfferRT.getTime());
                         priceResponse.setDexRTDepartureTime(dexOfferRT.getDepartureTime());
+                        priceResponse.setLatestChangeBlockNumber(dexOfferRT.getLatestChangeBlockNumber());
 
                         InstrumentKey instrumentKey = new InstrumentKey(dexOfferRT.getPair(), DexInfo.valueOf(dexOfferRT.getDex()));
                         lastPricesMap.putIfAbsent(instrumentKey, new TreeMap<>(Comparator.reverseOrder()));

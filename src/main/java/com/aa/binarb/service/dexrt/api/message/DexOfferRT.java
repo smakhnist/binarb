@@ -41,5 +41,8 @@ public class DexOfferRT extends RTMessage {
 
     @JsonProperty(value = "departure_time")
     private long departureTime;
+
+    @JsonProperty(value="latest_change_block_number")
+    private Long latestChangeBlockNumber;
 }
 
