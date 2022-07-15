@@ -25,9 +25,7 @@ import java.util.Map;
 @Slf4j
 public class TokenInfoService {
 
-    private Web3j web3j;
     private Credentials credentials;
-    private StaticGasProvider staticGasProvider;
 
     @Value("${blockchain.info.node.url}")
     private String NODE_URL;
@@ -47,11 +45,11 @@ public class TokenInfoService {
 
     @PostConstruct
     private void postConstruct() {
-        web3j = Web3j.build(BlockchainUtils.getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
+        Web3j web3j = Web3j.build(BlockchainUtils.getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
 
         credentials = Credentials.create(WALLET_PRIVATE_KEY);
         // for getting price we don't need gas
-        staticGasProvider = new StaticGasProvider(BigInteger.valueOf(0), BigInteger.valueOf(0));
+        StaticGasProvider staticGasProvider = new StaticGasProvider(BigInteger.valueOf(0), BigInteger.valueOf(0));
         coinAbiProvider = new CoinAbiProvider(web3j, credentials, staticGasProvider);
     }
 

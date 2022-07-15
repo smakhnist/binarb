@@ -2,6 +2,7 @@ package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
+import com.aa.binarb.service.blockchain.abi.DexAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
@@ -72,6 +73,9 @@ public class BlockchainDexService {
     @ReloadableValue("${binarb.transactions.gas.price}")
     private Integer GAS_PRICE;
 
+    @ReloadableValue("${binarb.transactions.gas.price.dex}")
+    private Integer DEX_GAS_PRICE;
+
     @ReloadableValue("${binarb.transactions.deadline.seconds}")
     private Integer DEADLINE_SECONDS;
 
@@ -109,7 +113,7 @@ public class BlockchainDexService {
         }
     }
 
-    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId, List<String> path) {
+    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId, List<String> path, int extraGasPrice) {
         SwapResponse swapResponse = new SwapResponse();
         swapResponse.setRequestTime(NtpDateProvider.getAsDate());
 
@@ -128,7 +132,7 @@ public class BlockchainDexService {
         if (isBnb(tokenFrom)) {
             log.info("swap bnb to tokens");
             String data = dexAbiProvider.get(dexTokenId).swapExactETHForTokens(amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
-            txHash = sendTransaction(dexTokenId, data, amountInWei);
+            txHash = sendTransaction(dexTokenId, data, amountInWei, DEX_GAS_PRICE + extraGasPrice);
         } else if (isBnb(tokenTo)) {
             log.info("swap tokens to bnb");
             approveIfNeed(tokenInfoFrom, amountInWei, dexTokenId);
@@ -139,7 +143,7 @@ public class BlockchainDexService {
             } else {
                 data = dexAbiProvider.get(dexTokenId).swapExactTokensForETH(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }
-            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO);
+            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, DEX_GAS_PRICE + extraGasPrice);
 
         }else {
             approveIfNeed(tokenInfoFrom, amountInWei, dexTokenId);
@@ -151,7 +155,7 @@ public class BlockchainDexService {
             }else {
                 data = dexAbiProvider.get(dexTokenId).swapExactTokensForTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }
-            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO);
+            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, DEX_GAS_PRICE + extraGasPrice);
         }
 
         swapResponse.setTransactionHash(txHash);
@@ -170,7 +174,7 @@ public class BlockchainDexService {
 
                 String data = coinAbiProvider.get(tokenInfo.getTokenId()).approve(dexTokenId,  approveValue).encodeFunctionCall();
 
-                String txHash = sendTransaction(tokenInfo.getTokenId(), data, BigInteger.ZERO);
+                String txHash = sendTransaction(tokenInfo.getTokenId(), data, BigInteger.ZERO, GAS_PRICE);
 
                 // wait for complete
                 TransactionReceiptProcessor receiptProcessor = new PollingTransactionReceiptProcessor(
@@ -202,19 +206,19 @@ public class BlockchainDexService {
         String txHash;
 
         if (isBnb(tokenId)) {
-            txHash = sendTransaction(recipient, "", amountWei);
+            txHash = sendTransaction(recipient, "", amountWei, GAS_PRICE);
         } else {
             String data = coinAbiProvider.get(tokenId).transfer(recipient, amountWei).encodeFunctionCall();
-            txHash = sendTransaction(tokenId, data, BigInteger.ZERO);
+            txHash = sendTransaction(tokenId, data, BigInteger.ZERO, GAS_PRICE);
         }
 
         return new TransferResponse(txHash);
     }
 
-    private String sendTransaction(String to, String data, BigInteger value) {
+    private String sendTransaction(String to, String data, BigInteger value, int gasPrice) {
         long nonce = getNonceAndIncrement();
         log.info(String.format("Send transaction with nonce %s", nonce));
-        RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), staticGasProvider.getGasPrice(), staticGasProvider.getGasLimit(), to, value, data);
+        RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), formatGasPrice(gasPrice), staticGasProvider.getGasLimit(), to, value, data);
         EthSendTransaction ethSendTransaction;
         try {
             ethSendTransaction =  manager.signAndSend(rawTransaction);

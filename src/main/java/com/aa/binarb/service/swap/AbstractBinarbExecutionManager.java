@@ -1,5 +1,13 @@
 package com.aa.binarb.service.swap;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
@@ -26,13 +34,6 @@ import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
-
 @RequiredArgsConstructor
 @Slf4j
 public abstract class AbstractBinarbExecutionManager implements BinarbExecutionManager {
@@ -53,6 +54,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @ReloadableValue("${binarb.trading.min.entry.slippage.percent}")
     protected Double MIN_ENTRY_SLIPPAGE_PERCENT; // minimal slippage for position entry
+
+    @ReloadableValue("${binarb.trading.entry.extra.gas.per.gross.pnl.percent.point}")
+    protected Integer EXTRA_GAS_PER_GROSS_PNL_PERCENT_POINT; // extra gas premium for a miner per each 1% of diff with benchmark price (considered exit floor spread)
 
     @ReloadableValue("${binarb.trading.exit.slippage.percent}")
     protected Double EXIT_SLIPPAGE_PERCENT; // slippage for exiting out of position
@@ -185,6 +189,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + minDesiredProfitPercent);
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
+        int extraGasPrice = (int) (Optional.ofNullable(EXTRA_GAS_PER_GROSS_PNL_PERCENT_POINT).orElse(0) * (acceptableSlippagePercent + minDesiredProfitPercent));
+        swapPosition.setEntryExtraGasPrice(extraGasPrice);
+
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
         double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, acceptableSlippagePercent);
         StopWatch2 stopWatch = new StopWatch2();
@@ -194,7 +201,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
                 instrument.getPair(), instrument.getExchangeTokenId(), tradeSize, minAmountOut, askPriceEntryFloor,
-                entryPriceRecord.getPrimaryDexAskPath(), TransactionType.ENTRY,
+                entryPriceRecord.getPrimaryDexAskPath(), extraGasPrice, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());
