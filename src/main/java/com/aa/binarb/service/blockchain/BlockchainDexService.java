@@ -129,10 +129,9 @@ public class BlockchainDexService {
 
         String txHash;
 
-        DexAbi dexAbi = DexAbi.load(dexTokenId, web3j, credentials, new StaticGasProvider(formatGasPrice(DEX_GAS_PRICE), BigInteger.valueOf(GAS_LIMIT)));
         if (isBnb(tokenFrom)) {
             log.info("swap bnb to tokens");
-            String data = dexAbi.swapExactETHForTokens(amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+            String data = dexAbiProvider.get(dexTokenId).swapExactETHForTokens(amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             txHash = sendTransaction(dexTokenId, data, amountInWei, DEX_GAS_PRICE + extraGasPrice);
         } else if (isBnb(tokenTo)) {
             log.info("swap tokens to bnb");
@@ -140,9 +139,9 @@ public class BlockchainDexService {
             String data;
 
             if (tokenInfoFrom.isTokenTransferFee()) {
-                data = dexAbi.swapExactTokensForETHSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+                data = dexAbiProvider.get(dexTokenId).swapExactTokensForETHSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             } else {
-                data = dexAbi.swapExactTokensForETH(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+                data = dexAbiProvider.get(dexTokenId).swapExactTokensForETH(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }
             txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, DEX_GAS_PRICE + extraGasPrice);
 
@@ -152,9 +151,9 @@ public class BlockchainDexService {
             String data;
 
             if (tokenInfoFrom.isTokenTransferFee()) {
-                data = dexAbi.swapExactTokensForTokensSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+                data = dexAbiProvider.get(dexTokenId).swapExactTokensForTokensSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }else {
-                data = dexAbi.swapExactTokensForTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
+                data = dexAbiProvider.get(dexTokenId).swapExactTokensForTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }
             txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, DEX_GAS_PRICE + extraGasPrice);
         }
