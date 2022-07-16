@@ -47,31 +47,29 @@ public class BinanceDepositService {
     private void schedule() {
         scheduledExecutorService.scheduleAtFixedRate(() -> {
             try {
-                synchronized (pendingTransactions) {
-                    for (Iterator<SwapTransaction> iterator = pendingTransactions.iterator(); iterator.hasNext(); ) {
-                        SwapTransaction swapTransaction = iterator.next();
-                        if (swapTransaction.getTransactionHash() != null) { // if transaction sended
-                            String txHash = swapTransaction.getTransactionHash();
-                            try {
-                                DepositHistoryObject depositHistoryObject = binanceDirectApiService.getDepositUpdate(txHash);
-                                DepositStatus depositStatus = DepositStatus.fromCode(depositHistoryObject.getStatus());
-                                if (depositStatus.equals(DepositStatus.SUCCESS)) {
-                                    iterator.remove();
-                                    SwapPosition swapPosition = positions.remove(swapTransaction.getPositionId());
-                                    swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_DONE);
-                                }
-                            } catch (ObjectNotFoundException e) {
-                                // nothing. It's ok
-                            } catch (Exception e) {
-                                log.error("Unable to execute scheduled task for tx '{}'", txHash, e);
+                for (Iterator<SwapTransaction> iterator = pendingTransactions.iterator(); iterator.hasNext(); ) {
+                    SwapTransaction swapTransaction = iterator.next();
+                    if (swapTransaction.getTransactionHash() != null) { // if transaction sended
+                        String txHash = swapTransaction.getTransactionHash();
+                        try {
+                            DepositHistoryObject depositHistoryObject = binanceDirectApiService.getDepositUpdate(txHash);
+                            DepositStatus depositStatus = DepositStatus.fromCode(depositHistoryObject.getStatus());
+                            if (depositStatus.equals(DepositStatus.SUCCESS)) {
+                                iterator.remove();
+                                SwapPosition swapPosition = positions.remove(swapTransaction.getPositionId());
+                                swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_DONE);
                             }
+                        } catch (ObjectNotFoundException e) {
+                            // nothing. It's ok
+                        } catch (Exception e) {
+                            log.error("Unable to execute scheduled task for tx '{}'", txHash, e);
                         }
+                    }
 
-                        if (swapTransaction.getStatus().isError()) {
-                            iterator.remove();
-                            SwapPosition swapPosition = positions.remove(swapTransaction.getPositionId());
-                            swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_FAILED);
-                        }
+                    if (swapTransaction.getStatus().isError()) {
+                        iterator.remove();
+                        SwapPosition swapPosition = positions.remove(swapTransaction.getPositionId());
+                        swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_FAILED);
                     }
                 }
             } catch (Exception e) {
