@@ -1,8 +1,11 @@
 package com.aa.binarb.service.blockchain;
 
+import java.math.BigInteger;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
-import com.aa.binarb.service.blockchain.abi.DexAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
@@ -30,9 +33,6 @@ import org.web3j.tx.gas.StaticGasProvider;
 import org.web3j.tx.response.PollingTransactionReceiptProcessor;
 import org.web3j.tx.response.TransactionReceiptProcessor;
 
-import java.math.BigInteger;
-import java.util.List;
-
 ;
 
 @Service
@@ -49,7 +49,7 @@ public class BlockchainDexService {
     private CoinAbiProvider coinAbiProvider;
     private DexAbiProvider dexAbiProvider;
 
-    private long nonce = 0L;
+    private final AtomicLong nonce = new AtomicLong();
 
     private final int CHECK_NONCE_PERIOD = 60000;
 
@@ -91,9 +91,10 @@ public class BlockchainDexService {
         dexAbiProvider = new DexAbiProvider(web3j, credentials, staticGasProvider);
 
         try {
-            nonce = getActualNonce();
+            nonce.set(getActualNonce());
         } catch (Exception e) {
             log.error("Failed to get nonce on start", e);
+            throw new IllegalStateException("Failed to get nonce on start", e);
         }
     }
 
@@ -102,10 +103,17 @@ public class BlockchainDexService {
     private void updateNonce() {
         try {
             long actualNonce = getActualNonce();
-            if (actualNonce > nonce) {
-                synchronized (LOCK) {
-                    log.info(String.format("Updated nonce from %s to %s", nonce, actualNonce));
-                    nonce = actualNonce;
+            long nonceValue = nonce.get();
+            if (nonceValue < actualNonce) {
+                log.warn("Scheduled nonce validation task determined presumable mismatch of nonce value: {} and actualNonce value: {}", nonceValue, actualNonce);
+                synchronized (nonce) { // doing additional blocking check and now sync the getActualNonce() call and getNonceAndIncrement() / reduceNonce() methods
+                    long actualNonceConfirm = getActualNonce();
+                    if (nonce.get() < actualNonceConfirm) {
+                        log.info("Sync call validation confirms actual actualNonce is {}, updating current nonce {}", actualNonceConfirm, nonce);
+                        nonce.set(actualNonceConfirm);
+                    } else {
+                        log.info("Never mind. Synchronized confirmation call confirms nonce is {}", actualNonce);
+                    }
                 }
             }
         } catch (Exception e) {
@@ -217,38 +225,37 @@ public class BlockchainDexService {
 
     private String sendTransaction(String to, String data, BigInteger value, int gasPrice) {
         long nonce = getNonceAndIncrement();
-        log.info(String.format("Send transaction with nonce %s", nonce));
+        log.info("Send transaction with nonce {}", nonce);
         RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), formatGasPrice(gasPrice), staticGasProvider.getGasLimit(), to, value, data);
         EthSendTransaction ethSendTransaction;
         try {
             ethSendTransaction =  manager.signAndSend(rawTransaction);
         } catch (Exception e) {
-            reduceNonce();
+            nonce = decrementNonce();
+            log.info("Nonce decremented due to signAndSend transaction exception. Nonce is {} now", nonce);
             throw new RuntimeException(String.format("Failed to send raw transaction %s", rawTransaction), e);
         }
 
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
             return ethSendTransaction.getTransactionHash();
         }else {
-            reduceNonce();
+            nonce = decrementNonce();
+            log.info("Nonce decremented due to undefined tx hash. Nonce is {} now", nonce);
             throw new RuntimeException(String.format("Error send transaction (%s) : %s", rawTransaction, ethSendTransaction.getError().getMessage()));
         }
     }
 
-    private void reduceNonce() {
-        // reduce nonce if transaction was not send
-        synchronized (LOCK) {
-            nonce--;
+    // reduce nonce if transaction was not send
+    private long decrementNonce() {
+        synchronized (nonce) { // yes, even thought AtomicLong is thread-safe we synchronize with nonce validation scheduled task
+            return nonce.decrementAndGet();
         }
     }
 
     private long getNonceAndIncrement() {
-        long returnNonce;
-        synchronized (LOCK) {
-            returnNonce = nonce;
-            nonce++;
+        synchronized (nonce) { // yes, even thought AtomicLong is thread-safe we synchronize with nonce validation scheduled task
+            return nonce.getAndIncrement();
         }
-        return returnNonce;
     }
 
     private BigInteger formatGasPrice(Integer gasPrice) {
@@ -262,5 +269,4 @@ public class BlockchainDexService {
     private long getActualNonce() throws Exception{
         return web3j.ethGetTransactionCount(credentials.getAddress(), DefaultBlockParameterName.LATEST).send().getTransactionCount().longValue();
     }
-
 }
