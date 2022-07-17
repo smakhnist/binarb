@@ -6,7 +6,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
-import com.aa.binarb.service.blockchain.abi.DexAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
