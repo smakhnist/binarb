@@ -104,11 +104,11 @@ public class BlockchainDexService {
         try {
             long actualNonce = getActualNonce();
             long nonceValue = nonce.get();
-            if (nonceValue != actualNonce) {
+            if (nonceValue < actualNonce) {
                 log.warn("Scheduled nonce validation task determined presumable mismatch of nonce value: {} and actualNonce value: {}", nonceValue, actualNonce);
                 synchronized (nonce) { // doing additional blocking check and now sync the getActualNonce() call and getNonceAndIncrement() / reduceNonce() methods
                     long actualNonceConfirm = getActualNonce();
-                    if (nonce.get() != actualNonceConfirm) {
+                    if (nonce.get() < actualNonceConfirm) {
                         log.info("Sync call validation confirms actual actualNonce is {}, updating current nonce {}", actualNonceConfirm, nonce);
                         nonce.set(actualNonceConfirm);
                     } else {
