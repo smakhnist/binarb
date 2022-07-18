@@ -73,9 +73,6 @@ public class BlockchainDexService {
     @ReloadableValue("${binarb.transactions.gas.price}")
     private Integer GAS_PRICE;
 
-    @ReloadableValue("${binarb.transactions.gas.price.dex}")
-    private Integer DEX_GAS_PRICE;
-
     @ReloadableValue("${binarb.transactions.deadline.seconds}")
     private Integer DEADLINE_SECONDS;
 
@@ -121,7 +118,7 @@ public class BlockchainDexService {
         }
     }
 
-    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId, List<String> path, int extraGasPrice) {
+    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId, List<String> path, int gasPrice) {
         SwapResponse swapResponse = new SwapResponse();
         swapResponse.setRequestTime(NtpDateProvider.getAsDate());
 
@@ -140,7 +137,7 @@ public class BlockchainDexService {
         if (isBnb(tokenFrom)) {
             log.info("swap bnb to tokens");
             String data = dexAbiProvider.get(dexTokenId).swapExactETHForTokens(amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
-            txHash = sendTransaction(dexTokenId, data, amountInWei, DEX_GAS_PRICE + extraGasPrice);
+            txHash = sendTransaction(dexTokenId, data, amountInWei, gasPrice);
         } else if (isBnb(tokenTo)) {
             log.info("swap tokens to bnb");
             approveIfNeed(tokenInfoFrom, amountInWei, dexTokenId);
@@ -151,7 +148,7 @@ public class BlockchainDexService {
             } else {
                 data = dexAbiProvider.get(dexTokenId).swapExactTokensForETH(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }
-            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, DEX_GAS_PRICE + extraGasPrice);
+            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, gasPrice);
 
         }else {
             approveIfNeed(tokenInfoFrom, amountInWei, dexTokenId);
@@ -163,7 +160,7 @@ public class BlockchainDexService {
             }else {
                 data = dexAbiProvider.get(dexTokenId).swapExactTokensForTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
             }
-            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, DEX_GAS_PRICE + extraGasPrice);
+            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, gasPrice);
         }
 
         swapResponse.setTransactionHash(txHash);

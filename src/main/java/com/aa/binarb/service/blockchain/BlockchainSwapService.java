@@ -51,7 +51,7 @@ public class BlockchainSwapService {
     }
 
     public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, String dexTokenId, double amountIn,
-                                Double minAmountOut, Double requestedPrice, List<String> path, int extraGasPrice, TransactionType transactionType,
+                                Double minAmountOut, Double requestedPrice, List<String> path, int gasPrice, TransactionType transactionType,
                                 TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
@@ -66,16 +66,16 @@ public class BlockchainSwapService {
         swapTransactionRepository.save(swapTransaction);
         log.info("save created transaction {} millis", stopWatch.stop());
 
-        perform(swapTransaction, entryTokenId, exitTokenId, dexTokenId, path, extraGasPrice);
+        perform(swapTransaction, entryTokenId, exitTokenId, dexTokenId, path, gasPrice);
 
         return swapTransaction;
     }
 
-    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId, List<String> path, int extraGasPrice) {
+    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId, List<String> path, int gasPrice) {
         executorService.execute(() -> {
             try {
                 SwapResponse swapResponse = dexService
-                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, path, extraGasPrice);
+                        .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, path, gasPrice);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 
