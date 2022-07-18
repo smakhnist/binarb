@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class BinanceWithdrawalService {
 
-    private static final int WITHDRAW_STATUS_UPDATE_DELAY_SECONDS = 10;
+    private static final int WITHDRAW_STATUS_UPDATE_DELAY_SECONDS = 5;
     private static final int ACCOUNT_INFO_UPDATE_DELAY_SECONDS = 1;
     private static final int WAIT_AFTER_BALANCE_CONFIRM_SECONDS = 3;
     private static final int ACCOUNT_INFO_UPDATE_MAX_ATTEMPTS = 10;

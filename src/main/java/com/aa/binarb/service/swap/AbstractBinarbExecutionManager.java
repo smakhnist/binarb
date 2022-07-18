@@ -55,6 +55,12 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.trading.min.entry.slippage.percent}")
     protected Double MIN_ENTRY_SLIPPAGE_PERCENT; // minimal slippage for position entry
 
+    @ReloadableValue("${binarb.transactions.swap.gas.price}")
+    protected Integer SWAP_GAS_PRICE;
+
+    @ReloadableValue("${binarb.transactions.swap.gas.price.dex.liquidity}")
+    protected Integer SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
+
     @ReloadableValue("${binarb.trading.entry.extra.gas.per.gross.pnl.percent.point}")
     protected Integer EXTRA_GAS_PER_GROSS_PNL_PERCENT_POINT; // extra gas premium for a miner per each 1% of diff with benchmark price (considered exit floor spread)
 
@@ -198,10 +204,11 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPositionRepository.save(swapPosition);
         log.info("save SwapPosition {} millis", stopWatch.stop());
 
+        int gasPrice = (Boolean.TRUE.equals(entryPriceRecord.getIsPrimaryUpdate()) ? SWAP_GAS_PRICE_ON_DEX_LIQUIDITY : SWAP_GAS_PRICE) + extraGasPrice;
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
                 instrument.getPair(), instrument.getExchangeTokenId(), tradeSize, minAmountOut, askPriceEntryFloor,
-                entryPriceRecord.getPrimaryDexAskPath(), extraGasPrice, TransactionType.ENTRY,
+                entryPriceRecord.getPrimaryDexAskPath(), gasPrice, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());
