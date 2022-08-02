@@ -58,8 +58,8 @@ public class TransactionStatusManager {
     @Scheduled(fixedDelayString = "${binarb.transaction.status.manager.scheduled.fixed.delay}")
     private void updateTransactionStatus() {
         List<SwapTransaction> inProgressTransactions = swapTransactionRepository.findByStatus(TransactionStatus.IN_PROGRESS);
-        // filter out BINANCE_CEX_EXECUTION
-        inProgressTransactions = inProgressTransactions.stream().filter(t -> t.getTransactionType() != TransactionType.BINANCE_CEX_EXECUTION).collect(Collectors.toList());
+        // filter out BINANCE_CEX_EXECUTION and BINANCE_CEX_EXECUTION
+        inProgressTransactions = inProgressTransactions.stream().filter(t -> !TransactionType.NOT_BLOCKCHAIN_TRANSACTION_TYPES.contains(t.getTransactionType())).collect(Collectors.toList());
 
         for (SwapTransaction swapTransaction : inProgressTransactions) {
             String transactionHash = swapTransaction.getTransactionHash();
