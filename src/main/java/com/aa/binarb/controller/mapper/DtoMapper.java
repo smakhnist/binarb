@@ -36,6 +36,14 @@ public class DtoMapper {
     public SwapTransactionDto toDto(SwapTransaction swapTransaction) throws InvocationTargetException, IllegalAccessException {
         SwapTransactionDto swapTransactionDto = new SwapTransactionDto();
         ReflectionUtil.resetProperties(swapTransaction, swapTransactionDto);
+
+        // populating transaction execution block number
+        Integer blockNumber = swapTransaction.getTransactionReceiptResponse() != null
+                && swapTransaction.getTransactionReceiptResponse().getTransactionReceipt() != null
+                && swapTransaction.getTransactionReceiptResponse().getTransactionReceipt().getBlockNumber() != null
+                ? swapTransaction.getTransactionReceiptResponse().getTransactionReceipt().getBlockNumber().intValue() : null;
+        swapTransactionDto.setBlockNumber(blockNumber);
+
         return swapTransactionDto;
     }
 
