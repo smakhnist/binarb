@@ -15,7 +15,4 @@ public interface PriceRecordSupplier {
     boolean isRunning();
 
     void addFeedListener(IFeedListener feedListener);
-
-    @Deprecated
-    void onEntrySignal(PriceRecord priceRecord, Instrument instrument);
 }

@@ -2,6 +2,7 @@ package com.aa.binarb.service.swap;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
+import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionRepository;
@@ -34,12 +35,19 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
 
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
-        throw new NotImplementedException("todo");
+        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier,
+                new DexArbitrageExecutionManager.DexArbitragePositionStatusChangeListener());
     }
 
     @Override
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
-        // todo kaniztra. Reusing logic from SpreadHuntExecutionManager, but sending to exit dex floor with price exitPriceRecord.benchmarkBid
-        throw new NotImplementedException("todo");
+        position.setPositionStatus(PositionStatus.FINISHED);
+    }
+
+    public class DexArbitragePositionStatusChangeListener implements PositionStatusChangeListener {
+        @Override
+        public void onStatusChange(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
+
+        }
     }
 }

@@ -54,7 +54,6 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     @Override
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
-        // todo: here is immediate close strategy, add another types (arbitrage spread, trailing stop)
         return position.getPositionStatus() == PositionStatus.BINANCE_DEPOSIT_DONE;
     }
 

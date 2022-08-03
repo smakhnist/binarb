@@ -199,8 +199,4 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
         }
         this.feedListener = feedListener;
     }
-
-    @Override
-    public void onEntrySignal(PriceRecord priceRecord, Instrument instrument) {
-    }
 }

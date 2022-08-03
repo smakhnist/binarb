@@ -120,7 +120,6 @@ public class BinarbEngine {
             if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument, sizeMultiplier)) {
                 int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
-                    priceRecordSupplier.onEntrySignal(priceRecord, instrument);
                     log.info(String.format("got signal on %s", instrument.getPair()));
 
                     if (checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(instrument)) {

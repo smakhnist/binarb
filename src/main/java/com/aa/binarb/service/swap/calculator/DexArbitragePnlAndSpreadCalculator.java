@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Conditional(StrategyType.DEX_ARBITRAGE_CONDITION.class)
 public class DexArbitragePnlAndSpreadCalculator implements PnlAndSpreadCalculator {
     public double currentInOutSpreadPercent(PriceRecord priceRecord) {
-        double diff = priceRecord.getPrimaryDexAsk() - priceRecord.getBenchmarkBid();
+        double diff = priceRecord.getPrimaryDexAsk() - priceRecord.getPrimaryDexBid();
         return 100.0 * diff / priceRecord.getPrimaryDexAsk();
     }
 
