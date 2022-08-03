@@ -41,11 +41,7 @@ public class SwapTransactionDto {
     private Date finishDate;
 
     private SwapCoreInfo swapCoreInfo;
-
-    // we specifically dont want api response objects in Dto (they are stored in db and it's enough)
-    // private TransactionDetailsApiResponse transactionDetailsApiResponse;
-    // private TransactionReceiptApiResponse transactionReceiptApiResponse;
-    // private SwapResponse initiateSwapResponse;
+    private Integer blockNumber;
 
     private String errorReason;
     private TransactionStatus status;

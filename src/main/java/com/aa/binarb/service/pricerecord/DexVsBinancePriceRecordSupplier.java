@@ -22,7 +22,6 @@ import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
-import com.aa.binarb.util.StopWatch2;
 import com.aa.binarb.util.ThreadUtil;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +54,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
     private List<Double> actualAmountMultipliers;
 
     private Map<String, ThreadPoolExecutor> instrumentToExecutor;
-    private ThreadPoolExecutor lastExecutorInMap;
 
 
     private IFeedListener feedListener;
@@ -129,9 +127,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
                 log.error("Failed process price", e);
             }
         });
-        if (PRICE_RECORD_POOL_SIZE == 1 || executor != lastExecutorInMap) { // last executor may have a smaller set of instruments to serve
-            healthMonitor.getBinarbProcessorPoolQueueSize().add(executor.getQueue().size());
-        }
     }
 
     private void onDexPriceUpdate(InstrumentKey instrumentKey, PriceResponse priceResponse) {
@@ -176,7 +171,6 @@ public class DexVsBinancePriceRecordSupplier implements PriceRecordSupplier {
             instrumentToExecutor.put(instrument.getPair(), executor);
             ++i;
         }
-        lastExecutorInMap = executors.get(executors.size() - 1);
 
         databankService.subscribe(this::onDatabankPriceUpdate);
         dexRTService.subscribe(actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);

@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class BinanceDepositService {
 
-    private static final int DEPOSIT_STATUS_UPDATE_DELAY_SECONDS = 10;
+    private static final int DEPOSIT_STATUS_UPDATE_DELAY_SECONDS = 1;
 
     private final BinanceDirectApiService binanceDirectApiService;
     private final BlockchainTransferService blockchainTransferService;
