@@ -13,8 +13,8 @@ import com.aa.binarb.service.instruments.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
+import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
-import com.aa.binarb.util.DecimalUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -41,6 +41,7 @@ public class BinarbEngine {
     private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
+    private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
 
@@ -134,7 +135,7 @@ public class BinarbEngine {
             }
         }
         priceRecorder.save(instrument.getKey(), priceRecord, sizeMultiplier);
-        healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), priceRecord.calculateAndGetDiffPercent());
+        healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord));
     }
 
     private SwapPosition getActivePosition(InstrumentKey instrumentKey) {

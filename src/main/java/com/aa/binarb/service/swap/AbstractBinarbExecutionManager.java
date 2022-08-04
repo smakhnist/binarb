@@ -91,14 +91,14 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
             return false;
         }
 
-        double diffPercent = priceRecord.calculateAndGetDiffPercent();
+        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord);
         if (AUDIT_DIFF_PERCENT_VALUE != null) {
             auditDiffPercent(priceRecord, diffPercent, instrument);
         }
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
-        double targetProfitConsiderSpread = priceRecord.calculateAndGetDiffPercent() - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - spread;
+        double targetProfitConsiderSpread = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord) - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - spread;
         if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
 
@@ -179,7 +179,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
-        double entryDiffPercent = entryPriceRecord.calculateAndGetDiffPercent();
+        double entryDiffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(entryPriceRecord);
         swapPosition.setEntryDiffPercent(entryDiffPercent);
 
         double inOutSpreadPercent = pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord);

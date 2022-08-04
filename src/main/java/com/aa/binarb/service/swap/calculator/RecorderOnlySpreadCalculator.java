@@ -16,4 +16,9 @@ public class RecorderOnlySpreadCalculator implements PnlAndSpreadCalculator {
     public double currentPnl(PriceRecord priceRecord, double entryPrice, double actualAmount) {
         return 0.0;
     }
+
+    @Override
+    public double calculateAndGetDiffPercent(PriceRecord priceRecord) {
+        return 0.0;
+    }
 }
