@@ -8,7 +8,6 @@ import java.util.Objects;
 
 public interface StrategyType {
     String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";
-    String RECORDER_ONLY_PROPERTY = "binarb.strategy.recorder_only";
 
     String SPREAD_HUNT = "spread_hunt";
     String BINANCE_EXIT = "binance_exit";
@@ -17,28 +16,21 @@ public interface StrategyType {
     class SPREAD_HUNT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(SPREAD_HUNT) && !isRecorderOnly(context);
+            return getStrategyType(context).equals(SPREAD_HUNT);
         }
     }
 
     class BINANCE_EXIT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(BINANCE_EXIT) && !isRecorderOnly(context);
+            return getStrategyType(context).equals(BINANCE_EXIT);
         }
     }
 
     class DEX_ARBITRAGE_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(DEX_ARBITRAGE) && !isRecorderOnly(context);
-        }
-    }
-
-    class RECORDER_ONLY_CONDITION implements Condition {
-        @Override
-        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return isRecorderOnly(context);
+            return getStrategyType(context).equals(DEX_ARBITRAGE);
         }
     }
 
@@ -53,9 +45,5 @@ public interface StrategyType {
     static String getStrategyType(ConditionContext context) {
         return Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
                 String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
-    }
-
-    static boolean isRecorderOnly(ConditionContext context) {
-        return context.getEnvironment().getProperty(RECORDER_ONLY_PROPERTY, Boolean.class, false);
     }
 }

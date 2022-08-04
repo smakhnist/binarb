@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.NotImplementedException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -31,7 +32,7 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-@ConditionalOnProperty(value = StrategyType.STRATEGY_TYPE_PROPERTY, havingValue = StrategyType.DEX_ARBITRAGE)
+@Conditional(StrategyType.DEX_ARBITRAGE_CONDITION.class)
 public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
