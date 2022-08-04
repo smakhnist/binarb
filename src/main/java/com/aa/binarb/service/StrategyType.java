@@ -6,43 +6,43 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 
 import java.util.Objects;
 
-public interface StrategyType {
-    String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";
+public enum StrategyType {
+    SPREAD_HUNT,
+    BINANCE_EXIT,
+    DEX_ARBITRAGE;
 
-    String SPREAD_HUNT = "spread_hunt";
-    String BINANCE_EXIT = "binance_exit";
-    String DEX_ARBITRAGE = "dex_arbitrage";
+    public static final String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";
 
-    class SPREAD_HUNT_CONDITION implements Condition {
+    public static class SPREAD_HUNT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(SPREAD_HUNT);
+            return getStrategyType(context).equalsIgnoreCase(SPREAD_HUNT.name());
         }
     }
 
-    class BINANCE_EXIT_CONDITION implements Condition {
+    public static class BINANCE_EXIT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(BINANCE_EXIT);
+            return getStrategyType(context).equalsIgnoreCase(BINANCE_EXIT.name());
         }
     }
 
-    class DEX_ARBITRAGE_CONDITION implements Condition {
+    public static class DEX_ARBITRAGE_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(DEX_ARBITRAGE);
+            return getStrategyType(context).equalsIgnoreCase(DEX_ARBITRAGE.name());
         }
     }
 
-    class SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER implements Condition {
+    public static class SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             String strategyType = getStrategyType(context);
-            return strategyType.equals(SPREAD_HUNT) || strategyType.equals(BINANCE_EXIT);
+            return strategyType.equalsIgnoreCase(SPREAD_HUNT.name()) || strategyType.equalsIgnoreCase(BINANCE_EXIT.name());
         }
     }
 
-    static String getStrategyType(ConditionContext context) {
+    private static String getStrategyType(ConditionContext context) {
         return Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
                 String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
     }

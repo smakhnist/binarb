@@ -169,6 +169,16 @@ public class BlockchainDexService {
         return swapResponse;
     }
 
+    public SwapResponse swapByContract() {
+        // todo: for swap by custom contract (spread_hunt, binance_exit)
+        return null;
+    }
+
+    public SwapResponse swapCycleByContract() {
+        // todo for swap entry+exit cycle contract (dex_arbitrage)
+        return null;
+    }
+
     private void approveIfNeed(TokenInfo tokenInfo, BigInteger amountWei, String dexTokenId) {
         DexInfo dexInfo = DexInfo.fromContractTokenId(dexTokenId);
 

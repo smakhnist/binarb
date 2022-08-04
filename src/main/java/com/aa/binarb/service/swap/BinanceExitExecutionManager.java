@@ -59,12 +59,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
-        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, new BinanceExitPositionStatusChangeListener());
-    }
-
-    @Override
-    protected double getExitDiffPercentByDex(String dexName) {
-        return 0.0;
+        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, StrategyType.BINANCE_EXIT, new BinanceExitPositionStatusChangeListener());
     }
 
     @Override

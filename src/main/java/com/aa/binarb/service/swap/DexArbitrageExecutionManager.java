@@ -35,13 +35,17 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
 
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
-        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, new DexArbitragePositionStatusChangeListener());
+        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, StrategyType.DEX_ARBITRAGE, new DexArbitragePositionStatusChangeListener());
     }
 
     @Override
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
         position.setPositionStatus(PositionStatus.FINISHED);
         swapPositionRepository.save(position);
+    }
+
+    protected void auditDiffPercent(PriceRecord priceRecord, double diffPercent, Instrument instrument) {
+        // todo (logic for audit is differ from spread_hunt / binance_exit)
     }
 
     public static class DexArbitragePositionStatusChangeListener implements PositionStatusChangeListener {

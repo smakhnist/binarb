@@ -49,8 +49,9 @@ public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
     private IFeedListener feedListener;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
-    public PriceRecord buildPriceRecord(Instrument instrument, double size) {
-        throw new IllegalCallerException("DexArbitrage implementation does not reckon for this method might be called!");
+    public PriceRecord buildPriceRecord(Instrument instrument, double quoteCurrencySize) {
+        PriceResponse priceResponse = dexRTService.getLastPrice(instrument.getKey(), quoteCurrencySize);
+        return buildPriceRecord(priceResponse);
     }
 
     private PriceRecord buildPriceRecord(PriceResponse priceResponse) {
@@ -121,7 +122,11 @@ public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
 
     @Override
     public void stop() {
-        throw new NotImplementedException("todo");
+        isRunning.set(false);
+        dexRTService.stop();
+        feedListener = null;
+        instruments.clear();
+        healthMonitor.reset();
     }
 
     @Override
@@ -136,5 +141,4 @@ public class DexArbitragePriceRecordSupplier implements PriceRecordSupplier {
         }
         this.feedListener = feedListener;
     }
-
 }
