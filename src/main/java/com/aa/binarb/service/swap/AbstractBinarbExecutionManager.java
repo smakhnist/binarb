@@ -67,9 +67,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.trading.exit.slippage.percent}")
     protected Double EXIT_SLIPPAGE_PERCENT; // slippage for exiting out of position
 
-    @ReloadableValue("${binarb.entry.max.quote.time.diff.seconds}")
-    protected double ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS;
-
     protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
@@ -86,10 +83,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @Override
     public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
-        long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
-        if (Math.abs(diffSeconds) > ENTRY_MAX_QUOTE_TIME_DIFF_SECONDS) {
-            return false;
-        }
 
         double diffPercent = priceRecord.calculateAndGetDiffPercent();
         if (AUDIT_DIFF_PERCENT_VALUE != null) {
