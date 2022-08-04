@@ -183,9 +183,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
         double acceptableSlippagePercent = entryDiffPercent - getExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - inOutSpreadPercent - minDesiredProfitPercent;
-        // we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
+        // for spread_hunt we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
         // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT
-        acceptableSlippagePercent = (inOutSpreadPercent > 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + minDesiredProfitPercent);
+        acceptableSlippagePercent = (inOutSpreadPercent >= 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + minDesiredProfitPercent);
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
         int extraGasPrice = (int) (Optional.ofNullable(EXTRA_GAS_PER_GROSS_PNL_PERCENT_POINT).orElse(0) * (acceptableSlippagePercent + minDesiredProfitPercent));
