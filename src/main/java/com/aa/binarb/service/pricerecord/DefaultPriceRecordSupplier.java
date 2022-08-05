@@ -123,7 +123,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     }
 
     @Override
-    public void start(StrategyType strategyType, List<Instrument> instrumentsList) {
+    public void start(List<Instrument> instrumentsList) {
         List<Double> actualAmountMultipliers = CollectionUtils.isEmpty(AMOUNT_MULTIPLIERS) ?
                 new ArrayList<>(List.of(1.0)) :
                 AMOUNT_MULTIPLIERS.stream().map(Number::doubleValue).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
@@ -149,7 +149,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
             ++i;
         }
 
-        dexRTService.subscribe(, actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);
+        dexRTService.subscribe(actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);
 
         isRunning.set(true);
     }

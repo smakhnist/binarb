@@ -11,6 +11,7 @@ import com.aa.binarb.service.dexrt.api.request.DexrtRequest;
 import com.aa.binarb.service.dexrt.api.request.InstrumentRequest;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.websocket.BinarbWebSocketClient;
 import com.aa.binarb.websocket.WebSocketClientHandler;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -70,7 +71,7 @@ public class DexRTServiceImpl implements DexRTService{
     }
 
     @Override
-    public void subscribe(StrategyType strategyType, List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
+    public void subscribe(List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
                           IDexRTPriceUpdateListener updateListener) {
         WebSocketClientHandler dexrtWebSocketClientHandler = new WebSocketClientHandler() {
             @Override
@@ -126,7 +127,7 @@ public class DexRTServiceImpl implements DexRTService{
                             .operation("subscribe")
                             .instruments(chunk)
                             .clientTokenId("binarbTokenId")
-                            .strategyType()
+                            .strategyType(StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment()))
                             .build();
 
                     TextMessage requestMessage;

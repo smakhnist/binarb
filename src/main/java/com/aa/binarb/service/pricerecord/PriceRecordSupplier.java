@@ -9,7 +9,7 @@ import java.util.List;
 public interface PriceRecordSupplier {
     PriceRecord buildPriceRecord(Instrument instrument, double size);
 
-    void start(StrategyType strategyType, List<Instrument> instruments);
+    void start(List<Instrument> instruments);
 
     void stop();
 

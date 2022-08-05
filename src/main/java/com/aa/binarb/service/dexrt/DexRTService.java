@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface DexRTService{
-    void subscribe(StrategyType strategyType, List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
+    void subscribe(List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
                    IDexRTPriceUpdateListener iDexRTPriceUpdateListener);
     DexOfferRT getLastPrice(InstrumentKey instrumentKey, double amount);
     Map<Double, DexOfferRT> getOfferToPriceResponse(InstrumentKey instrumentKey);

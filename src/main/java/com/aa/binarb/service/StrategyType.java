@@ -2,6 +2,7 @@ package com.aa.binarb.service;
 
 import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
+import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 
 import java.util.Objects;
@@ -35,12 +36,11 @@ public enum StrategyType {
     }
 
     private static String getStrategyType(ConditionContext context) {
-        return Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
-                String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
+        return getStrategyType(context.getEnvironment());
     }
 
-    public static String getStrategyType(ConditionContext context) {
-        return Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
+    public static String getStrategyType(Environment environment) {
+        return Objects.requireNonNull(environment.getProperty(STRATEGY_TYPE_PROPERTY),
                 String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
     }
 }
