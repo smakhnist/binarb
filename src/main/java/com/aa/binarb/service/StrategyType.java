@@ -17,30 +17,31 @@ public enum StrategyType {
     public static class SPREAD_HUNT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equalsIgnoreCase(SPREAD_HUNT.name());
+            return getStrategyType(context) == SPREAD_HUNT;
         }
     }
 
     public static class BINANCE_EXIT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equalsIgnoreCase(BINANCE_EXIT.name());
+            return getStrategyType(context) == BINANCE_EXIT;
         }
     }
 
     public static class DEX_ARBITRAGE_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equalsIgnoreCase(DEX_ARBITRAGE.name());
+            return getStrategyType(context) == DEX_ARBITRAGE;
         }
     }
 
-    private static String getStrategyType(ConditionContext context) {
+    private static StrategyType getStrategyType(ConditionContext context) {
         return getStrategyType(context.getEnvironment());
     }
 
-    public static String getStrategyType(Environment environment) {
-        return Objects.requireNonNull(environment.getProperty(STRATEGY_TYPE_PROPERTY),
+    public static StrategyType getStrategyType(Environment environment) {
+        String strategyTypeStr = Objects.requireNonNull(environment.getProperty(STRATEGY_TYPE_PROPERTY),
                 String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
+        return StrategyType.valueOf(strategyTypeStr.toUpperCase());
     }
 }

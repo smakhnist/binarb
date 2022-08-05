@@ -15,7 +15,6 @@ import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
-import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.dexrt.api.message.DexOfferRT;
@@ -77,7 +76,6 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
                 .primaryDexLatestChangeBlockNumber(priceResponse.getLatestChangeBlockNumber())
                 .isPrimaryUpdate(priceResponse.getIsPrimaryUpdate());
 
-
         if (priceResponse.getBenchmarkQuote() != null){
             DatabankQuote databankQuote = priceResponse.getBenchmarkQuote();
             builder.benchmarkBid(databankQuote.getBid())
@@ -104,14 +102,12 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void onDexPriceUpdate(InstrumentKey instrumentKey, DexOfferRT priceResponse) {
-        if (priceResponse != null) {
-            PriceRecord priceRecord = buildPriceRecord(priceResponse);
-            if (feedListener != null) {
-                Instrument instrument = instruments.get(instrumentKey);
-                double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-                double multiplier = priceResponse.getAmount() / size;
-                feedEvent(instrument, priceRecord, multiplier);
-            }
+        PriceRecord priceRecord = buildPriceRecord(priceResponse);
+        if (feedListener != null) {
+            Instrument instrument = instruments.get(instrumentKey);
+            double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+            double multiplier = priceResponse.getAmount() / size;
+            feedEvent(instrument, priceRecord, multiplier);
         }
     }
 

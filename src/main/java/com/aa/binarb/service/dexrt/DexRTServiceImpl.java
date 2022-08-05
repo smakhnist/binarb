@@ -48,7 +48,7 @@ public class DexRTServiceImpl implements DexRTService{
 
     private BinarbWebSocketClient wsClient;
 
-    private Map<InstrumentKey, Map<Double, DexOfferRT>> lastPricesMap = new HashMap();
+    private final Map<InstrumentKey, Map<Double, DexOfferRT>> lastPricesMap = new HashMap<>();
 
     @PostConstruct
     private void postConstruct() {
@@ -89,7 +89,6 @@ public class DexRTServiceImpl implements DexRTService{
                         healthMonitor.getLastDexRTUpdateTime().set(NtpDateProvider.getAsLong());
 
                         DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
-
 
                         InstrumentKey instrumentKey = new InstrumentKey(dexOfferRT.getPair(), DexInfo.valueOf(dexOfferRT.getDex()));
                         lastPricesMap.putIfAbsent(instrumentKey, new TreeMap<>(Comparator.reverseOrder()));
