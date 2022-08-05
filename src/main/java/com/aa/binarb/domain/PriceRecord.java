@@ -49,7 +49,6 @@ public class PriceRecord {
     private double benchmarkBidSize;
     private double benchmarkAskSize;
 
-    private Date benchmarkDepartureTime;
     private Boolean isPrimaryUpdate;
 
     public boolean hasChanged(PriceRecord prevRecord) {

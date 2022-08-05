@@ -8,7 +8,6 @@ import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
@@ -32,7 +31,7 @@ public class SwapPositionService {
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordSupplier priceRecordSupplier;
     private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
-    private final DatabankService databankService;
+    private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final InstrumentService instrumentService;
 
     public List<SwapPosition> getActivePositions() {
@@ -55,7 +54,7 @@ public class SwapPositionService {
                         PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, swapPosition.getSize());
                         double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getExecutionPrice(), entryTransaction.getActualAmountOut());
                         swapPosition.setPnl(pnl);
-                        Double quoteCurrencyPrice = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, instrument.getQuoteCurrency());
+                        Double quoteCurrencyPrice = quoteCurrencyHelper.getQuoteCurrencyPrice(instrument.getQuoteCurrency());
                         if (quoteCurrencyPrice != null) {
                             swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
                         }

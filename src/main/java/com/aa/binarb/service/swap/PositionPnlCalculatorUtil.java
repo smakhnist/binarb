@@ -5,7 +5,6 @@ import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.spring.ApplicationContextProvider;
 
 public class PositionPnlCalculatorUtil {
@@ -42,7 +41,7 @@ public class PositionPnlCalculatorUtil {
 
     public static Double getQuoteCurrencyPriceForPair(String pair) {
         String quoteCurrency = Instrument.getQuoteCurrency(pair);
-        DatabankService databankService = ApplicationContextProvider.get().getBean(DatabankService.class);
-        return QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, quoteCurrency);
+        QuoteCurrencyHelper quoteCurrencyHelper = ApplicationContextProvider.get().getBean(QuoteCurrencyHelper.class);
+        return quoteCurrencyHelper.getQuoteCurrencyPrice(quoteCurrency);
     }
 }

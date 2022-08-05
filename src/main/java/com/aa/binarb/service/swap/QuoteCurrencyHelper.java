@@ -1,18 +1,19 @@
 package com.aa.binarb.service.swap;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
-import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.databank.dto.DatabankQuote;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 @Slf4j
+@Component
 public class QuoteCurrencyHelper {
-    public static Double getQuoteCurrencyPrice(DatabankService databankService, String quoteCurrency) {
+    public Double getQuoteCurrencyPrice(String quoteCurrency) {
         if (!isStableQuoteCurrency(quoteCurrency)) {
             String quoteCurrencyPair = quoteCurrency + "USDT";
             try {
-                DatabankQuote quoteCurrencyUsdQuote = databankService.lastQuote(quoteCurrencyPair);
-                return quoteCurrencyUsdQuote.getBid();
+//                DatabankQuote quoteCurrencyUsdQuote = dexRTService.lastQuote(quoteCurrencyPair);
+//                return quoteCurrencyUsdQuote.getBid();
+                return 0.0; // TODO
             } catch (Exception e) {
                 log.error("Unable to retrieve quoteCurrencyPair {}", quoteCurrency, e);
                 return null;

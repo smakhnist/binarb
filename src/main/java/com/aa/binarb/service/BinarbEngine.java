@@ -94,7 +94,7 @@ public class BinarbEngine {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
         }
         priceRecordSupplier.addFeedListener((instrument, priceRecord, multiplier) -> processInstrument(instrument, priceRecord, multiplier));
-        priceRecordSupplier.start(instruments);
+        priceRecordSupplier.start(, instruments);
     }
 
     public void stop() {

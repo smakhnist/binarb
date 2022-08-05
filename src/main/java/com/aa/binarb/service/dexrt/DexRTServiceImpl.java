@@ -2,7 +2,7 @@ package com.aa.binarb.service.dexrt;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
-import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
+import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.dexrt.api.message.DexOfferRT;
 import com.aa.binarb.service.dexrt.api.message.RTErrorMessage;
 import com.aa.binarb.service.dexrt.api.message.RTMessage;
@@ -47,7 +47,7 @@ public class DexRTServiceImpl implements DexRTService{
 
     private BinarbWebSocketClient wsClient;
 
-    private Map<InstrumentKey, Map<Double, PriceResponse>> lastPricesMap = new HashMap();
+    private Map<InstrumentKey, Map<Double, DexOfferRT>> lastPricesMap = new HashMap();
 
     @PostConstruct
     private void postConstruct() {
@@ -55,8 +55,8 @@ public class DexRTServiceImpl implements DexRTService{
     }
 
     @Override
-    public PriceResponse getLastPrice(InstrumentKey instrumentKey, double amount) {
-        Map<Double, PriceResponse> offerToPriceResponse = getOfferToPriceResponse(instrumentKey);
+    public DexOfferRT getLastPrice(InstrumentKey instrumentKey, double amount) {
+        Map<Double, DexOfferRT> offerToPriceResponse = getOfferToPriceResponse(instrumentKey);
         if (offerToPriceResponse != null) {
             return offerToPriceResponse.get(amount);
         }else {
@@ -65,12 +65,12 @@ public class DexRTServiceImpl implements DexRTService{
     }
 
     @Override
-    public Map<Double, PriceResponse> getOfferToPriceResponse(InstrumentKey instrumentKey) {
+    public Map<Double, DexOfferRT> getOfferToPriceResponse(InstrumentKey instrumentKey) {
         return lastPricesMap.get(instrumentKey);
     }
 
     @Override
-    public void subscribe(List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
+    public void subscribe(StrategyType strategyType, List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
                           IDexRTPriceUpdateListener updateListener) {
         WebSocketClientHandler dexrtWebSocketClientHandler = new WebSocketClientHandler() {
             @Override
@@ -89,23 +89,12 @@ public class DexRTServiceImpl implements DexRTService{
 
                         DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
 
-                        PriceResponse priceResponse = new PriceResponse();
-                        priceResponse.setAskPrice(dexOfferRT.getAsk());
-                        priceResponse.setBidPrice(dexOfferRT.getBid());
-                        priceResponse.setAmount(dexOfferRT.getAmount());
-                        priceResponse.setAskPath(dexOfferRT.getAskPath());
-                        priceResponse.setBidPath(dexOfferRT.getBidPath());
-                        priceResponse.setDex(dexOfferRT.getDex());
-                        priceResponse.setPair(dexOfferRT.getPair());
-                        priceResponse.setTime(dexOfferRT.getTime());
-                        priceResponse.setDexRTDepartureTime(dexOfferRT.getDepartureTime());
-                        priceResponse.setLatestChangeBlockNumber(dexOfferRT.getLatestChangeBlockNumber());
 
                         InstrumentKey instrumentKey = new InstrumentKey(dexOfferRT.getPair(), DexInfo.valueOf(dexOfferRT.getDex()));
                         lastPricesMap.putIfAbsent(instrumentKey, new TreeMap<>(Comparator.reverseOrder()));
-                        lastPricesMap.get(instrumentKey).put(dexOfferRT.getAmount(), priceResponse);
+                        lastPricesMap.get(instrumentKey).put(dexOfferRT.getAmount(), dexOfferRT);
 
-                        updateListener.onPriceUpdate(instrumentKey, priceResponse);
+                        updateListener.onPriceUpdate(instrumentKey, dexOfferRT);
                     } else {
                         log.error("Unexcepted message from DexRT {}", payload);
                     }
@@ -133,16 +122,17 @@ public class DexRTServiceImpl implements DexRTService{
                 List<List<InstrumentRequest>> chunks = Lists.partition(allRequests, 20);
 
                 for (List<InstrumentRequest> chunk : chunks) {
-                    DexrtRequest subscribeBidAsk = DexrtRequest.builder()
+                    DexrtRequest subscribeRequest = DexrtRequest.builder()
                             .operation("subscribe")
                             .instruments(chunk)
                             .clientTokenId("binarbTokenId")
+                            .strategyType()
                             .build();
 
                     TextMessage requestMessage;
 
                     try {
-                        requestMessage = new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeBidAsk));
+                        requestMessage = new TextMessage(OBJECT_MAPPER.writeValueAsString(subscribeRequest));
                     } catch (JsonProcessingException e) {
                         throw new RuntimeException("Can't create request message", e);
                     }

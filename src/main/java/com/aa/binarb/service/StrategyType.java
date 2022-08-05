@@ -34,15 +34,12 @@ public enum StrategyType {
         }
     }
 
-    public static class SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER implements Condition {
-        @Override
-        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            String strategyType = getStrategyType(context);
-            return strategyType.equalsIgnoreCase(SPREAD_HUNT.name()) || strategyType.equalsIgnoreCase(BINANCE_EXIT.name());
-        }
+    private static String getStrategyType(ConditionContext context) {
+        return Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
+                String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
     }
 
-    private static String getStrategyType(ConditionContext context) {
+    public static String getStrategyType(ConditionContext context) {
         return Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
                 String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
     }
