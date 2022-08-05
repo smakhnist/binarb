@@ -105,18 +105,17 @@ public class DtoMapper {
                 .toMap(entry -> entry.getKey().toString(), Map.Entry::getValue, (a, b) -> b, () -> new HashMap<>(healthMonitor.getCurrentDiffPercent().size())));
         healthMonitorDto.setCurrentDiffPercent(diffPercentDto);
 
-        Map<String, Double> positiveDiffPercent = diffPercentDto.entrySet().stream().filter(e -> e.getValue() > 0.0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
-        healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);
-
         Map<String, Long> currentTimeLagSeconds = new HashMap<>();
 
         Map<InstrumentKey, PriceRecord> lastPrices = priceRecorder.getLastPrices();
         for (Map.Entry<InstrumentKey, PriceRecord> entry : lastPrices.entrySet()) {
             String instrument = entry.getKey().toString();
             PriceRecord priceRecord = entry.getValue();
-            long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
-            if (Math.abs(diffSeconds) > 300) { // > 5 min
-                currentTimeLagSeconds.put(instrument, diffSeconds);
+            if (priceRecord.getBenchmarkTime() != null) {
+                long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
+                if (Math.abs(diffSeconds) > 300) { // > 5 min
+                    currentTimeLagSeconds.put(instrument, diffSeconds);
+                }
             }
         }
         healthMonitorDto.setCurrentTimeLagSeconds(currentTimeLagSeconds);
