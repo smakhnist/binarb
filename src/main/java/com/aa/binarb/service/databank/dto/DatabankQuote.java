@@ -14,5 +14,4 @@ public class DatabankQuote {
     double ask;
     double bidSize;
     double askSize;
-    long departureTime;
 }

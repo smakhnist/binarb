@@ -28,6 +28,7 @@ import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.dexrt.api.entity.PriceResponse;
+import com.aa.binarb.service.dexrt.api.message.DexOfferRT;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -117,14 +118,14 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
             auditHelperExecutor.execute(() -> {
                 try {
-                    List<PriceResponse> bidOfferList = new ArrayList<>(dexRTService.getOfferToPriceResponse(instrument.getKey()).values());
+                    List<DexOfferRT> bidOfferList = new ArrayList<>(dexRTService.getOfferToPriceResponse(instrument.getKey()).values());
 
                     Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
                     Map<Double, Double> amountToSpreadPercent = new LinkedHashMap<>(bidOfferList.size());
-                    for (PriceResponse bidOffer : bidOfferList) {
-                        double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - bidOffer.getAskPrice()) / priceRecord.getBenchmarkBid();
+                    for (DexOfferRT bidOffer : bidOfferList) {
+                        double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - bidOffer.getAsk()) / priceRecord.getBenchmarkBid();
                         amountToDiffPercent.put(bidOffer.getAmount(), thisDiffPercent);
-                        double thisDiffSpread = 100.0 * (bidOffer.getAskPrice() - bidOffer.getBidPrice()) / bidOffer.getAskPrice();
+                        double thisDiffSpread = 100.0 * (bidOffer.getAsk() - bidOffer.getBid()) / bidOffer.getAsk();
                         amountToSpreadPercent.put(bidOffer.getAmount(), thisDiffSpread);
                     }
                     ScaleProjectionObj build = ScaleProjectionObj.builder()

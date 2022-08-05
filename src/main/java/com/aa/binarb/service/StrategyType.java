@@ -2,6 +2,7 @@ package com.aa.binarb.service;
 
 import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
+import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 
 import java.util.Objects;
@@ -34,16 +35,12 @@ public enum StrategyType {
         }
     }
 
-    public static class SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER implements Condition {
-        @Override
-        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            String strategyType = getStrategyType(context);
-            return strategyType.equalsIgnoreCase(SPREAD_HUNT.name()) || strategyType.equalsIgnoreCase(BINANCE_EXIT.name());
-        }
+    private static String getStrategyType(ConditionContext context) {
+        return getStrategyType(context.getEnvironment());
     }
 
-    private static String getStrategyType(ConditionContext context) {
-        return Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
+    public static String getStrategyType(Environment environment) {
+        return Objects.requireNonNull(environment.getProperty(STRATEGY_TYPE_PROPERTY),
                 String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
     }
 }
