@@ -57,14 +57,10 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     public PriceRecord buildPriceRecord(Instrument instrument, double quoteCurrencySize) {
         DexOfferRT priceResponse = dexRTService.getLastPrice(instrument.getKey(), quoteCurrencySize);
 
-        return buildPriceRecord(priceResponse);
+        return priceResponse != null ? buildPriceRecord(priceResponse) : null;
     }
 
     private PriceRecord buildPriceRecord(DexOfferRT priceResponse) {
-        if (priceResponse == null) {
-            return null;
-        }
-
         PriceRecord.PriceRecordBuilder builder = PriceRecord.builder()
                 .instrument(priceResponse.getPair())
                 .dexInfo(DexInfo.valueOf(priceResponse.getDex()))
@@ -78,7 +74,8 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
                 .primaryDexBidPairs(null) // todo
                 .primaryDexAskPairs(null) // todo
                 .primaryDexTime(new Date(priceResponse.getTime()))
-                .primaryDexLatestChangeBlockNumber(priceResponse.getLatestChangeBlockNumber());
+                .primaryDexLatestChangeBlockNumber(priceResponse.getLatestChangeBlockNumber())
+                .isPrimaryUpdate(priceResponse.getIsPrimaryUpdate());
 
 
         if (priceResponse.getBenchmarkQuote() != null){
@@ -109,15 +106,11 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private void onDexPriceUpdate(InstrumentKey instrumentKey, DexOfferRT priceResponse) {
         if (priceResponse != null) {
             PriceRecord priceRecord = buildPriceRecord(priceResponse);
-            if (priceRecord != null) {
-                priceRecord.setIsPrimaryUpdate(true);
-
-                if (feedListener != null) {
-                    Instrument instrument = instruments.get(instrumentKey);
-                    double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-                    double multiplier = priceResponse.getAmount() / size;
-                    feedEvent(instrument, priceRecord, multiplier);
-                }
+            if (feedListener != null) {
+                Instrument instrument = instruments.get(instrumentKey);
+                double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+                double multiplier = priceResponse.getAmount() / size;
+                feedEvent(instrument, priceRecord, multiplier);
             }
         }
     }
