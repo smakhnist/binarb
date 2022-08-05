@@ -13,7 +13,6 @@ import java.util.Map;
 @Getter
 @Setter
 public class HealthMonitorDto {
-    private CurrMaxAvgDto binarbProcessorPoolQueueSize;
     private Date lastDexRTUpdateTime;
 
     private Map<String, Double> currentDiffPercent;

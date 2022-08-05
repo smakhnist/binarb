@@ -15,18 +15,13 @@ public class HealthMonitor {
     // current diffPercent
     private final Map<InstrumentKey, Double> currentDiffPercent = new HashMap<>();
 
-    private final Map<InstrumentKey, Double> currentOppositeDiffPercent = new HashMap<>();
-
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
-
-    private final CurrMaxAvg binarbProcessorPoolQueueSize = new CurrMaxAvg();
 
     private final CurrMaxAvg priceRecorderQueueSize = new CurrMaxAvg();
 
     public void reset(){
         currentDiffPercent.clear();
-        currentOppositeDiffPercent.clear();
-        binarbProcessorPoolQueueSize.reset();
+
         priceRecorderQueueSize.reset();
     }
 }
