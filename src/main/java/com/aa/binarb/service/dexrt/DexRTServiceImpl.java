@@ -1,4 +1,15 @@
 package com.aa.binarb.service.dexrt;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import javax.annotation.PostConstruct;
+
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
@@ -19,21 +30,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
-
-import javax.annotation.PostConstruct;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 
 @Service
 @RequiredArgsConstructor
@@ -42,9 +46,18 @@ public class DexRTServiceImpl implements DexRTService{
     @Value("${dexrt.websocket.endpoint}")
     private String DEXRT_WEBSOCKET_ENDPOINT;
 
+    @Value("${dexrt.activateAllUpdates}")
+    private String DEXRT_ACTIVATE_ALL_UPDATES_ENDPOINT;
+
+    @Value("${dexrt.deactivateAllUpdates}")
+    private String DEXRT_DEACTIVATE_ALL_UPDATES_ENDPOINT;
+
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final HealthMonitor healthMonitor;
     private final InstrumentService instrumentService;
+    private final RestCaller restCaller;
+    @Getter
+    private String sessionId;
 
     private BinarbWebSocketClient wsClient;
 
@@ -96,7 +109,7 @@ public class DexRTServiceImpl implements DexRTService{
 
                         updateListener.onPriceUpdate(instrumentKey, dexOfferRT);
                     } else {
-                        log.error("Unexcepted message from DexRT {}", payload);
+                        log.error("Unexpected message from DexRT {}", payload);
                     }
 
                 }catch (Exception e) {
@@ -106,14 +119,14 @@ public class DexRTServiceImpl implements DexRTService{
 
             @Override
             public void onConnected(WebSocketSession session) {
-
+                sessionId = session.getId();
                 List<InstrumentRequest> allRequests = new ArrayList<>();
                 List<Instrument> instruments = instrumentService.getInstruments();
 
                 for (Instrument instrument : instruments) {
-                    Number tradesize = tradesizes.get(instrument.getQuoteCurrency());
+                    Number tradeSize = tradesizes.get(instrument.getQuoteCurrency());
                     for (double multiplier : actualAmountMultipliers) {
-                        double amount = tradesize.doubleValue() * multiplier;
+                        double amount = tradeSize.doubleValue() * multiplier;
                         InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), instrument.getKey().getDex().name(), amount);
                         allRequests.add(instrumentRequest);
                     }
@@ -126,7 +139,7 @@ public class DexRTServiceImpl implements DexRTService{
                             .operation("subscribe")
                             .instruments(chunk)
                             .clientTokenId("binarbTokenId")
-                            .strategyType(StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment()))
+                            .strategyType(StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment()).name())
                             .build();
 
                     TextMessage requestMessage;
@@ -165,10 +178,28 @@ public class DexRTServiceImpl implements DexRTService{
     public void stop() {
         try {
             wsClient.close();
+            sessionId = null;
         } catch (IOException e) {
             log.error("Error on closing session", e);
         }
         lastPricesMap.clear();
+    }
 
+    @Override
+    public void activateAllUpdatesMode(String pair) {
+        try {
+            restCaller.callForObject(DEXRT_ACTIVATE_ALL_UPDATES_ENDPOINT, HttpMethod.POST, Map.of("sessionId", sessionId, "pair", pair), Object.class);
+        } catch (Exception e){
+            log.error("Error on activateAllUpdatesMode for session '{}' and pair {}: ", sessionId, pair, e);
+        }
+    }
+
+    @Override
+    public void deactivateAllUpdatesMode(String pair) {
+        try {
+            restCaller.callForObject(DEXRT_DEACTIVATE_ALL_UPDATES_ENDPOINT, HttpMethod.POST, Map.of("sessionId", sessionId, "pair", pair), Object.class);
+        } catch (Exception e){
+            log.error("Error on deactivateAllUpdatesMode for session '{}' and pair {}: ", sessionId, pair, e);
+        }
     }
 }

@@ -163,4 +163,14 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
         }
         this.feedListener = feedListener;
     }
+
+    @Override
+    public void activateAllUpdatesMode(String s) {
+        dexRTService.activateAllUpdatesMode(s);
+    }
+
+    @Override
+    public void deactivateAllUpdatesMode(String s) {
+        dexRTService.deactivateAllUpdatesMode(s);
+    }
 }
