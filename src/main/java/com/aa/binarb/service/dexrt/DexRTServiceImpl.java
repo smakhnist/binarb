@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCaller;
@@ -56,10 +57,8 @@ public class DexRTServiceImpl implements DexRTService{
     private final HealthMonitor healthMonitor;
     private final InstrumentService instrumentService;
     private final RestCaller restCaller;
-    @Getter
-    private String sessionId;
-
     private BinarbWebSocketClient wsClient;
+    private String clientId;
 
     private final Map<InstrumentKey, Map<Double, DexOfferRT>> lastPricesMap = new HashMap<>();
 
@@ -86,6 +85,8 @@ public class DexRTServiceImpl implements DexRTService{
     @Override
     public void subscribe(List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
                           IDexRTPriceUpdateListener updateListener) {
+        clientId = UUID.randomUUID().toString();
+
         WebSocketClientHandler dexrtWebSocketClientHandler = new WebSocketClientHandler() {
             @Override
             public void onMessage(TextMessage message) {
@@ -119,7 +120,6 @@ public class DexRTServiceImpl implements DexRTService{
 
             @Override
             public void onConnected(WebSocketSession session) {
-                sessionId = session.getId();
                 List<InstrumentRequest> allRequests = new ArrayList<>();
                 List<Instrument> instruments = instrumentService.getInstruments();
 
@@ -138,8 +138,8 @@ public class DexRTServiceImpl implements DexRTService{
                     DexrtRequest subscribeRequest = DexrtRequest.builder()
                             .operation("subscribe")
                             .instruments(chunk)
-                            .clientTokenId("binarbTokenId")
                             .strategyType(StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment()).name())
+                            .clientId(clientId)
                             .build();
 
                     TextMessage requestMessage;
@@ -178,7 +178,7 @@ public class DexRTServiceImpl implements DexRTService{
     public void stop() {
         try {
             wsClient.close();
-            sessionId = null;
+            clientId = null;
         } catch (IOException e) {
             log.error("Error on closing session", e);
         }
@@ -188,18 +188,18 @@ public class DexRTServiceImpl implements DexRTService{
     @Override
     public void activateAllUpdatesMode(String pair) {
         try {
-            restCaller.callForObject(DEXRT_ACTIVATE_ALL_UPDATES_ENDPOINT, HttpMethod.POST, Map.of("sessionId", sessionId, "pair", pair), Object.class);
+            restCaller.callForObject(DEXRT_ACTIVATE_ALL_UPDATES_ENDPOINT, HttpMethod.POST, Map.of("clientId", clientId, "pair", pair), Object.class);
         } catch (Exception e){
-            log.error("Error on activateAllUpdatesMode for session '{}' and pair {}: ", sessionId, pair, e);
+            log.error("Error on activateAllUpdatesMode for clientId '{}' and pair {}: ", clientId, pair, e);
         }
     }
 
     @Override
     public void deactivateAllUpdatesMode(String pair) {
         try {
-            restCaller.callForObject(DEXRT_DEACTIVATE_ALL_UPDATES_ENDPOINT, HttpMethod.POST, Map.of("sessionId", sessionId, "pair", pair), Object.class);
+            restCaller.callForObject(DEXRT_DEACTIVATE_ALL_UPDATES_ENDPOINT, HttpMethod.POST, Map.of("clientId", clientId, "pair", pair), Object.class);
         } catch (Exception e){
-            log.error("Error on deactivateAllUpdatesMode for session '{}' and pair {}: ", sessionId, pair, e);
+            log.error("Error on deactivateAllUpdatesMode for clientId '{}' and pair {}: ", clientId, pair, e);
         }
     }
 }

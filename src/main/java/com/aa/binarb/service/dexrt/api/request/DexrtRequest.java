@@ -22,6 +22,6 @@ public class DexrtRequest {
     @JsonProperty(value = "instruments", required = true)
     private List<InstrumentRequest> instruments;
 
-    @JsonProperty(value = "clientTokenId")
-    private String clientTokenId; // todo later
+    @JsonProperty(value = "clientId")
+    private String clientId;
 }
