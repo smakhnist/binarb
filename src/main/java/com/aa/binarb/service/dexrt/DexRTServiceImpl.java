@@ -85,7 +85,7 @@ public class DexRTServiceImpl implements DexRTService{
     @Override
     public void subscribe(List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
                           IDexRTPriceUpdateListener updateListener) {
-        clientId = UUID.randomUUID().toString();
+        clientId = StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment()) + "_" + UUID.randomUUID();
 
         WebSocketClientHandler dexrtWebSocketClientHandler = new WebSocketClientHandler() {
             @Override
