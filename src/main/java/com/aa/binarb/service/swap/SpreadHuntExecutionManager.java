@@ -1,5 +1,7 @@
 package com.aa.binarb.service.swap;
 
+import java.util.Map;
+
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
@@ -13,6 +15,7 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
@@ -27,8 +30,16 @@ import org.springframework.stereotype.Service;
 @Conditional(StrategyType.SPREAD_HUNT_CONDITION.class)
 public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
+    private static final String EXIT_DIFF_PERCENTS_DEFAULT_KEY = "DEFAULT";
+
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
+
+    @ReloadableValue("#{${binarb.exit.diff.percents}}")
+    private Map<String, Number> EXIT_DIFF_PERCENTS;
+
+    @ReloadableValue("${binarb.trading.exit.slippage.percent}")
+    private Double EXIT_SLIPPAGE_PERCENT; // slippage for exiting out of position
 
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,
@@ -40,20 +51,15 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     }
 
     @Override
-    public boolean checkEntryPosition(PriceRecord priceRecord, Instrument instrument, double multiplier) {
-        return super.checkEntryPosition(priceRecord, instrument, multiplier);
-    }
-
-    @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
-        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier,
+        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, StrategyType.SPREAD_HUNT,
                 new SpreadHuntPositionStatusChangeListener());
     }
 
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
-        double diffPercent = priceRecord.calculateAndGetDiffPercent();
+        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord);
         if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {
-            if (diffPercent < getExitDiffPercentByDex(position.getDexInfo().name())) {
+            if (diffPercent < getSpreadHuntExitDiffPercentByDex(position.getDexInfo().name())) {
                 return true;
             } else {
                 long positionMinutes = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000 / 60;
@@ -82,11 +88,15 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         SwapTransaction exitTransaction = blockchainSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
                 position.getInstrument(), instrument.getExchangeTokenId(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor,
-                exitPriceRecord.getPrimaryDexBidPath(), SWAP_GAS_PRICE, TransactionType.EXIT,
+                exitPriceRecord.getPrimaryDexBidPath(), SWAP_GAS_PRICE, TransactionType.EXIT, SwapMethod.SWAP_DIRECT,
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
 
         position.setExitTransactionId(exitTransaction.getId());
         swapPositionRepository.save(position);
+    }
+
+    protected double getSpreadHuntExitDiffPercentByDex(String dexName) {
+        return EXIT_DIFF_PERCENTS.getOrDefault(dexName, EXIT_DIFF_PERCENTS.get(EXIT_DIFF_PERCENTS_DEFAULT_KEY)).doubleValue();
     }
 
     private static class SpreadHuntPositionStatusChangeListener implements PositionStatusChangeListener {

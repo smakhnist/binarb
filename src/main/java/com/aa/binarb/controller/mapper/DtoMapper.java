@@ -98,15 +98,11 @@ public class DtoMapper {
 
         healthMonitorDto.setLastDexRTUpdateTime(new Date(healthMonitor.getLastDexRTUpdateTime().get()));
         healthMonitorDto.setPriceRecorderQueueSize(toDto(healthMonitor.getPriceRecorderQueueSize()));
-        healthMonitorDto.setBinarbProcessorPoolQueueSize(toDto(healthMonitor.getBinarbProcessorPoolQueueSize()));
 
         // instruments statistics
         Map<String, Double> diffPercentDto = healthMonitor.getCurrentDiffPercent().entrySet().stream().collect(Collectors
                 .toMap(entry -> entry.getKey().toString(), Map.Entry::getValue, (a, b) -> b, () -> new HashMap<>(healthMonitor.getCurrentDiffPercent().size())));
         healthMonitorDto.setCurrentDiffPercent(diffPercentDto);
-
-        Map<String, Double> positiveDiffPercent = diffPercentDto.entrySet().stream().filter(e -> e.getValue() > 0.0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
-        healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercent);
 
         Map<String, Long> currentTimeLagSeconds = new HashMap<>();
 
@@ -114,9 +110,11 @@ public class DtoMapper {
         for (Map.Entry<InstrumentKey, PriceRecord> entry : lastPrices.entrySet()) {
             String instrument = entry.getKey().toString();
             PriceRecord priceRecord = entry.getValue();
-            long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
-            if (Math.abs(diffSeconds) > 300) { // > 5 min
-                currentTimeLagSeconds.put(instrument, diffSeconds);
+            if (priceRecord.getBenchmarkTime() != null) {
+                long diffSeconds = (priceRecord.getPrimaryDexTime().getTime() - priceRecord.getBenchmarkTime().getTime()) / 1000;
+                if (Math.abs(diffSeconds) > 300) { // > 5 min
+                    currentTimeLagSeconds.put(instrument, diffSeconds);
+                }
             }
         }
         healthMonitorDto.setCurrentTimeLagSeconds(currentTimeLagSeconds);

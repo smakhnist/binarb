@@ -16,7 +16,6 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.blockchain.transaction.BlockchainTransactionInfoService;
-import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.swap.QuoteCurrencyHelper;
 import com.aa.binarb.util.CachedSupplier;
@@ -46,7 +45,7 @@ public class TransactionStatusManager {
     private final TelegramSender telegramSender;
     private final PriceRecorder priceRecorder;
     private final AuditService auditService;
-    private final DatabankService databankService;
+    private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final InstrumentService instrumentService;
 
     @Value("${binarb.telegram.receiver.channel}")
@@ -149,7 +148,7 @@ public class TransactionStatusManager {
 
     private double getCurrentChainCoinUsdPrice() {
         // TODO: Get the price of the main coin depending on the chain
-        Double price = QuoteCurrencyHelper.getQuoteCurrencyPrice(databankService, "BNB");
+        Double price = quoteCurrencyHelper.getQuoteCurrencyPrice("BNB");
         if (price == null) {
             throw new RuntimeException("Unable to get current BNB/USD price");
         }

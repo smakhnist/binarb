@@ -2,7 +2,6 @@ package com.aa.binarb.controller;
 
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
-import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.service.swap.SwapPositionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +24,6 @@ import java.util.List;
 @Slf4j
 public class BinarbController {
     private final DtoMapper dtoMapper;
-    private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final SwapPositionService swapPositionService;
 
     @GetMapping("/active-positions")

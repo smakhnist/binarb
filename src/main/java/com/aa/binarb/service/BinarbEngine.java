@@ -1,6 +1,17 @@
 package com.aa.binarb.service;
 
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+import javax.annotation.PostConstruct;
+
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PositionStatus;
@@ -13,23 +24,12 @@ import com.aa.binarb.service.instruments.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
+import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
-import com.aa.binarb.util.DecimalUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
-
-import javax.annotation.PostConstruct;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -41,13 +41,12 @@ public class BinarbEngine {
     private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
+    private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
 
     private final Map<InstrumentKey, String> activePositions = new ConcurrentHashMap<>(); // instrument.key -> positionId
     private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new ConcurrentHashMap<>();
-
-    private final Object MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY_LOCK_OBJECT = new Object();
 
     @ReloadableValue("${binarb.trading.maxSimultaneousTransactionsPerCoreCurrency}")
     private Integer MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY;
@@ -120,13 +119,13 @@ public class BinarbEngine {
             if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument, sizeMultiplier)) {
                 int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
-                    priceRecordSupplier.onEntrySignal(priceRecord, instrument);
                     log.info(String.format("got signal on %s", instrument.getPair()));
 
-                    if (checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(instrument)) {
-                        SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, sizeMultiplier);
-                        synchronized (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY_LOCK_OBJECT) {
+                    synchronized (activePositions) {
+                        if (checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(instrument)) {
+                            SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, sizeMultiplier);
                             activePositions.put(instrument.getKey(), newPosition.getId());
+                            priceRecordSupplier.activateAllUpdatesMode(instrument.getPair());
                         }
                     }
                 } else {
@@ -135,7 +134,7 @@ public class BinarbEngine {
             }
         }
         priceRecorder.save(instrument.getKey(), priceRecord, sizeMultiplier);
-        healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), priceRecord.calculateAndGetDiffPercent());
+        healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord));
     }
 
     private SwapPosition getActivePosition(InstrumentKey instrumentKey) {
@@ -149,22 +148,32 @@ public class BinarbEngine {
     }
 
     private void handleActivePositions(InstrumentKey instrumentKey, String positionId) {
-        SwapPosition swapPosition;
-
-        // if position was deleted (by admin) from db
         Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
         if (swapPositionOptional.isEmpty()) {
-            activePositions.remove(instrumentKey);
+            // if position was deleted (by admin) from db
+            if (activePositions.containsKey(instrumentKey)) {
+                removeActivePosition(instrumentKey);
+            }
         } else {
-            swapPosition = swapPositionOptional.get();
+            SwapPosition swapPosition = swapPositionOptional.get();
 
             if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR) {
-                activePositions.remove(instrumentKey);
+                removeActivePosition(instrumentKey);
 
                 errorPositions.putIfAbsent(instrumentKey, new ArrayList<>());
                 errorPositions.get(instrumentKey).add(swapPosition);
-            } else if(swapPosition.getPositionStatus() == PositionStatus.FINISHED) {
-                activePositions.remove(instrumentKey);
+            } else if (swapPosition.getPositionStatus() == PositionStatus.FINISHED) {
+                removeActivePosition(instrumentKey);
+            }
+        }
+    }
+
+    private void removeActivePosition(InstrumentKey instrumentKey) {
+        synchronized (activePositions) {
+            activePositions.remove(instrumentKey);
+            boolean areAnyActivePositionsOfPair = activePositions.keySet().stream().anyMatch(x-> x.getPair().equalsIgnoreCase(instrumentKey.getPair()));
+            if (!areAnyActivePositionsOfPair){
+                priceRecordSupplier.deactivateAllUpdatesMode(instrumentKey.getPair());
             }
         }
     }
@@ -181,14 +190,12 @@ public class BinarbEngine {
     }
 
     private boolean checkMaxSimultaneousTransactionsPerCoreCurrencyCheck(Instrument instrument) {
-        if (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY != null){
-            synchronized (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY_LOCK_OBJECT) {
-                String quoteCurrency = instrument.getQuoteCurrency();
-                int progressPositionsAmountOfQuoteCurrency = getProgressPositionsAmountOfQuoteCurrency(quoteCurrency);
-                if (progressPositionsAmountOfQuoteCurrency >= MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY) {
-                    log.info("There are already {} simultaneous positions in progress for quote currency {}", progressPositionsAmountOfQuoteCurrency, quoteCurrency);
-                    return false;
-                }
+        if (MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY != null) {
+            String quoteCurrency = instrument.getQuoteCurrency();
+            int progressPositionsAmountOfQuoteCurrency = getProgressPositionsAmountOfQuoteCurrency(quoteCurrency);
+            if (progressPositionsAmountOfQuoteCurrency >= MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY) {
+                log.info("There are already {} simultaneous positions in progress for quote currency {}", progressPositionsAmountOfQuoteCurrency, quoteCurrency);
+                return false;
             }
         }
         return true;

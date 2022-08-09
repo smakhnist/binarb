@@ -1,5 +1,6 @@
 package com.aa.binarb.service.dexrt.api.message;
 
+import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -44,5 +45,11 @@ public class DexOfferRT extends RTMessage {
 
     @JsonProperty(value="latest_change_block_number")
     private Long latestChangeBlockNumber;
+
+    @JsonProperty(value="is_primary_update")
+    private Boolean isPrimaryUpdate;
+
+    @JsonProperty(value="benchmark_quote")
+    private DatabankQuote benchmarkQuote;
 }
 

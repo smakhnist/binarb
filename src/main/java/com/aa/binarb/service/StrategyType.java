@@ -2,60 +2,46 @@ package com.aa.binarb.service;
 
 import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
+import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 
 import java.util.Objects;
 
-public interface StrategyType {
-    String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";
-    String RECORDER_ONLY_PROPERTY = "binarb.strategy.recorder_only";
+public enum StrategyType {
+    SPREAD_HUNT,
+    BINANCE_EXIT,
+    DEX_ARBITRAGE;
 
-    String SPREAD_HUNT = "spread_hunt";
-    String BINANCE_EXIT = "binance_exit";
-    String DEX_ARBITRAGE = "dex_arbitrage";
+    public static final String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";
 
-    class SPREAD_HUNT_CONDITION implements Condition {
+    public static class SPREAD_HUNT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(SPREAD_HUNT) && !isRecorderOnly(context);
+            return getStrategyType(context) == SPREAD_HUNT;
         }
     }
 
-    class BINANCE_EXIT_CONDITION implements Condition {
+    public static class BINANCE_EXIT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(BINANCE_EXIT) && !isRecorderOnly(context);
+            return getStrategyType(context) == BINANCE_EXIT;
         }
     }
 
-    class DEX_ARBITRAGE_CONDITION implements Condition {
+    public static class DEX_ARBITRAGE_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context).equals(DEX_ARBITRAGE) && !isRecorderOnly(context);
+            return getStrategyType(context) == DEX_ARBITRAGE;
         }
     }
 
-    class RECORDER_ONLY_CONDITION implements Condition {
-        @Override
-        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return isRecorderOnly(context);
-        }
+    private static StrategyType getStrategyType(ConditionContext context) {
+        return getStrategyType(context.getEnvironment());
     }
 
-    class SPREAD_HUNT_OR_BINANCE_EXIT_PRICE_RECORD_SUPPLIER implements Condition {
-        @Override
-        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            String strategyType = getStrategyType(context);
-            return strategyType.equals(SPREAD_HUNT) || strategyType.equals(BINANCE_EXIT);
-        }
-    }
-
-    static String getStrategyType(ConditionContext context) {
-        return Objects.requireNonNull(context.getEnvironment().getProperty(STRATEGY_TYPE_PROPERTY),
+    public static StrategyType getStrategyType(Environment environment) {
+        String strategyTypeStr = Objects.requireNonNull(environment.getProperty(STRATEGY_TYPE_PROPERTY),
                 String.format("Mandatory '%s' property is not defined", STRATEGY_TYPE_PROPERTY));
-    }
-
-    static boolean isRecorderOnly(ConditionContext context) {
-        return context.getEnvironment().getProperty(RECORDER_ONLY_PROPERTY, Boolean.class, false);
+        return StrategyType.valueOf(strategyTypeStr.toUpperCase());
     }
 }

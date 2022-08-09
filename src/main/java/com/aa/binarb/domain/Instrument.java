@@ -25,10 +25,6 @@ public class Instrument {
 
     private DexInfo primaryDexInfo;
 
-    // for 'dex_arbitrage' only!
-    private String benchmarkDexTokenId;
-    private DexInfo benchmarkDexInfo;
-
     @JsonIgnore
     @Transient
     private String quoteCurrency;

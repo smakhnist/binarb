@@ -54,18 +54,12 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     @Override
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
-        // todo: here is immediate close strategy, add another types (arbitrage spread, trailing stop)
         return position.getPositionStatus() == PositionStatus.BINANCE_DEPOSIT_DONE;
     }
 
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
-        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, new BinanceExitPositionStatusChangeListener());
-    }
-
-    @Override
-    protected double getExitDiffPercentByDex(String dexName) {
-        return 0.0;
+        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, StrategyType.BINANCE_EXIT, new BinanceExitPositionStatusChangeListener());
     }
 
     @Override

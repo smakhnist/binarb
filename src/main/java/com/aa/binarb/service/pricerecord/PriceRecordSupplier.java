@@ -2,6 +2,7 @@ package com.aa.binarb.service.pricerecord;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.service.StrategyType;
 
 import java.util.List;
 
@@ -16,6 +17,7 @@ public interface PriceRecordSupplier {
 
     void addFeedListener(IFeedListener feedListener);
 
-    @Deprecated
-    void onEntrySignal(PriceRecord priceRecord, Instrument instrument);
+    void activateAllUpdatesMode(String s);
+
+    void deactivateAllUpdatesMode(String s);
 }
