@@ -72,7 +72,7 @@ public class BlockchainDexService {
     @Value("${blockchain.node.contract.address}")
     private String CONTRACT_ADDRESS;
 
-    @Value("${blockchain.node.contract.use.chi}")
+    @ReloadableValue("${blockchain.node.contract.use.chi}")
     private boolean USE_CHI;
 
     @ReloadableValue("${binarb.transactions.gas.limit}")
