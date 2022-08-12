@@ -289,7 +289,7 @@ public class BlockchainDexService {
 
         SwapContractAbi swapContractAbi = getSwapContractAbi();
         String data = swapContractAbi.transfer(tokenId, recipient, amountWei).encodeFunctionCall();
-        String txHash = sendTransaction(tokenId, data, BigInteger.ZERO, GAS_PRICE);
+        String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
 
         return new TransferResponse(txHash);
     }

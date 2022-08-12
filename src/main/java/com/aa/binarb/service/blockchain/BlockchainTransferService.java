@@ -66,7 +66,7 @@ public class BlockchainTransferService {
     private void perform(SwapTransaction transferTransaction, String recipient, String tokenId) {
         executorService.execute(() -> {
             try {
-                TransferResponse transferResponse = dexService.transferByContract(tokenId, recipient, transferTransaction.getRequestedAmountIn());
+                TransferResponse transferResponse = dexService.transferByContract(recipient, tokenId, transferTransaction.getRequestedAmountIn());
                 transferTransaction.setInitiateTransferResponse(transferResponse);
 
                 transferTransaction.setTransactionHash(transferResponse.getTransactionHash());
