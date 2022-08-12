@@ -1,5 +1,6 @@
 package com.aa.binarb.service.blockchain;
 
+import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
@@ -51,7 +52,7 @@ public class BlockchainSwapService {
         executorService = (ThreadPoolExecutor) Executors.newFixedThreadPool(THREAD_POOL_SIZE);
     }
 
-    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, String dexTokenId, double amountIn,
+    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, DexInfo dexInfo, double amountIn,
                                 Double minAmountOut, Double requestedPrice, List<String> path, int gasPrice, TransactionType transactionType,
                                 SwapMethod swapMethod, TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
@@ -67,20 +68,20 @@ public class BlockchainSwapService {
         swapTransactionRepository.save(swapTransaction);
         log.info("save created transaction {} millis", stopWatch.stop());
 
-        perform(swapTransaction, entryTokenId, exitTokenId, dexTokenId, path, gasPrice, swapMethod);
+        perform(swapTransaction, entryTokenId, exitTokenId, dexInfo, path, gasPrice, swapMethod);
 
         return swapTransaction;
     }
 
-    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, String dexTokenId, List<String> path, int gasPrice, SwapMethod swapMethod) {
+    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, DexInfo dexInfo, List<String> path, int gasPrice, SwapMethod swapMethod) {
         executorService.execute(() -> {
             try {
                 SwapResponse swapResponse;
                 if (swapMethod == SwapMethod.SWAP_DIRECT){
                     swapResponse = dexService
-                                .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexTokenId, path, gasPrice);
+                                .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexInfo.getContractTokenId(), path, gasPrice);
                 } else if (swapMethod == SwapMethod.SWAP_BY_CONTRACT){
-                    swapResponse = dexService.swapByContract();
+                    swapResponse = dexService.swapByContract(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexInfo, path, gasPrice);
                 } else if (swapMethod == SwapMethod.SWAP_CYCLE_BY_CONTRACT){
                     swapResponse = dexService.swapCycleByContract();
                 } else {

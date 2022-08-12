@@ -1,8 +1,23 @@
 package com.aa.binarb.service.blockchain;
 
+import com.aa.binarb.domain.DexInfo;
 import okhttp3.OkHttpClient;
 import org.springframework.util.Base64Utils;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
+import org.web3j.abi.TypeEncoder;
+import org.web3j.abi.datatypes.Bytes;
+import org.web3j.abi.datatypes.DynamicStruct;
+import org.web3j.abi.datatypes.Uint;
+import org.web3j.abi.datatypes.Address;
+import org.web3j.abi.datatypes.Utf8String;
+import org.web3j.abi.datatypes.generated.Bytes1;
+import org.web3j.abi.datatypes.generated.Bytes2;
+import org.web3j.abi.datatypes.generated.Bytes32;
+import org.web3j.abi.datatypes.generated.Uint160;
+import org.web3j.abi.datatypes.generated.Uint256;
+import org.web3j.crypto.Hash;
+import org.web3j.crypto.Keys;
 import org.web3j.protocol.Web3jService;
 import org.web3j.protocol.http.HttpService;
 import org.web3j.protocol.websocket.WebSocketService;
@@ -12,8 +27,14 @@ import java.math.BigInteger;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+
+import org.web3j.utils.Numeric;
 
 public class BlockchainUtils {
 
@@ -68,5 +89,24 @@ public class BlockchainUtils {
         }
 
         return service;
+    }
+
+    public static String pairFor(String tokenA, String tokenB, DexInfo dexInfo) {
+        List<String> tokens = sortTokens(tokenA, tokenB);
+        StringBuilder packed = new StringBuilder();
+        packed.append("ff");
+        packed.append(Numeric.cleanHexPrefix(dexInfo.getFactoryContractTokenId()));
+        packed.append(Numeric.cleanHexPrefix(Hash.sha3(Numeric.cleanHexPrefix(tokens.get(0) + Numeric.cleanHexPrefix(tokens.get(1))))));
+        packed.append(Numeric.cleanHexPrefix(dexInfo.getPairInitHash()));
+
+        return Keys.toChecksumAddress(Numeric.prependHexPrefix(Numeric.cleanHexPrefix(Hash.sha3(packed.toString())).substring(24)));
+    }
+
+    private static List<String> sortTokens(String tokenA, String tokenB) {
+        List<String> tokens = Arrays.asList(Keys.toChecksumAddress(tokenA), Keys.toChecksumAddress(tokenB));
+        if (Numeric.decodeQuantity(tokenA).compareTo(Numeric.decodeQuantity(tokenB)) >= 0) {
+            Collections.reverse(tokens);
+        }
+        return tokens;
     }
 }

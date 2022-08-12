@@ -1,11 +1,13 @@
 package com.aa.binarb.service.blockchain;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
+import com.aa.binarb.service.blockchain.abi.SwapContractAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
@@ -66,6 +68,12 @@ public class BlockchainDexService {
 
     @Value("${blockchain.node.wallet.private.key}")
     private String WALLET_PRIVATE_KEY;
+
+    @Value("${blockchain.node.contract.address}")
+    private String CONTRACT_ADDRESS;
+
+    @Value("${blockchain.node.contract.use.chi}")
+    private boolean USE_CHI;
 
     @ReloadableValue("${binarb.transactions.gas.limit}")
     private Integer GAS_LIMIT;
@@ -169,9 +177,54 @@ public class BlockchainDexService {
         return swapResponse;
     }
 
-    public SwapResponse swapByContract() {
-        // todo: for swap by custom contract (spread_hunt, binance_exit)
-        return null;
+    public SwapResponse swapByContract(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, DexInfo dexInfo, List<String> path, int gasPrice) {
+        SwapResponse swapResponse = new SwapResponse();
+        swapResponse.setRequestTime(NtpDateProvider.getAsDate());
+
+        TokenInfo tokenInfoFrom = tokenInfoService.getTokenInfo(tokenFrom);
+        TokenInfo tokenInfoTo = tokenInfoService.getTokenInfo(tokenTo);
+
+        log.info("Start swap from {} to {}. amountIn: {}, minAmountOut: {}", tokenInfoFrom.getSymbol(), tokenInfoTo.getSymbol(), amountIn, minAmountOut);
+
+        BigInteger amountInWei = BlockchainUtils.toWei(amountIn, tokenInfoFrom.getDecimals());
+        BigInteger amountOutWei = BlockchainUtils.toWei(minAmountOut, tokenInfoTo.getDecimals());
+
+        SwapContractAbi swapContractAbi = getSwapContractAbi();
+
+        List<String> pairs = new ArrayList<>();
+        List<BigInteger> fees = new ArrayList<>();
+        List<BigInteger> baseFees = new ArrayList<>();
+
+        for (int i = 0; i < path.size() - 1; i++) {
+            pairs.add(BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo));
+
+            fees.add(BigInteger.valueOf(dexInfo.getDexFeeValue()));
+            baseFees.add(BigInteger.valueOf(dexInfo.getDexFeeBase()));
+        }
+
+        String txHash;
+        String data;
+
+        if (USE_CHI) {
+            if (tokenInfoFrom.isTokenTransferFee()) {
+                data = swapContractAbi.swapWithTokenFeeUsingChi(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
+            } else {
+                data = swapContractAbi.swapUsingChi(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
+            }
+        } else {
+            if (tokenInfoFrom.isTokenTransferFee()) {
+                data = swapContractAbi.swapWithTokenFee(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
+            } else {
+                data = swapContractAbi.swap(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
+            }
+        }
+
+        txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, gasPrice);
+
+        swapResponse.setTransactionHash(txHash);
+        swapResponse.setPath(path);
+        swapResponse.setResponseTime(NtpDateProvider.getAsDate());
+        return swapResponse;
     }
 
     public SwapResponse swapCycleByContract() {
@@ -230,6 +283,17 @@ public class BlockchainDexService {
         return new TransferResponse(txHash);
     }
 
+    public TransferResponse transferByContract(String recipient, String tokenId, double amount) {
+        TokenInfo tokenInfo = tokenInfoService.getTokenInfo(tokenId);
+        BigInteger amountWei = BlockchainUtils.toWei(amount, tokenInfo.getDecimals());
+
+        SwapContractAbi swapContractAbi = getSwapContractAbi();
+        String data = swapContractAbi.transfer(tokenId, recipient, amountWei).encodeFunctionCall();
+        String txHash = sendTransaction(tokenId, data, BigInteger.ZERO, GAS_PRICE);
+
+        return new TransferResponse(txHash);
+    }
+
     private String sendTransaction(String to, String data, BigInteger value, int gasPrice) {
         long nonce = getNonceAndIncrement();
         log.info("Send transaction with nonce {}", nonce);
@@ -263,6 +327,10 @@ public class BlockchainDexService {
         synchronized (nonce) { // yes, even thought AtomicLong is thread-safe we synchronize with nonce validation scheduled task
             return nonce.getAndIncrement();
         }
+    }
+
+    private SwapContractAbi getSwapContractAbi() {
+        return SwapContractAbi.load(CONTRACT_ADDRESS, web3j, credentials, staticGasProvider);
     }
 
     private BigInteger formatGasPrice(Integer gasPrice) {
