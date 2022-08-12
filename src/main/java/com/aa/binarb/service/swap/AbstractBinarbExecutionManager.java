@@ -195,7 +195,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         int gasPrice = (Boolean.TRUE.equals(entryPriceRecord.getIsPrimaryUpdate()) ? SWAP_GAS_PRICE_ON_DEX_LIQUIDITY : SWAP_GAS_PRICE) + extraGasPrice;
 
-        SwapMethod swapMethod = strategyType == StrategyType.DEX_ARBITRAGE ? SwapMethod.SWAP_CYCLE_BY_CONTRACT : SwapMethod.SWAP_DIRECT;
+        SwapMethod swapMethod = strategyType == StrategyType.DEX_ARBITRAGE ? SwapMethod.SWAP_CYCLE_BY_CONTRACT : SwapMethod.SWAP_BY_CONTRACT;
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
