@@ -61,6 +61,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.trading.entry.extra.gas.per.gross.pnl.dollar.point}")
     protected Integer EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT; // extra gas premium per each 1 USD of projected pnl gross
 
+    @ReloadableValue("#{${binarb.trading.entry.extra.gas.skip.list}}")
+    protected List<String> DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST;
+
     protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
@@ -185,6 +188,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double projectedGrossPnlUsd = expectedGrossPnlPercent * getAnyStableTradeSize() * sizeMultiplier / 100.0;
         swapPosition.setEntryProjectedGrossPnlUsd(projectedGrossPnlUsd);
         int extraGasPrice = (int) (Optional.ofNullable(EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT).orElse(0) * projectedGrossPnlUsd);
+        extraGasPrice = Optional.ofNullable(DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST).orElse(List.of()).contains(instrument.getPair()) ? 0 : extraGasPrice;
         swapPosition.setEntryExtraGasPrice(extraGasPrice);
 
         double askPriceEntryFloor = entryPriceRecord.getPrimaryDexAsk();
