@@ -1,6 +1,5 @@
 package com.aa.binarb.domain;
 
-import com.aa.binarb.configuration.ConfigurationConstants;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import org.springframework.data.annotation.Id;
@@ -31,7 +30,7 @@ public class Instrument {
 
     public String getQuoteCurrency() {
         if (ObjectUtils.isEmpty(quoteCurrency)) {
-            quoteCurrency = getQuoteCurrency(pair);
+            quoteCurrency = InstrumentUtil.getQuoteCurrency(pair);
         }
         return quoteCurrency;
     }
@@ -46,12 +45,8 @@ public class Instrument {
         return new InstrumentKey(pair, primaryDexInfo);
     }
 
-    public static String getQuoteCurrency(String pair){
-        for (String quoteCurrency : ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES) {
-            if (pair.endsWith(quoteCurrency)) {
-                return quoteCurrency;
-            }
-        }
-        throw new IllegalArgumentException(String.format("Unsupported quote currency for pair %s", pair));
+    @JsonIgnore
+    public String getBaseCurrency() {
+        return InstrumentUtil.getBaseCurrency(pair, getQuoteCurrency());
     }
 }
