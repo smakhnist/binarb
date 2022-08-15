@@ -27,6 +27,7 @@ import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
+import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -46,7 +47,13 @@ public class BinarbEngine {
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
 
-    private final Map<InstrumentKey, SwapPosition> activePositions = new ConcurrentHashMap<>(); // instrument.key -> SwapPosition
+    @AllArgsConstructor
+    private static class ActivePositionInfo{
+        private String positionId;
+        private Long entryBlockNumber;
+    }
+
+    private final Map<InstrumentKey, ActivePositionInfo> activePositions = new ConcurrentHashMap<>(); // instrument.key -> SwapPosition
     private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new ConcurrentHashMap<>();
 
     @ReloadableValue("${binarb.trading.maxSimultaneousTransactionsPerCoreCurrency}")
@@ -81,7 +88,7 @@ public class BinarbEngine {
             InstrumentKey instrumentKey = new InstrumentKey(swapPosition.getInstrument(), swapPosition.getDexInfo());
             if (supportedPairs.contains(instrumentKey)) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
-                activePositions.put(instrumentKey, swapPosition);
+                activePositions.put(instrumentKey, new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexLatestChangeBlockNumber()));
             }
         }
     }
@@ -126,7 +133,7 @@ public class BinarbEngine {
                         if (checkMaxSimultaneousTransactionsPerCoreCurrency(instrument)
                         && checkNoBaseCurrencyInSameBlock(instrument, priceRecord, sizeMultiplier)) {
                             SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, sizeMultiplier);
-                            activePositions.put(instrument.getKey(), newPosition);
+                            activePositions.put(instrument.getKey(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexLatestChangeBlockNumber()));
                             priceRecordSupplier.activateAllUpdatesMode(instrument.getPair());
                         }
                     }
@@ -140,10 +147,10 @@ public class BinarbEngine {
     }
 
     private SwapPosition getActivePosition(InstrumentKey instrumentKey) {
-        SwapPosition swapPosition = activePositions.get(instrumentKey);
-        if (swapPosition != null) {
-            handleActivePositions(instrumentKey, swapPosition.getId());
-            return activePositions.get(instrumentKey);
+        String positionId = activePositions.get(instrumentKey).positionId;
+        if (positionId != null) {
+            handleActivePositions(instrumentKey, positionId);
+            return swapPositionRepository.findById(positionId).orElse(null);
         } else {
             return null;
         }
@@ -195,16 +202,16 @@ public class BinarbEngine {
         if (sizeMultiplier >= 1.0) { // for max multiplier we consider liquidity is enough to open positions within same block
             return true;
         }
-        for (Map.Entry<InstrumentKey, SwapPosition> entry : activePositions.entrySet()) {
-            SwapPosition swapPosition = entry.getValue();
+        for (Map.Entry<InstrumentKey, ActivePositionInfo> entry : activePositions.entrySet()) {
             InstrumentKey activePosInstrumentKey = entry.getKey();
+            ActivePositionInfo activePositionInfo = entry.getValue();
 
             boolean matchingDex = activePosInstrumentKey.getDex() == instrument.getPrimaryDexInfo();
             if (matchingDex) {
                 boolean matchingBaseCurrencies = InstrumentUtil.getBaseCurrency(activePosInstrumentKey.getPair()).equals(instrument.getBaseCurrency());
                 if (matchingBaseCurrencies) {
                     boolean matchingBlocks = priceRecord.getPrimaryDexLatestChangeBlockNumber() != null &&
-                            priceRecord.getPrimaryDexLatestChangeBlockNumber().equals(swapPosition.getEntryPriceRecord().getPrimaryDexLatestChangeBlockNumber());
+                            priceRecord.getPrimaryDexLatestChangeBlockNumber().equals(activePositionInfo.entryBlockNumber);
                     if (matchingBlocks) {
                         log.info("There is same base coin active position {} opened within same block {}", activePosInstrumentKey, priceRecord.getPrimaryDexLatestChangeBlockNumber());
                         return false;
