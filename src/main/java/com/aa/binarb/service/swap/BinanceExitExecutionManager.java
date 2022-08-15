@@ -5,6 +5,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
@@ -150,7 +151,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
             BinanceWithdrawalService binanceWithdrawalService = ApplicationContextProvider.get().getBean(BinanceWithdrawalService.class);
             double amountOut = exitTransaction.getActualAmountOut();
-            String quoteCurrency = Instrument.getQuoteCurrency(swapPosition.getInstrument());
+            String quoteCurrency = InstrumentUtil.getQuoteCurrency(swapPosition.getInstrument());
 
             swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_INIT);
             swapPositionRepository.save(swapPosition);
