@@ -14,6 +14,7 @@ public class CheckEntryPositionResponse {
     private Double expectedGrossPnlPercent;
     private Double multiplier;
     private Double projectedGrossPnlUsd;
+    private Double inOutSpreadPercent;
 
     // for audit
     private Double highestOfferDiff;

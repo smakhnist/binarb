@@ -23,7 +23,6 @@ import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -58,7 +57,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("#{${binarb.trading.entry.extra.gas.skip.list}}")
     protected List<String> DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST;
 
-    protected final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final BlockchainSwapService blockchainSwapService;
@@ -97,7 +95,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double entryDiffPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
         swapPosition.setEntryDiffPercent(entryDiffPercent);
 
-        double inOutSpreadPercent = pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord);
+        double inOutSpreadPercent = checkEntryPositionResponse.getInOutSpreadPercent();
         swapPosition.setEntryInOutSpreadPercent(inOutSpreadPercent);
 
         final double minDesiredProfitPercent = MIN_DESIRED_PROFIT_PERCENT;

@@ -24,7 +24,6 @@ import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
 import com.aa.dexrt.api.DexOfferLevel;
@@ -47,8 +46,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
-                                       AuditService auditService, PnlAndSpreadCalculator pnlAndSpreadCalculator, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
+                                       AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 
@@ -93,12 +92,14 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     return CheckEntryPositionResponse.noEntry();
                 }
             }
+            double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
             return CheckEntryPositionResponse.builder()
                     .response(true)
                     .projectedGrossPnlUsd(bestLevelUsdPnl)
                     .bestDexEntryLevel(bestLevel)
-                    .bestEntryDiff(targetProfitPercent)
-                    .multiplier(TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount())
+                    .expectedGrossPnlPercent(targetProfitPercent)
+                    .inOutSpreadPercent(0.0)
+                    .multiplier(multiplier)
                     .highestOfferDiff(null)
                     .build();
         } else {

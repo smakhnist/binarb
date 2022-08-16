@@ -80,13 +80,8 @@ public class TransactionStatusManager {
 
                     SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
                     Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
-                    PriceRecord priceRecord = priceRecorder.getLatest(instrument.getKey());
 
-                    auditService.audit(AuditType.SWAP_ERROR,
-                            String.format("Transaction error. Entry ask price: %.8f, ask price on error:%.8f",
-                                    swapPosition.getEntryPriceRecord().getPrimaryDexAsk(),
-                                    priceRecord.getPrimaryDexAsk()),
-                            instrument.getKey().toString());
+                    auditService.audit(AuditType.SWAP_ERROR, "Transaction error", instrument.getKey().toString());
 
                 }
             } catch (Exception e) {

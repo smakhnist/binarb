@@ -18,9 +18,9 @@ import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.dexrt.api.DexOfferLevel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
@@ -45,9 +45,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                       SwapTransactionRepository swapTransactionRepository,
                                       BlockchainSwapService blockchainSwapService,
                                       HealthMonitor healthMonitor, AuditService auditService,
-                                      PnlAndSpreadCalculator pnlAndSpreadCalculator,
                                       DexRTService dexRTService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
     }
 
     @Override
@@ -57,8 +56,16 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 new SpreadHuntPositionStatusChangeListener());
     }
 
+    @Override
+    public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+        return CheckEntryPositionResponse.noEntry(); // todo
+    }
+
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
-        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, );
+        double tradeSize = position.getSize();
+        DexOfferLevel dexOfferLevel = priceRecord.getPrimaryDexOfferRT().getOfferLevels().get(tradeSize);
+        double diffPercent = 100.0 * (priceRecord.getBenchmarkQuote().getBid() - dexOfferLevel.getAsk()) / priceRecord.getBenchmarkQuote().getBid();
+
         if (position.getPositionStatus() == PositionStatus.SWAP_PERFORMED) {
             if (diffPercent < getSpreadHuntExitDiffPercentByDex(position.getDexInfo().name())) {
                 return true;
@@ -84,12 +91,15 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
 
         double exitAmountIn = entryTransaction.getActualAmountOut();
-        double bidPriceExitFloor = exitPriceRecord.getPrimaryDexBid();
+
+        DexOfferLevel exitLevel = exitPriceRecord.getPrimaryDexOfferRT().getOfferLevels().get(position.getSize());
+        double bidPriceExitFloor = exitLevel.getBid();
+
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, EXIT_SLIPPAGE_PERCENT);
         SwapTransaction exitTransaction = blockchainSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
                 position.getInstrument(), instrument.getPrimaryDexInfo(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor,
-                exitPriceRecord.getPrimaryDexBidPath(), SWAP_GAS_PRICE, TransactionType.EXIT, SwapMethod.SWAP_DIRECT,
+                exitLevel.getBidPath(), SWAP_GAS_PRICE, TransactionType.EXIT, SwapMethod.SWAP_DIRECT,
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
 
         position.setExitTransactionId(exitTransaction.getId());

@@ -10,7 +10,6 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
-import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,7 +29,6 @@ public class SwapPositionService {
     private final SwapTransactionRepository swapTransactionRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordSupplier priceRecordSupplier;
-    private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final InstrumentService instrumentService;
 
@@ -52,7 +50,7 @@ public class SwapPositionService {
                     try {
                         Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
                         PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument, swapPosition.getSize());
-                        double pnl = pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getExecutionPrice(), entryTransaction.getActualAmountOut());
+                        double pnl = getPnl(entryTransaction, priceRecord);
                         swapPosition.setPnl(pnl);
                         Double quoteCurrencyPrice = quoteCurrencyHelper.getQuoteCurrencyPrice(instrument.getQuoteCurrency());
                         if (quoteCurrencyPrice != null) {
@@ -66,6 +64,14 @@ public class SwapPositionService {
             }
         }
         return activePositions;
+    }
+
+    private double getPnl(SwapTransaction entryTransaction, PriceRecord priceRecord) {
+//
+//        if (entryTransaction.)
+//        return pnlAndSpreadCalculator.currentPnl(priceRecord, entryTransaction.getExecutionPrice(), entryTransaction.getActualAmountOut());
+        // TODO
+        return 0.0;
     }
 
     public List<SwapPosition> getEntryErrorPositions() {
