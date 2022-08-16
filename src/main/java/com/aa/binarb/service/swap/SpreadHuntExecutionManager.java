@@ -77,6 +77,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             highestDexLevel = level;
         }
         assert bestLevel != null;
+        double highestOfferDiff = 100.0 * (benchmarkQuote.getBid() - highestDexLevel.getAsk()) / benchmarkQuote.getBid();
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
 
@@ -97,10 +98,11 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             if (MIN_DESIRED_USD_PNL != null) {
                 if (bestLevelUsdPnl < MIN_DESIRED_USD_PNL) {
                     log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), bestLevelUsdPnl);
-                    return CheckEntryPositionResponse.noEntry();
+                    return CheckEntryPositionResponse.noEntry(highestOfferDiff);
                 }
             }
             double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
+
             return CheckEntryPositionResponse.builder()
                     .response(true)
                     .projectedGrossPnlUsd(bestLevelUsdPnl)
@@ -108,10 +110,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                     .expectedGrossPnlPercent(targetProfitPercentConsiderSpread)
                     .inOutSpreadPercent(inOutSpreadPercent)
                     .multiplier(multiplier)
-                    .highestOfferDiff(100.0 * (benchmarkQuote.getBid() - highestDexLevel.getAsk()) / benchmarkQuote.getBid())
+                    .highestOfferDiff(highestOfferDiff)
                     .build();
         } else {
-            return CheckEntryPositionResponse.noEntry();
+            return CheckEntryPositionResponse.noEntry(highestOfferDiff);
         }
     }
 

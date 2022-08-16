@@ -19,7 +19,9 @@ public class CheckEntryPositionResponse {
     // for audit
     private Double highestOfferDiff;
 
-    public static CheckEntryPositionResponse noEntry(){
-        return CheckEntryPositionResponse.builder().response(false).build();
+    public static CheckEntryPositionResponse noEntry(double higherOfferDiff){
+        return CheckEntryPositionResponse.builder()
+                .highestOfferDiff(higherOfferDiff)
+                .response(false).build();
     }
 }

@@ -78,11 +78,12 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             highestDexLevel = level;
         }
         assert bestLevel != null;
+        double highestOfferDiff = 100.0 * (benchmarkQuote.getBid() - highestDexLevel.getAsk()) / benchmarkQuote.getBid();
+
+        double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
+        // todo if targetProfitPercent > 0.0 we need calculate multidex route
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
-        double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
-        // todo if targetProfitPercent > 0.0 we need
-
         if (targetProfitPercent >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfitPercent, instrument.getPair());
 
@@ -90,10 +91,11 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             if (MIN_DESIRED_USD_PNL != null) {
                 if (bestLevelUsdPnl < MIN_DESIRED_USD_PNL) {
                     log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), bestLevelUsdPnl);
-                    return CheckEntryPositionResponse.noEntry();
+                    return CheckEntryPositionResponse.noEntry(highestOfferDiff);
                 }
             }
             double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
+
             return CheckEntryPositionResponse.builder()
                     .response(true)
                     .projectedGrossPnlUsd(bestLevelUsdPnl)
@@ -101,10 +103,10 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     .expectedGrossPnlPercent(targetProfitPercent)
                     .inOutSpreadPercent(0.0)
                     .multiplier(multiplier)
-                    .highestOfferDiff(100.0 * (benchmarkQuote.getBid() - highestDexLevel.getAsk()) / benchmarkQuote.getBid())
+                    .highestOfferDiff(highestOfferDiff)
                     .build();
         } else {
-            return CheckEntryPositionResponse.noEntry();
+            return CheckEntryPositionResponse.noEntry(highestOfferDiff);
         }
     }
 
