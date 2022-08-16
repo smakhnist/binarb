@@ -29,7 +29,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        return CheckEntryPositionResponse.noEntry();
+        return CheckEntryPositionResponse.noEntry(0.0);
     }
 
     @Override
