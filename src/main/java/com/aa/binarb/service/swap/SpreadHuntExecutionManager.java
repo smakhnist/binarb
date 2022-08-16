@@ -16,11 +16,13 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
+import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexOfferLevel;
+import com.aa.dexrt.api.DexOfferRT;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
@@ -58,7 +60,59 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        return CheckEntryPositionResponse.noEntry(); // todo
+
+        DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
+        DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
+        DexOfferLevel bestLevel = null;
+        DexOfferLevel highestDexLevel = null;
+        double bestLevelUsdPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
+            DexOfferLevel level = entryLevel.getValue();
+            double levelSpread = level.getAsk() - level.getBid();
+            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk() - levelSpread);
+            if (val > bestLevelUsdPnl){
+                bestLevelUsdPnl = val;
+                bestLevel = level;
+            }
+            highestDexLevel = level;
+        }
+        assert bestLevel != null;
+
+        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
+
+        double spreadHuntExitDiffPercentByDex = getSpreadHuntExitDiffPercentByDex(instrument.getPrimaryDexInfo().name());
+        bestLevelUsdPnl -= 0.01 * spreadHuntExitDiffPercentByDex * bestLevel.getAmount();
+
+        double inOutSpreadPercent = 100.0 * (bestLevel.getAsk() - bestLevel.getBid()) / bestLevel.getAsk();
+
+        double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
+        targetProfitPercentConsiderSpread -= spreadHuntExitDiffPercentByDex + inOutSpreadPercent;
+
+        // todo if targetProfitPercentConsiderSpread > 0.0 we need
+
+        if (targetProfitPercentConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+            log.info("targetProfitPercentConsiderSpread={} for {}. Initiating an entry trade", targetProfitPercentConsiderSpread, instrument.getPair());
+
+            // check expected return in USD
+            if (MIN_DESIRED_USD_PNL != null) {
+                if (bestLevelUsdPnl < MIN_DESIRED_USD_PNL) {
+                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), bestLevelUsdPnl);
+                    return CheckEntryPositionResponse.noEntry();
+                }
+            }
+            double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
+            return CheckEntryPositionResponse.builder()
+                    .response(true)
+                    .projectedGrossPnlUsd(bestLevelUsdPnl)
+                    .bestDexEntryLevel(bestLevel)
+                    .expectedGrossPnlPercent(targetProfitPercentConsiderSpread)
+                    .inOutSpreadPercent(inOutSpreadPercent)
+                    .multiplier(multiplier)
+                    .highestOfferDiff(100.0 * (benchmarkQuote.getBid() - highestDexLevel.getAsk()) / benchmarkQuote.getBid())
+                    .build();
+        } else {
+            return CheckEntryPositionResponse.noEntry();
+        }
     }
 
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
@@ -106,7 +160,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         swapPositionRepository.save(position);
     }
 
-    protected double getSpreadHuntExitDiffPercentByDex(String dexName) {
+    private double getSpreadHuntExitDiffPercentByDex(String dexName) {
         return EXIT_DIFF_PERCENTS.getOrDefault(dexName, EXIT_DIFF_PERCENTS.get(EXIT_DIFF_PERCENTS_DEFAULT_KEY)).doubleValue();
     }
 

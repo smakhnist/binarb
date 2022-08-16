@@ -92,8 +92,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
-        double entryDiffPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
-        swapPosition.setEntryDiffPercent(entryDiffPercent);
+        double expectedGrossPnlPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
+        swapPosition.setEntryDiffPercent(expectedGrossPnlPercent);
 
         double inOutSpreadPercent = checkEntryPositionResponse.getInOutSpreadPercent();
         swapPosition.setEntryInOutSpreadPercent(inOutSpreadPercent);
@@ -102,7 +102,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setMinDesiredProfitPercent(minDesiredProfitPercent);
 
         // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
-        double expectedGrossPnlPercent = entryDiffPercent - getSpreadHuntExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - inOutSpreadPercent;
         double acceptableSlippagePercent = expectedGrossPnlPercent - minDesiredProfitPercent;
         // for spread_hunt we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
         // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT
@@ -135,10 +134,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         swapPositionRepository.save(swapPosition);
         return swapPosition;
-    }
-
-    protected double getSpreadHuntExitDiffPercentByDex(String dexName) {
-        return 0.0;
     }
 
     @Override
