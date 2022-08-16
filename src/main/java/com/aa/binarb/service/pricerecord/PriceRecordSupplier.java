@@ -16,8 +16,4 @@ public interface PriceRecordSupplier {
     boolean isRunning();
 
     void addFeedListener(IFeedListener feedListener);
-
-    void activateAllUpdatesMode(String s);
-
-    void deactivateAllUpdatesMode(String s);
 }

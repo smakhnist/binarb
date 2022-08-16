@@ -1,4 +1,4 @@
-package com.aa.binarb.service.dexrt.api.message;
+package com.aa.dexrt.api;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;

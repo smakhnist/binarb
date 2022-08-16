@@ -1,4 +1,4 @@
-package com.aa.binarb.service.dexrt.api.message;
+package com.aa.dexrt.api;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;

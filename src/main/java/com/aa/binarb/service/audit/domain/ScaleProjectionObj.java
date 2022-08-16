@@ -1,7 +1,7 @@
 package com.aa.binarb.service.audit.domain;
 
 
-import com.aa.binarb.service.dexrt.api.message.DexOfferRT;
+import com.aa.dexrt.api.DexOfferRT;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,5 +18,4 @@ public class ScaleProjectionObj {
     private double diffPercent;
     private Map<Double, Double> amountToDiffPercent;
     private Map<Double, Double> amountToSpreadPercent;
-    private List<DexOfferRT> offerList;
 }

@@ -51,7 +51,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     }
 
     @Override
-    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
+    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord,
+                                     CheckEntryPositionResponse checkEntryPositionResponse) {
         return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, StrategyType.SPREAD_HUNT,
                 new SpreadHuntPositionStatusChangeListener());
     }

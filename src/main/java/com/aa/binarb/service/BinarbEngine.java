@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,6 +24,7 @@ import com.aa.binarb.service.instruments.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.BinarbExecutionManager;
+import com.aa.binarb.service.swap.CheckEntryPositionResponse;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.AllArgsConstructor;
@@ -88,7 +88,7 @@ public class BinarbEngine {
             InstrumentKey instrumentKey = new InstrumentKey(swapPosition.getInstrument(), swapPosition.getDexInfo());
             if (supportedPairs.contains(instrumentKey)) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
-                activePositions.put(instrumentKey, new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexLatestChangeBlockNumber()));
+                activePositions.put(instrumentKey, new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
             }
         }
     }
@@ -99,7 +99,7 @@ public class BinarbEngine {
         if (status != EngineStatus.STOPPED) {
             throw new UnsupportedOperationException(String.format("Engine isn't stopped. Status: '%s'", status));
         }
-        priceRecordSupplier.addFeedListener((instrument, priceRecord, multiplier) -> processInstrument(instrument, priceRecord, multiplier));
+        priceRecordSupplier.addFeedListener((instrument, priceRecord) -> processInstrument(instrument, priceRecord));
         priceRecordSupplier.start(instruments);
     }
 
@@ -115,26 +115,26 @@ public class BinarbEngine {
         }
     }
 
-    private void processInstrument(Instrument instrument, PriceRecord priceRecord, double sizeMultiplier) {
+    private void processInstrument(Instrument instrument, PriceRecord priceRecord) {
         SwapPosition activeSwapPosition = getActivePosition(instrument.getKey());
 
         if (activeSwapPosition != null) {
-            if (Objects.equals(activeSwapPosition.getSetupMultiplier(), sizeMultiplier) && binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
+            if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
                 log.info("got close condition for {}", instrument.getPair());
                 binarbExecutionManager.closePosition(activeSwapPosition, priceRecord, instrument);
             }
         } else {
-            if (binarbExecutionManager.checkEntryPosition(priceRecord, instrument, sizeMultiplier)) {
+            CheckEntryPositionResponse checkEntryPositionResponse = binarbExecutionManager.checkEntryPosition(priceRecord, instrument);
+            if (checkEntryPositionResponse.isResponse()) {
                 int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
                     log.info(String.format("got signal on %s", instrument.getPair()));
 
                     synchronized (activePositions) {
                         if (checkMaxSimultaneousTransactionsPerCoreCurrency(instrument)
-                        && checkNoBaseCurrencyInSameBlock(instrument, priceRecord, sizeMultiplier)) {
-                            SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, sizeMultiplier);
-                            activePositions.put(instrument.getKey(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexLatestChangeBlockNumber()));
-                            priceRecordSupplier.activateAllUpdatesMode(instrument.getPair());
+                                && checkNoBaseCurrencyInSameBlock(instrument, priceRecord, checkEntryPositionResponse.getMultiplier())) {
+                            SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, checkEntryPositionResponse);
+                            activePositions.put(instrument.getKey(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
                         }
                     }
                 } else {
@@ -142,7 +142,7 @@ public class BinarbEngine {
                 }
             }
         }
-        priceRecorder.save(instrument.getKey(), priceRecord, sizeMultiplier);
+        priceRecorder.save(instrument.getKey(), priceRecord);
         healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord));
     }
 
@@ -180,10 +180,6 @@ public class BinarbEngine {
     private void removeActivePosition(InstrumentKey instrumentKey) {
         synchronized (activePositions) {
             activePositions.remove(instrumentKey);
-            boolean areAnyActivePositionsOfPair = activePositions.keySet().stream().anyMatch(x-> x.getPair().equalsIgnoreCase(instrumentKey.getPair()));
-            if (!areAnyActivePositionsOfPair){
-                priceRecordSupplier.deactivateAllUpdatesMode(instrumentKey.getPair());
-            }
         }
     }
 
@@ -210,10 +206,10 @@ public class BinarbEngine {
             if (matchingDex) {
                 boolean matchingBaseCurrencies = InstrumentUtil.getBaseCurrency(activePosInstrumentKey.getPair()).equals(instrument.getBaseCurrency());
                 if (matchingBaseCurrencies) {
-                    boolean matchingBlocks = priceRecord.getPrimaryDexLatestChangeBlockNumber() != null &&
-                            priceRecord.getPrimaryDexLatestChangeBlockNumber().equals(activePositionInfo.entryBlockNumber);
+                    boolean matchingBlocks = priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber() != null &&
+                            priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber().equals(activePositionInfo.entryBlockNumber);
                     if (matchingBlocks) {
-                        log.info("There is same base coin active position {} opened within same block {}", activePosInstrumentKey, priceRecord.getPrimaryDexLatestChangeBlockNumber());
+                        log.info("There is same base coin active position {} opened within same block {}", activePosInstrumentKey, priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
                         return false;
                     }
                 }

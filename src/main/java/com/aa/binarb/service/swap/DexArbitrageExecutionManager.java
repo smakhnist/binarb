@@ -29,13 +29,14 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
     }
 
     @Override
-    public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
+    public CheckEntryPositionResponse checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
         return position.getPositionStatus() == PositionStatus.SWAP_PERFORMED;
     }
 
     @Override
-    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
-        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, StrategyType.DEX_ARBITRAGE, new DexArbitragePositionStatusChangeListener());
+    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord,
+                                     CheckEntryPositionResponse checkEntryPositionResponse) {
+        return super.openPosition(instrument, entryPriceRecord, checkEntryPositionResponse, StrategyType.DEX_ARBITRAGE, new DexArbitragePositionStatusChangeListener());
     }
 
     @Override
