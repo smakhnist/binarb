@@ -143,7 +143,7 @@ public class BinarbEngine {
             }
         }
         priceRecorder.save(instrument.getKey(), priceRecord);
-        healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord));
+        healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, ));
     }
 
     private SwapPosition getActivePosition(InstrumentKey instrumentKey) {

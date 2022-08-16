@@ -74,14 +74,14 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord);
+        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, );
         if (AUDIT_DIFF_PERCENT_VALUE != null) {
             auditDiffPercent(priceRecord, diffPercent, instrument);
         }
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
-        double targetProfitConsiderSpread = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord) - getSpreadHuntExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - spread;
+        double targetProfitConsiderSpread = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, ) - getSpreadHuntExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - spread;
         if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
 
@@ -102,7 +102,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @Override
     public abstract boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
 
-    public abstract SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier);
+    public abstract SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, CheckEntryPositionResponse checkEntryPositionResponse);
 
     protected SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, CheckEntryPositionResponse checkEntryPositionResponse, StrategyType strategyType,
                                         PositionStatusChangeListener positionStatusChangeListener) {
@@ -124,7 +124,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
-        double entryDiffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(entryPriceRecord);
+        double entryDiffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(entryPriceRecord, );
         swapPosition.setEntryDiffPercent(entryDiffPercent);
 
         double inOutSpreadPercent = pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord);

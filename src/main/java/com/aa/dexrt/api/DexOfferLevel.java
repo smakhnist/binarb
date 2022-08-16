@@ -14,7 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString
-public class OfferLevel {
+public class DexOfferLevel {
     @JsonProperty(value = "amount")
     private double amount;
     @JsonProperty(value = "bid")

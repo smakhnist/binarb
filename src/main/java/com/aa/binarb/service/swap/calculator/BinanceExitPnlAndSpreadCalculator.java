@@ -20,8 +20,8 @@ public class BinanceExitPnlAndSpreadCalculator implements PnlAndSpreadCalculator
     }
 
     @Override
-    public double calculateAndGetDiffPercent(PriceRecord priceRecord) {
-        double diff = priceRecord.getBenchmarkBid() - priceRecord.getPrimaryDexAsk();
-        return 100.0 * diff / priceRecord.getBenchmarkBid();
+    public double calculateAndGetDiffPercent(PriceRecord priceRecord, double levelAmount) {
+        double diff = priceRecord.getBenchmarkQuote().getBid() - priceRecord.getPrimaryDexOfferRT().getOfferLevels().get(levelAmount).getAsk();
+        return 100.0 * diff / priceRecord.getBenchmarkQuote().getBid();
     }
 }

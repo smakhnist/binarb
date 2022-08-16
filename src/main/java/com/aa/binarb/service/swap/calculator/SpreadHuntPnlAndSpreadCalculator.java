@@ -19,7 +19,7 @@ public class SpreadHuntPnlAndSpreadCalculator implements PnlAndSpreadCalculator 
     }
 
     @Override
-    public double calculateAndGetDiffPercent(PriceRecord priceRecord) {
+    public double calculateAndGetDiffPercent(PriceRecord priceRecord, double levelAmount) {
         double diff = priceRecord.getBenchmarkQuote().getBid() - priceRecord.getPrimaryDexAsk();
         return 100.0 * diff / priceRecord.getBenchmarkQuote().getBid();
     }
