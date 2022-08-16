@@ -43,7 +43,6 @@ public class BinarbEngine {
     private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
-    private final PnlAndSpreadCalculator pnlAndSpreadCalculator;
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
 
@@ -125,6 +124,7 @@ public class BinarbEngine {
             }
         } else {
             CheckEntryPositionResponse checkEntryPositionResponse = binarbExecutionManager.checkEntryPosition(priceRecord, instrument);
+            healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), checkEntryPositionResponse.getHighestOfferDiff());
             if (checkEntryPositionResponse.isResponse()) {
                 int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
@@ -143,7 +143,6 @@ public class BinarbEngine {
             }
         }
         priceRecorder.save(instrument.getKey(), priceRecord);
-        healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, ));
     }
 
     private SwapPosition getActivePosition(InstrumentKey instrumentKey) {

@@ -2,16 +2,23 @@ package com.aa.binarb.service.swap;
 
 import com.aa.dexrt.api.DexOfferLevel;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 
 @AllArgsConstructor
 @Getter
+@Builder
 public class CheckEntryPositionResponse {
     private boolean response;
-    private Double multiplier;
     private DexOfferLevel bestDexEntryLevel;
+    private Double expectedGrossPnlPercent;
+    private Double multiplier;
+    private Double projectedGrossPnlUsd;
+
+    // for audit
+    private Double highestOfferDiff;
 
     public static CheckEntryPositionResponse noEntry(){
-        return new CheckEntryPositionResponse(false, null, null);
+        return CheckEntryPositionResponse.builder().response(false).build();
     }
 }

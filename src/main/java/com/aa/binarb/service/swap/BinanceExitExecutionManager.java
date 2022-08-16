@@ -1,5 +1,6 @@
 package com.aa.binarb.service.swap;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
 import javax.annotation.PostConstruct;
@@ -19,12 +20,15 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.binance.BinanceDepositService;
 import com.aa.binarb.service.binance.BinanceWithdrawalService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
+import com.aa.dexrt.api.DexOfferLevel;
+import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.notifier.TelegramSender;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -51,6 +55,55 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     @PostConstruct
     private void postConstruct() {
         this.pureExecutionPool = ThreadUtil.newFixedThreadPoolExposed(THREAD_POOL_SIZE);
+    }
+
+    @Override
+    public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+//        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, );
+//        if (AUDIT_DIFF_PERCENT_VALUE != null) {
+//            auditDiffPercent(priceRecord, diffPercent, instrument);
+//        }
+
+        DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
+        DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
+        DexOfferLevel bestLevel = null;
+        double bestLevelUsdPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
+            DexOfferLevel level = entryLevel.getValue();
+
+            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk());
+            if (val > bestLevelUsdPnl){
+                bestLevelUsdPnl = val;
+                bestLevel = level;
+            }
+        }
+        assert bestLevel != null;
+
+        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
+        double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
+        // todo if targetProfitPercent > 0.0 we need
+
+        if (targetProfitPercent >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfitPercent, instrument.getPair());
+
+            // check expected return in USD
+            if (MIN_DESIRED_USD_PNL != null) {
+                if (bestLevelUsdPnl < MIN_DESIRED_USD_PNL) {
+                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), bestLevelUsdPnl);
+                    return CheckEntryPositionResponse.noEntry();
+                }
+            }
+            return CheckEntryPositionResponse.builder()
+                    .response(true)
+                    .projectedGrossPnlUsd(bestLevelUsdPnl)
+                    .bestDexEntryLevel(bestLevel)
+                    .bestEntryDiff(targetProfitPercent)
+                    .multiplier(TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount())
+                    .highestOfferDiff(null)
+                    .build();
+        } else {
+            return CheckEntryPositionResponse.noEntry();
+        }
     }
 
     @Override

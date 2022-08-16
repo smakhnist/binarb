@@ -72,43 +72,13 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
     private final DexRTService dexRTService;
 
-    @Override
-    public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, );
-        if (AUDIT_DIFF_PERCENT_VALUE != null) {
-            auditDiffPercent(priceRecord, diffPercent, instrument);
-        }
-
-        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
-        double spread = pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord);
-        double targetProfitConsiderSpread = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, ) - getSpreadHuntExitDiffPercentByDex(instrument.getPrimaryDexInfo().name()) - spread;
-        if (targetProfitConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
-            log.info("Spread for {} is {}, targetProfitConsiderSpread={}. Initiating an entry trade", instrument.getPair(), spread, targetProfitConsiderSpread);
-
-            // check expected return in USD
-            if (MIN_DESIRED_USD_PNL != null) {
-                double expectedUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitConsiderSpread / 100.0;
-                if (expectedUsdPnl < MIN_DESIRED_USD_PNL){
-                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), expectedUsdPnl);
-                    return CheckEntryPositionResponse.noEntry();
-                }
-            }
-            return true;
-        } else {
-            return CheckEntryPositionResponse.noEntry();
-        }
-    }
-
-    @Override
-    public abstract boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
-
     public abstract SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, CheckEntryPositionResponse checkEntryPositionResponse);
 
     protected SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, CheckEntryPositionResponse checkEntryPositionResponse, StrategyType strategyType,
                                         PositionStatusChangeListener positionStatusChangeListener) {
         String coinFrom = instrument.getQuoteCurrency();
         Double sizeMultiplier = checkEntryPositionResponse.getMultiplier();
-        double tradeSize = getTradeSize(coinFrom) * sizeMultiplier;
+        double tradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount();
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();
@@ -124,7 +94,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
 
-        double entryDiffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(entryPriceRecord, );
+        double entryDiffPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
         swapPosition.setEntryDiffPercent(entryDiffPercent);
 
         double inOutSpreadPercent = pnlAndSpreadCalculator.currentInOutSpreadPercent(entryPriceRecord);
