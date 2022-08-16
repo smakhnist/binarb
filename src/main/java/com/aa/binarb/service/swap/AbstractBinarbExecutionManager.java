@@ -109,7 +109,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         acceptableSlippagePercent = (inOutSpreadPercent >= 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + minDesiredProfitPercent);
         swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
-        double projectedGrossPnlUsd = expectedGrossPnlPercent * getAnyStableTradeSize() * sizeMultiplier / 100.0;
+        double projectedGrossPnlUsd = checkEntryPositionResponse.getProjectedGrossPnlUsd();
         swapPosition.setEntryProjectedGrossPnlUsd(projectedGrossPnlUsd);
         int extraGasPrice = (int) (Optional.ofNullable(EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT).orElse(0) * projectedGrossPnlUsd);
         extraGasPrice = Optional.ofNullable(DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST).orElse(List.of()).contains(instrument.getPair()) ? 0 : extraGasPrice;

@@ -66,15 +66,16 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
         DexOfferLevel bestLevel = null;
+        DexOfferLevel highestDexLevel = null;
         double bestLevelUsdPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
         for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
             DexOfferLevel level = entryLevel.getValue();
-
             double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk());
             if (val > bestLevelUsdPnl){
                 bestLevelUsdPnl = val;
                 bestLevel = level;
             }
+            highestDexLevel = level;
         }
         assert bestLevel != null;
 
@@ -100,7 +101,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     .expectedGrossPnlPercent(targetProfitPercent)
                     .inOutSpreadPercent(0.0)
                     .multiplier(multiplier)
-                    .highestOfferDiff(null)
+                    .highestOfferDiff(100.0 * (benchmarkQuote.getBid() - highestDexLevel.getAsk()) / benchmarkQuote.getBid())
                     .build();
         } else {
             return CheckEntryPositionResponse.noEntry();

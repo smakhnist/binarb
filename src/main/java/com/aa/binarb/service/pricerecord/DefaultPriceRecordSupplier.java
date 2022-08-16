@@ -55,7 +55,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private IFeedListener feedListener;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
-    public PriceRecord buildPriceRecord(Instrument instrument, double quoteCurrencySize) {
+    public PriceRecord buildPriceRecord(Instrument instrument) {
         DexOfferRT priceResponse = dexRTService.getLastPrice(instrument.getKey());
         DatabankQuote databankQuote = databankService.lastQuote(instrument.getKey().getPair());
 
