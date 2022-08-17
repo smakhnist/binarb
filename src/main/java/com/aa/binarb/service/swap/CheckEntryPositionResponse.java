@@ -16,12 +16,9 @@ public class CheckEntryPositionResponse {
     private Double projectedGrossPnlUsd;
     private Double inOutSpreadPercent;
 
-    // for audit
-    private Double highestOfferDiff;
-
-    public static CheckEntryPositionResponse noEntry(double higherOfferDiff){
+    public static CheckEntryPositionResponse noEntry(double expectedGrossPnlPercent){
         return CheckEntryPositionResponse.builder()
-                .highestOfferDiff(higherOfferDiff)
+                .expectedGrossPnlPercent(expectedGrossPnlPercent)
                 .response(false).build();
     }
 }

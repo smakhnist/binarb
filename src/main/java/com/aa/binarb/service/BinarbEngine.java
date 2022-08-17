@@ -123,7 +123,7 @@ public class BinarbEngine {
             }
         } else {
             CheckEntryPositionResponse checkEntryPositionResponse = binarbExecutionManager.checkEntryPosition(priceRecord, instrument);
-            healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), checkEntryPositionResponse.getHighestOfferDiff());
+            healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), checkEntryPositionResponse.getExpectedGrossPnlPercent());
             if (checkEntryPositionResponse.isResponse()) {
                 int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {

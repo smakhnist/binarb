@@ -15,7 +15,6 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
-import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -72,7 +71,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
         DexOfferLevel bestLevel = null;
-        DexOfferLevel highestDexLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
         for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
             DexOfferLevel level = entryLevel.getValue();
@@ -82,15 +80,13 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 bestLevelPnl = val;
                 bestLevel = level;
             }
-            highestDexLevel = level;
         }
         assert bestLevel != null;
-        double highestOfferDiff = 100.0 * (benchmarkQuote.getBid() - highestDexLevel.getAsk()) / benchmarkQuote.getBid();
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
 
         double spreadHuntExitDiffPercentByDex = getSpreadHuntExitDiffPercentByDex(instrument.getPrimaryDexInfo().name());
-        double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
+        double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
         double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * spreadHuntExitDiffPercentByDex / 100;
 
         double inOutSpreadPercent = 100.0 * (bestLevel.getAsk() - bestLevel.getBid()) / bestLevel.getAsk();
@@ -107,7 +103,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             if (MIN_DESIRED_USD_PNL != null) {
                 if (bestLevelUsdPnl < MIN_DESIRED_USD_PNL) {
                     log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), bestLevelUsdPnl);
-                    return CheckEntryPositionResponse.noEntry(highestOfferDiff);
+                    return CheckEntryPositionResponse.noEntry(targetProfitPercentConsiderSpread);
                 }
             }
 
@@ -118,7 +114,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                     .expectedGrossPnlPercent(targetProfitPercentConsiderSpread)
                     .inOutSpreadPercent(inOutSpreadPercent)
                     .multiplier(multiplier)
-                    .highestOfferDiff(highestOfferDiff)
                     .build();
         } else {
             return CheckEntryPositionResponse.noEntry(targetProfitPercentConsiderSpread);
