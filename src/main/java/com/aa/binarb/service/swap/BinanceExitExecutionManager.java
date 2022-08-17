@@ -85,13 +85,11 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             }
         }
 
-
         assert bestLevel != null;
-
-        double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
         double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
 
-        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitPercent / 100;
+        double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
+        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitPercent / 100.0;
         // todo if targetProfitPercent > 0.0 we need calculate multidex route
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT

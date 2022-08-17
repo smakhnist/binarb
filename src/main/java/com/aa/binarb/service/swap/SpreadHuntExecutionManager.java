@@ -82,20 +82,18 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             }
         }
         assert bestLevel != null;
-
-        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
+        double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
 
         double spreadHuntExitDiffPercentByDex = getSpreadHuntExitDiffPercentByDex(instrument.getPrimaryDexInfo().name());
-        double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * spreadHuntExitDiffPercentByDex / 100;
-
         double inOutSpreadPercent = 100.0 * (bestLevel.getAsk() - bestLevel.getBid()) / bestLevel.getAsk();
 
-        double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
-        targetProfitPercentConsiderSpread -= spreadHuntExitDiffPercentByDex + inOutSpreadPercent;
+        double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid()
+                                                    - spreadHuntExitDiffPercentByDex - inOutSpreadPercent;
+        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitPercentConsiderSpread / 100.0;
 
-        // todo if targetProfitPercentConsiderSpread > 0.0 we need
+        // todo if targetProfitPercentConsiderSpread > 0.0 we need apply multidex
 
+        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         if (targetProfitPercentConsiderSpread >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("targetProfitPercentConsiderSpread={} for {}. Initiating an entry trade", targetProfitPercentConsiderSpread, instrument.getPair());
 
