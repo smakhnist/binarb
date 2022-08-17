@@ -45,9 +45,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,
                                       BlockchainSwapService blockchainSwapService,
+                                      QuoteCurrencyHelper quoteCurrencyHelper,
                                       HealthMonitor healthMonitor, AuditService auditService,
                                       DexRTService dexRTService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, auditService, dexRTService);
     }
 
     @Override
@@ -89,7 +90,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
         double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid()
                                                     - spreadHuntExitDiffPercentByDex - inOutSpreadPercent;
-        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitPercentConsiderSpread / 100.0;
+        double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercentConsiderSpread / 100.0;
 
         // todo if targetProfitPercentConsiderSpread > 0.0 we need apply multidex
 
