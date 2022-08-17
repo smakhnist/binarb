@@ -22,4 +22,6 @@ public class PriceRecord {
     private DatabankQuote benchmarkQuote;
     private Boolean isPrimaryUpdate;
     private Date createdDate;
+    private Date dexOfferDate;
+    private Date benchmarkDate;
 }

@@ -69,6 +69,8 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
                 .isPrimaryUpdate(isPrimaryUpdate)
                 .benchmarkQuote(databankQuote)
                 .createdDate(NtpDateProvider.getAsDate())
+                .benchmarkDate(databankQuote != null ? new Date(databankQuote.getTime()) : null)
+                .dexOfferDate(new Date(priceResponse.getTime()))
                 .build();
     }
 
