@@ -162,45 +162,4 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         }
         return tradeSize.doubleValue();
     }
-
-    protected void auditDiffPercent(PriceRecord priceRecord, double diffPercent, Instrument instrument) {
-        /*
-         if (diffPercent >= AUDIT_DIFF_PERCENT_VALUE &&
-             healthMonitor.getCurrentDiffPercent().getOrDefault(instrument.getKey(), -100.0) < AUDIT_DIFF_PERCENT_VALUE// prev value
-             ) {
-
-            double benchmarkSpreadPercent = 100.0 * (priceRecord.getBenchmarkAsk() - priceRecord.getBenchmarkBid()) / priceRecord.getBenchmarkAsk();
-            DiffAuditObj diffAuditObj = DiffAuditObj.builder()
-                    .priceRecord(priceRecord)
-                    .inOutSpreadPercent(pnlAndSpreadCalculator.currentInOutSpreadPercent(priceRecord))
-                    .benchmarkSpreadPercent(benchmarkSpreadPercent)
-                    .build();
-            auditService.audit(AuditType.DIFF_PERCENT, "diffPercent: " + diffPercent, instrument.getKey().toString(), diffAuditObj);
-
-            auditHelperExecutor.execute(() -> {
-                try {
-                    List<DexOfferRT> bidOfferList = new ArrayList<>(dexRTService.getOfferToPriceResponse(instrument.getKey()).values());
-
-                    Map<Double, Double> amountToDiffPercent = new LinkedHashMap<>(bidOfferList.size());
-                    Map<Double, Double> amountToSpreadPercent = new LinkedHashMap<>(bidOfferList.size());
-                    for (DexOfferRT bidOffer : bidOfferList) {
-                        double thisDiffPercent = 100.0 * (priceRecord.getBenchmarkBid() - bidOffer.getAsk()) / priceRecord.getBenchmarkBid();
-                        amountToDiffPercent.put(bidOffer.getAmount(), thisDiffPercent);
-                        double thisDiffSpread = 100.0 * (bidOffer.getAsk() - bidOffer.getBid()) / bidOffer.getAsk();
-                        amountToSpreadPercent.put(bidOffer.getAmount(), thisDiffSpread);
-                    }
-                    ScaleProjectionObj build = ScaleProjectionObj.builder()
-                            .diffPercent(diffPercent)
-                            .amountToDiffPercent(amountToDiffPercent)
-                            .amountToSpreadPercent(amountToSpreadPercent)
-                            .offerList(bidOfferList)
-                            .build();
-                    auditService.audit(AuditType.SCALE_PROJECTION, "", instrument.getKey().toString(), build);
-                } catch (Exception e) {
-                    log.error("Error on SCALE_PROJECTION audit:", e);
-                }
-            });
-        }
-         */
-    }
 }
