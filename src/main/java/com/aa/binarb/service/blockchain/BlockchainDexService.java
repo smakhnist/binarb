@@ -18,6 +18,8 @@ import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.ira.common.ntp.NtpDateProvider;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,7 +63,7 @@ public class BlockchainDexService {
 
     private final int CHECK_NONCE_PERIOD = 60000;
 
-    private final Object LOCK = new Object();
+    private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     @Value("${blockchain.trading.node.url}")
     private String NODE_URL;
@@ -104,7 +106,9 @@ public class BlockchainDexService {
         coinAbiProvider = new CoinAbiProvider(web3j, credentials, staticGasProvider);
         dexAbiProvider = new DexAbiProvider(web3j, credentials, staticGasProvider);
 
-        pairIdToCommissions = restCaller.callForObject(DEXRT_COMMISSIONS_ENDPOINT, HttpMethod.GET, Map.of(), Map.class);
+        Map<String, Map<String, Double>> commissonsMap = restCaller.callForObject(DEXRT_COMMISSIONS_ENDPOINT, HttpMethod.GET, Map.of(), Map.class);
+        pairIdToCommissions = OBJECT_MAPPER.convertValue(commissonsMap, new TypeReference<>() {});
+
 
         try {
             nonce.set(getActualNonce());
