@@ -3,9 +3,12 @@ package com.aa.binarb.service.blockchain;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.configuration.ConfigurationConstants;
+import com.aa.binarb.domain.DexCommissions;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.service.blockchain.abi.SwapContractAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
@@ -20,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.http.HttpMethod;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
@@ -47,9 +51,11 @@ public class BlockchainDexService {
     private RawTransactionManager manager;
 
     private final TokenInfoService tokenInfoService;
+    private final RestCaller restCaller;
 
     private CoinAbiProvider coinAbiProvider;
     private DexAbiProvider dexAbiProvider;
+    private Map<String, DexCommissions> pairIdToCommissions;
 
     private final AtomicLong nonce = new AtomicLong();
 
@@ -84,6 +90,9 @@ public class BlockchainDexService {
     @ReloadableValue("${binarb.transactions.deadline.seconds}")
     private Integer DEADLINE_SECONDS;
 
+    @Value("${dexrt.dex.commissions.endpoint}")
+    private String DEXRT_COMMISSIONS_ENDPOINT;
+
     // after reloadable values inited
     @EventListener
     public void handleContextRefresh(ContextRefreshedEvent event) {
@@ -94,6 +103,8 @@ public class BlockchainDexService {
         staticGasProvider = new StaticGasProvider(formatGasPrice(GAS_PRICE), BigInteger.valueOf(GAS_LIMIT));
         coinAbiProvider = new CoinAbiProvider(web3j, credentials, staticGasProvider);
         dexAbiProvider = new DexAbiProvider(web3j, credentials, staticGasProvider);
+
+        pairIdToCommissions = restCaller.callForObject(DEXRT_COMMISSIONS_ENDPOINT, HttpMethod.GET, Map.of(), Map.class);
 
         try {
             nonce.set(getActualNonce());
@@ -196,10 +207,11 @@ public class BlockchainDexService {
         List<BigInteger> baseFees = new ArrayList<>();
 
         for (int i = 0; i < path.size() - 1; i++) {
-            pairs.add(BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo));
-
-            fees.add(BigInteger.valueOf(dexInfo.getDexFeeValue()));
-            baseFees.add(BigInteger.valueOf(dexInfo.getDexFeeBase()));
+            String pairId = BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo);
+            pairs.add(pairId);
+            DexCommissions dexCommissions = pairIdToCommissions.get(pairId);
+            fees.add(BigInteger.valueOf(dexCommissions.getDexFeeValue()));
+            baseFees.add(BigInteger.valueOf(dexCommissions.getDexFeeBase()));
         }
 
         String txHash;
