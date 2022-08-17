@@ -100,8 +100,8 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
 
         for (int i = 0; i < path.size() - 1; i++) {
             pairs.add(BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo));
-            fees.add(BigInteger.valueOf(dexInfo.getDexFeeValue()));
-            feesBase.add(BigInteger.valueOf(dexInfo.getDexFeeBase()));
+            fees.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeValue()));
+            feesBase.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeBase()));
         }
 
         String data = getSwapContractAbi().swap(BlockchainUtils.toWei(0.001, 18),
@@ -122,8 +122,8 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
 
         for (int i = 0; i < path.size() - 1; i++) {
             pairs.add(BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo));
-            fees.add(BigInteger.valueOf(dexInfo.getDexFeeValue()));
-            feesBase.add(BigInteger.valueOf(dexInfo.getDexFeeBase()));
+            fees.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeValue()));
+            feesBase.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeBase()));
         }
 
         String data = getSwapContractAbi().swapUsingChi(BlockchainUtils.toWei(0.001, 18),
@@ -145,8 +145,8 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
 
         for (int i = 0; i < path.size() - 1; i++) {
             pairs.add(BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfos.get(i)));
-            fees.add(BigInteger.valueOf(dexInfos.get(i).getDexFeeValue()));
-            feesBase.add(BigInteger.valueOf(dexInfos.get(i).getDexFeeBase()));
+            fees.add(BigInteger.valueOf(dexInfos.get(i).getDexInfoDefaultCommissions().getDexFeeValue()));
+            feesBase.add(BigInteger.valueOf(dexInfos.get(i).getDexInfoDefaultCommissions().getDexFeeValue()));
         }
 
         String data = getSwapContractAbi().swapUsingChi(BlockchainUtils.toWei(0.001, 18),
