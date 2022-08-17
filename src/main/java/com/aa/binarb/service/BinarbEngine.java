@@ -145,10 +145,10 @@ public class BinarbEngine {
     }
 
     private SwapPosition getActivePosition(InstrumentKey instrumentKey) {
-        String positionId = activePositions.get(instrumentKey).positionId;
-        if (positionId != null) {
-            handleActivePositions(instrumentKey, positionId);
-            return swapPositionRepository.findById(positionId).orElse(null);
+        if (activePositions.get(instrumentKey) != null && activePositions.get(instrumentKey).positionId != null) {
+            String positionId = activePositions.get(instrumentKey).positionId;
+                handleActivePositions(instrumentKey, positionId);
+                return swapPositionRepository.findById(positionId).orElse(null);
         } else {
             return null;
         }

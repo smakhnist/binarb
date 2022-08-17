@@ -32,6 +32,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
+import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
 import org.springframework.data.mongodb.core.mapping.event.ValidatingMongoEventListener;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -146,6 +147,11 @@ public class ApplicationConfiguration {
                 JsonSerializer.class);
         ProducerFactory<String, ?> kafkaProducerFactory = new DefaultKafkaProducerFactory<>(configProps);
         return new KafkaTemplate<>(kafkaProducerFactory);
+    }
+
+    @Autowired
+    void setMapKeyDotReplacement(MappingMongoConverter mappingMongoConverter) {
+        mappingMongoConverter.setMapKeyDotReplacement("_DOT");
     }
 
     // to support spring scheduler

@@ -107,11 +107,12 @@ public class DexRTServiceImpl implements DexRTService{
 
                 for (Instrument instrument : instruments) {
                     Number tradeSize = tradesizes.get(instrument.getQuoteCurrency());
+                    List<Double> amounts = new ArrayList<>();
                     for (double multiplier : actualAmountMultipliers) {
-                        double amount = tradeSize.doubleValue() * multiplier;
-                        InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), instrument.getKey().getDex().name(), amount);
-                        allRequests.add(instrumentRequest);
+                        amounts.add(tradeSize.doubleValue() * multiplier);
                     }
+                    InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), instrument.getKey().getDex().name(), amounts);
+                    allRequests.add(instrumentRequest);
                 }
 
                 List<List<InstrumentRequest>> chunks = Lists.partition(allRequests, 20);
@@ -120,7 +121,6 @@ public class DexRTServiceImpl implements DexRTService{
                     DexrtRequest subscribeRequest = DexrtRequest.builder()
                             .operation("subscribe")
                             .instruments(chunk)
-                            .strategyType(StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment()).name())
                             .clientId(clientId)
                             .build();
 

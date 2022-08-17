@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Getter
 @AllArgsConstructor
 @NoArgsConstructor
@@ -17,6 +19,6 @@ public class InstrumentRequest {
     @JsonProperty(value = "dex", required = true)
     private String dex;
 
-    @JsonProperty(value = "amount", required = true)
-    private double amount;
+    @JsonProperty(value = "amounts", required = true)
+    private List<Double> amounts;
 }

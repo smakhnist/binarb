@@ -65,6 +65,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
+        if (priceRecord.getPrimaryDexOfferRT() == null || priceRecord.getBenchmarkQuote() == null) {
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
+
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
         DexOfferLevel bestLevel = null;

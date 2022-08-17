@@ -63,6 +63,10 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
+        if (priceRecord.getPrimaryDexOfferRT() == null || priceRecord.getBenchmarkQuote() == null) {
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
+
 //        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, );
 //        if (AUDIT_DIFF_PERCENT_VALUE != null) {
 //            auditDiffPercent(priceRecord, diffPercent, instrument);
