@@ -76,20 +76,26 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
         DexOfferLevel bestLevel = null;
         DexOfferLevel highestDexLevel = null;
-        double bestLevelUsdPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
         for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
             DexOfferLevel level = entryLevel.getValue();
             double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk());
-            if (val > bestLevelUsdPnl){
-                bestLevelUsdPnl = val;
+            if (val > bestLevelPnl){
+                bestLevelPnl = val;
                 bestLevel = level;
             }
             highestDexLevel = level;
         }
+
+
         assert bestLevel != null;
+
         double highestOfferDiff = 100.0 * (benchmarkQuote.getBid() - highestDexLevel.getAsk()) / benchmarkQuote.getBid();
 
         double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
+        double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
+
+        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitPercent / 100;
         // todo if targetProfitPercent > 0.0 we need calculate multidex route
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
@@ -103,7 +109,6 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     return CheckEntryPositionResponse.noEntry(highestOfferDiff);
                 }
             }
-            double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
 
             return CheckEntryPositionResponse.builder()
                     .response(true)

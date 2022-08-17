@@ -144,4 +144,14 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         minAmountOut = minAmountOut - (minAmountOut / 100) * slippagePercent;
         return minAmountOut;
     }
+    protected double getAnyStableTradeSize() {
+        for (String stableCoinName : ConfigurationConstants.STABLES_COINS) {
+            Number val = TRADESIZE.get(stableCoinName);
+            if (val != null) {
+                return val.doubleValue();
+            }
+        }
+        throw new RuntimeException("Unable to get any stable coin tradeSize");
+    }
+
 }

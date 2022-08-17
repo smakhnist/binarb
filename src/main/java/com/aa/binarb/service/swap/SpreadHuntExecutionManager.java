@@ -73,13 +73,13 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
         DexOfferLevel bestLevel = null;
         DexOfferLevel highestDexLevel = null;
-        double bestLevelUsdPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
         for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
             DexOfferLevel level = entryLevel.getValue();
             double levelSpread = level.getAsk() - level.getBid();
             double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk() - levelSpread);
-            if (val > bestLevelUsdPnl){
-                bestLevelUsdPnl = val;
+            if (val > bestLevelPnl){
+                bestLevelPnl = val;
                 bestLevel = level;
             }
             highestDexLevel = level;
@@ -90,7 +90,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
 
         double spreadHuntExitDiffPercentByDex = getSpreadHuntExitDiffPercentByDex(instrument.getPrimaryDexInfo().name());
-        bestLevelUsdPnl -= 0.01 * spreadHuntExitDiffPercentByDex * bestLevel.getAmount();
+        double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
+        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * spreadHuntExitDiffPercentByDex / 100;
 
         double inOutSpreadPercent = 100.0 * (bestLevel.getAsk() - bestLevel.getBid()) / bestLevel.getAsk();
 
@@ -109,7 +110,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                     return CheckEntryPositionResponse.noEntry(highestOfferDiff);
                 }
             }
-            double multiplier = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue() / bestLevel.getAmount();
 
             return CheckEntryPositionResponse.builder()
                     .response(true)
@@ -121,7 +121,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                     .highestOfferDiff(highestOfferDiff)
                     .build();
         } else {
-            return CheckEntryPositionResponse.noEntry(highestOfferDiff);
+            return CheckEntryPositionResponse.noEntry(targetProfitPercentConsiderSpread);
         }
     }
 
