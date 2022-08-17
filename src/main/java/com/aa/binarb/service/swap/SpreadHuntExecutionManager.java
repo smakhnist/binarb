@@ -60,6 +60,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+        // todo we need more elegant way to avoid XXXBNB pairs for contract swap
+        if (StrategyType.SPREAD_HUNT.getSwapMethod().isContract() && instrument.getQuoteCurrency().equals("BNB")) {
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
 
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
@@ -155,7 +159,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         SwapTransaction exitTransaction = blockchainSwapService.swap(position.getId(),
                 position.getTokenTo(), position.getTokenFrom(),
                 position.getInstrument(), instrument.getPrimaryDexInfo(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor,
-                exitLevel.getBidPath(), SWAP_GAS_PRICE, TransactionType.EXIT, SwapMethod.SWAP_DIRECT,
+                exitLevel.getBidPath(), SWAP_GAS_PRICE, TransactionType.EXIT, StrategyType.SPREAD_HUNT.getSwapMethod(),
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));
 
         position.setExitTransactionId(exitTransaction.getId());

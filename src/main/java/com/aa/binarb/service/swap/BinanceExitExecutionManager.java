@@ -58,6 +58,11 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+        // todo we need more elegant way to avoid XXXBNB pairs for contract swap
+        if (StrategyType.BINANCE_EXIT.getSwapMethod().isContract() && instrument.getQuoteCurrency().equals("BNB")) {
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
+
 //        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, );
 //        if (AUDIT_DIFF_PERCENT_VALUE != null) {
 //            auditDiffPercent(priceRecord, diffPercent, instrument);
