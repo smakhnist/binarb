@@ -16,9 +16,6 @@ public class DexrtRequest {
     @JsonProperty(value = "operation", required = true)
     private String operation; // "subscribe"
 
-    @JsonProperty(value = "strategy_type", required = true)
-    private String strategyType;
-
     @JsonProperty(value = "instruments", required = true)
     private List<InstrumentRequest> instruments;
 

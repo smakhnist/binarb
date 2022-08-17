@@ -13,7 +13,6 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
@@ -24,8 +23,13 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
 
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                         BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor, AuditService auditService,
-                                        PnlAndSpreadCalculator pnlAndSpreadCalculator, DexRTService dexRTService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
+                                        DexRTService dexRTService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
+    }
+
+    @Override
+    public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+        return CheckEntryPositionResponse.noEntry(0.0);
     }
 
     @Override
@@ -34,8 +38,9 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
     }
 
     @Override
-    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
-        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, StrategyType.DEX_ARBITRAGE, new DexArbitragePositionStatusChangeListener());
+    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord,
+                                     CheckEntryPositionResponse checkEntryPositionResponse) {
+        return super.openPosition(instrument, entryPriceRecord, checkEntryPositionResponse, StrategyType.DEX_ARBITRAGE, new DexArbitragePositionStatusChangeListener());
     }
 
     @Override

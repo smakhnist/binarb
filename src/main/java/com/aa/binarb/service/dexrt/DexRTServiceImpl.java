@@ -15,10 +15,10 @@ import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.service.StrategyType;
-import com.aa.binarb.service.dexrt.api.message.DexOfferRT;
-import com.aa.binarb.service.dexrt.api.message.RTErrorMessage;
-import com.aa.binarb.service.dexrt.api.message.RTMessage;
-import com.aa.binarb.service.dexrt.api.message.RTWelcomeMessage;
+import com.aa.dexrt.api.DexOfferRT;
+import com.aa.dexrt.api.RTErrorMessage;
+import com.aa.dexrt.api.RTMessage;
+import com.aa.dexrt.api.RTWelcomeMessage;
 import com.aa.binarb.service.dexrt.api.request.DexrtRequest;
 import com.aa.binarb.service.dexrt.api.request.InstrumentRequest;
 import com.aa.binarb.service.instruments.InstrumentService;
@@ -31,7 +31,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,12 +46,6 @@ public class DexRTServiceImpl implements DexRTService{
     @Value("${dexrt.websocket.endpoint}")
     private String DEXRT_WEBSOCKET_ENDPOINT;
 
-    @Value("${dexrt.activateAllUpdates}")
-    private String DEXRT_ACTIVATE_ALL_UPDATES_ENDPOINT;
-
-    @Value("${dexrt.deactivateAllUpdates}")
-    private String DEXRT_DEACTIVATE_ALL_UPDATES_ENDPOINT;
-
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final HealthMonitor healthMonitor;
     private final InstrumentService instrumentService;
@@ -60,7 +53,7 @@ public class DexRTServiceImpl implements DexRTService{
     private BinarbWebSocketClient wsClient;
     private String clientId;
 
-    private final Map<InstrumentKey, Map<Double, DexOfferRT>> lastPricesMap = new HashMap<>();
+    private final Map<InstrumentKey, DexOfferRT> lastPricesMap = new HashMap<>();
 
     @PostConstruct
     private void postConstruct() {
@@ -68,17 +61,7 @@ public class DexRTServiceImpl implements DexRTService{
     }
 
     @Override
-    public DexOfferRT getLastPrice(InstrumentKey instrumentKey, double amount) {
-        Map<Double, DexOfferRT> offerToPriceResponse = getOfferToPriceResponse(instrumentKey);
-        if (offerToPriceResponse != null) {
-            return offerToPriceResponse.get(amount);
-        }else {
-            return null;
-        }
-    }
-
-    @Override
-    public Map<Double, DexOfferRT> getOfferToPriceResponse(InstrumentKey instrumentKey) {
+    public DexOfferRT getLastPrice(InstrumentKey instrumentKey) {
         return lastPricesMap.get(instrumentKey);
     }
 
@@ -105,8 +88,7 @@ public class DexRTServiceImpl implements DexRTService{
                         DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
 
                         InstrumentKey instrumentKey = new InstrumentKey(dexOfferRT.getPair(), DexInfo.valueOf(dexOfferRT.getDex()));
-                        lastPricesMap.putIfAbsent(instrumentKey, new TreeMap<>(Comparator.reverseOrder()));
-                        lastPricesMap.get(instrumentKey).put(dexOfferRT.getAmount(), dexOfferRT);
+                        lastPricesMap.put(instrumentKey, dexOfferRT);
 
                         updateListener.onPriceUpdate(instrumentKey, dexOfferRT);
                     } else {
@@ -125,11 +107,12 @@ public class DexRTServiceImpl implements DexRTService{
 
                 for (Instrument instrument : instruments) {
                     Number tradeSize = tradesizes.get(instrument.getQuoteCurrency());
+                    List<Double> amounts = new ArrayList<>();
                     for (double multiplier : actualAmountMultipliers) {
-                        double amount = tradeSize.doubleValue() * multiplier;
-                        InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), instrument.getKey().getDex().name(), amount);
-                        allRequests.add(instrumentRequest);
+                        amounts.add(tradeSize.doubleValue() * multiplier);
                     }
+                    InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), instrument.getKey().getDex().name(), amounts);
+                    allRequests.add(instrumentRequest);
                 }
 
                 List<List<InstrumentRequest>> chunks = Lists.partition(allRequests, 20);
@@ -138,7 +121,6 @@ public class DexRTServiceImpl implements DexRTService{
                     DexrtRequest subscribeRequest = DexrtRequest.builder()
                             .operation("subscribe")
                             .instruments(chunk)
-                            .strategyType(StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment()).name())
                             .clientId(clientId)
                             .build();
 
@@ -183,23 +165,5 @@ public class DexRTServiceImpl implements DexRTService{
             log.error("Error on closing session", e);
         }
         lastPricesMap.clear();
-    }
-
-    @Override
-    public void activateAllUpdatesMode(String pair) {
-        try {
-            restCaller.callForObject(DEXRT_ACTIVATE_ALL_UPDATES_ENDPOINT, HttpMethod.POST, Map.of("clientId", clientId, "pair", pair), Object.class);
-        } catch (Exception e){
-            log.error("Error on activateAllUpdatesMode for clientId '{}' and pair {}: ", clientId, pair, e);
-        }
-    }
-
-    @Override
-    public void deactivateAllUpdatesMode(String pair) {
-        try {
-            restCaller.callForObject(DEXRT_DEACTIVATE_ALL_UPDATES_ENDPOINT, HttpMethod.POST, Map.of("clientId", clientId, "pair", pair), Object.class);
-        } catch (Exception e){
-            log.error("Error on deactivateAllUpdatesMode for clientId '{}' and pair {}: ", clientId, pair, e);
-        }
     }
 }

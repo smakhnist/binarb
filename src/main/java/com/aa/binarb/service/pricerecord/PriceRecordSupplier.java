@@ -7,7 +7,7 @@ import com.aa.binarb.service.StrategyType;
 import java.util.List;
 
 public interface PriceRecordSupplier {
-    PriceRecord buildPriceRecord(Instrument instrument, double size);
+    PriceRecord buildPriceRecord(Instrument instrument);
 
     void start(List<Instrument> instruments);
 
@@ -16,8 +16,4 @@ public interface PriceRecordSupplier {
     boolean isRunning();
 
     void addFeedListener(IFeedListener feedListener);
-
-    void activateAllUpdatesMode(String s);
-
-    void deactivateAllUpdatesMode(String s);
 }

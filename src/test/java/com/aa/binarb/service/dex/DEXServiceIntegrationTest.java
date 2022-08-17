@@ -30,7 +30,7 @@ public class DEXServiceIntegrationTest extends OnSpringBootTest {
                 "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
                 "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"));
 
-        SwapResponse swapResponse = blockchainDexService.swap(path.get(0), path.get(path.size() - 1), 1, 0.16, DexInfo.BISWAP.getContractTokenId(), path, 0);
+        SwapResponse swapResponse = blockchainDexService.swapByContract(path.get(0), path.get(path.size() - 1), 1, 0.16, DexInfo.BISWAP, path, 0);
 
         System.out.println(swapResponse);
     }
@@ -38,7 +38,7 @@ public class DEXServiceIntegrationTest extends OnSpringBootTest {
     @Test
     @Disabled
     public void transferTest() {
-        TransferResponse transferResponse = blockchainDexService.transfer("0xa1dD0138907840f5f48B26be6603B7E12FA851D6",
+        TransferResponse transferResponse = blockchainDexService.transferByContract("0xa1dD0138907840f5f48B26be6603B7E12FA851D6",
                 "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", 0.01);
 
         System.out.println(transferResponse);

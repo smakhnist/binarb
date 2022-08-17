@@ -15,12 +15,13 @@ import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
-import com.aa.binarb.service.dexrt.api.message.DexOfferRT;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.ThreadUtil;
+import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +42,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     @ReloadableValue("${binarb.price.record.pool.size}")
     private int PRICE_RECORD_POOL_SIZE;
 
+    private final DatabankService databankService;
     private final DexRTService dexRTService;
     private final HealthMonitor healthMonitor;
 
@@ -53,48 +55,47 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private IFeedListener feedListener;
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
-    public PriceRecord buildPriceRecord(Instrument instrument, double quoteCurrencySize) {
-        DexOfferRT priceResponse = dexRTService.getLastPrice(instrument.getKey(), quoteCurrencySize);
+    public PriceRecord buildPriceRecord(Instrument instrument) {
+        DexOfferRT priceResponse = dexRTService.getLastPrice(instrument.getKey());
+        DatabankQuote databankQuote = databankService.lastQuote(instrument.getKey().getPair());
 
-        return priceResponse != null ? buildPriceRecord(priceResponse) : null;
+
+        return priceResponse != null ? buildPriceRecord(priceResponse, databankQuote, false) : null;
     }
 
-    private PriceRecord buildPriceRecord(DexOfferRT priceResponse) {
-        PriceRecord.PriceRecordBuilder builder = PriceRecord.builder()
-                .instrument(priceResponse.getPair())
-                .dexInfo(DexInfo.valueOf(priceResponse.getDex()))
-                .primaryDexRTDepartureTime(new Date(priceResponse.getDepartureTime()))
-                .primaryDexBid(priceResponse.getBid())
-                .primaryDexAsk(priceResponse.getAsk())
-                .primaryDexBidSize(priceResponse.getAmount())
-                .primaryDexAskSize(priceResponse.getAmount())
-                .primaryDexBidPath(priceResponse.getBidPath())
-                .primaryDexAskPath(priceResponse.getAskPath())
-                .primaryDexBidPairs(null) // todo
-                .primaryDexAskPairs(null) // todo
-                .primaryDexTime(new Date(priceResponse.getTime()))
-                .primaryDexLatestChangeBlockNumber(priceResponse.getLatestChangeBlockNumber())
-                .isPrimaryUpdate(priceResponse.getIsPrimaryUpdate());
-
-        if (priceResponse.getBenchmarkQuote() != null){
-            DatabankQuote databankQuote = priceResponse.getBenchmarkQuote();
-            builder.benchmarkBid(databankQuote.getBid())
-                    .benchmarkAsk(databankQuote.getAsk())
-                    .benchmarkBidSize(databankQuote.getBidSize())
-                    .benchmarkAskSize(databankQuote.getAskSize())
-                    .benchmarkTime(new Date(databankQuote.getTime()))
-                    .benchmarkLocalTime(new Date(databankQuote.getLocalTime()));
-        }
-
-        return builder.createdDate(NtpDateProvider.getAsDate())
+    private PriceRecord buildPriceRecord(DexOfferRT priceResponse, DatabankQuote databankQuote, boolean isPrimaryUpdate) {
+        return PriceRecord.builder()
+                .primaryDexOfferRT(priceResponse)
+                .isPrimaryUpdate(isPrimaryUpdate)
+                .benchmarkQuote(databankQuote)
+                .createdDate(NtpDateProvider.getAsDate())
+                .benchmarkDate(databankQuote != null ? new Date(databankQuote.getTime()) : null)
+                .dexOfferDate(new Date(priceResponse.getTime()))
                 .build();
     }
 
-    private void feedEvent(Instrument instrument, PriceRecord priceRecord, double multiplier) {
+    private void onDatabankPriceUpdate(String pair, DatabankQuote databankQuote) {
+        if (feedListener != null) {
+            List<Instrument> instruments = pairToInstruments.get(pair);
+            if (!CollectionUtils.isEmpty(instruments)) { // list can be null. check is mandatory.
+                for (Instrument instrument : instruments) {
+                    DexOfferRT offerToPriceResponse = dexRTService.getLastPrice(instrument.getKey());
+                    if (offerToPriceResponse != null) {
+                        PriceRecord priceRecord = buildPriceRecord(offerToPriceResponse, databankQuote, false);
+                        if (priceRecord != null) {
+                            feedEvent(instrument, priceRecord);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void feedEvent(Instrument instrument, PriceRecord priceRecord) {
         ThreadPoolExecutor executor = instrumentToExecutor.get(instrument.getPair());
         executor.execute(() -> {
             try {
-                feedListener.onPriceRecord(instrument, priceRecord, multiplier);
+                feedListener.onPriceRecord(instrument, priceRecord);
             } catch (Exception e) {
                 log.error("Failed process price", e);
             }
@@ -102,12 +103,11 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void onDexPriceUpdate(InstrumentKey instrumentKey, DexOfferRT priceResponse) {
-        PriceRecord priceRecord = buildPriceRecord(priceResponse);
         if (feedListener != null) {
+            DatabankQuote databankQuote = databankService.lastQuote(instrumentKey.getPair());
+            PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuote, true);
             Instrument instrument = instruments.get(instrumentKey);
-            double size = TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-            double multiplier = priceResponse.getAmount() / size;
-            feedEvent(instrument, priceRecord, multiplier);
+            feedEvent(instrument, priceRecord);
         }
     }
 
@@ -138,6 +138,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
             ++i;
         }
 
+        databankService.subscribe(this::onDatabankPriceUpdate);
         dexRTService.subscribe(actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);
 
         isRunning.set(true);
@@ -147,6 +148,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     public void stop() {
         isRunning.set(false);
         dexRTService.stop();
+        databankService.stop();
         feedListener = null;
         instruments.clear();
         healthMonitor.reset();
@@ -162,15 +164,5 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
             throw new IllegalStateException("Supplier designed to support a single feedListener object");
         }
         this.feedListener = feedListener;
-    }
-
-    @Override
-    public void activateAllUpdatesMode(String s) {
-        dexRTService.activateAllUpdatesMode(s);
-    }
-
-    @Override
-    public void deactivateAllUpdatesMode(String s) {
-        dexRTService.deactivateAllUpdatesMode(s);
     }
 }

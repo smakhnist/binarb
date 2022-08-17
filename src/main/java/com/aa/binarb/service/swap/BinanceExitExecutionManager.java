@@ -1,10 +1,12 @@
 package com.aa.binarb.service.swap;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
@@ -18,12 +20,14 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.binance.BinanceDepositService;
 import com.aa.binarb.service.binance.BinanceWithdrawalService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.calculator.PnlAndSpreadCalculator;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
+import com.aa.dexrt.api.DexOfferLevel;
+import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.notifier.TelegramSender;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -42,8 +46,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
-                                       AuditService auditService, PnlAndSpreadCalculator pnlAndSpreadCalculator, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
-        super(pnlAndSpreadCalculator, swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
+                                       AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 
@@ -53,13 +57,77 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     }
 
     @Override
+    public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+        // todo we need more elegant way to avoid XXXBNB pairs for contract swap
+        if (StrategyType.BINANCE_EXIT.getSwapMethod().isContract() && instrument.getQuoteCurrency().equals("BNB")) {
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
+
+        if (priceRecord.getPrimaryDexOfferRT() == null || priceRecord.getBenchmarkQuote() == null) {
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
+
+//        double diffPercent = pnlAndSpreadCalculator.calculateAndGetDiffPercent(priceRecord, );
+//        if (AUDIT_DIFF_PERCENT_VALUE != null) {
+//            auditDiffPercent(priceRecord, diffPercent, instrument);
+//        }
+
+        DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
+        DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
+        DexOfferLevel bestLevel = null;
+        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
+            DexOfferLevel level = entryLevel.getValue();
+            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk());
+            if (val > bestLevelPnl){
+                bestLevelPnl = val;
+                bestLevel = level;
+            }
+        }
+
+
+        assert bestLevel != null;
+
+        double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
+        double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+
+        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitPercent / 100;
+        // todo if targetProfitPercent > 0.0 we need calculate multidex route
+
+        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
+        if (targetProfitPercent >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfitPercent, instrument.getPair());
+
+            // check expected return in USD
+            if (MIN_DESIRED_USD_PNL != null) {
+                if (bestLevelUsdPnl < MIN_DESIRED_USD_PNL) {
+                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), bestLevelUsdPnl);
+                    return CheckEntryPositionResponse.noEntry(targetProfitPercent);
+                }
+            }
+
+            return CheckEntryPositionResponse.builder()
+                    .response(true)
+                    .projectedGrossPnlUsd(bestLevelUsdPnl)
+                    .bestDexEntryLevel(bestLevel)
+                    .expectedGrossPnlPercent(targetProfitPercent)
+                    .inOutSpreadPercent(0.0)
+                    .multiplier(multiplier)
+                    .build();
+        } else {
+            return CheckEntryPositionResponse.noEntry(targetProfitPercent);
+        }
+    }
+
+    @Override
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
         return position.getPositionStatus() == PositionStatus.BINANCE_DEPOSIT_DONE;
     }
 
     @Override
-    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, double sizeMultiplier) {
-        return super.openPosition(instrument, entryPriceRecord, sizeMultiplier, StrategyType.BINANCE_EXIT, new BinanceExitPositionStatusChangeListener());
+    public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord,
+                                     CheckEntryPositionResponse checkEntryPositionResponse) {
+        return super.openPosition(instrument, entryPriceRecord, checkEntryPositionResponse, StrategyType.BINANCE_EXIT, new BinanceExitPositionStatusChangeListener());
     }
 
     @Override
@@ -150,7 +218,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
             BinanceWithdrawalService binanceWithdrawalService = ApplicationContextProvider.get().getBean(BinanceWithdrawalService.class);
             double amountOut = exitTransaction.getActualAmountOut();
-            String quoteCurrency = Instrument.getQuoteCurrency(swapPosition.getInstrument());
+            String quoteCurrency = InstrumentUtil.getQuoteCurrency(swapPosition.getInstrument());
 
             swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_INIT);
             swapPositionRepository.save(swapPosition);

@@ -27,22 +27,14 @@ public class PriceRecorder {
     @ReloadableValue("${binarb.disable.price.recorder.flag}")
     private boolean DISABLE_PRICE_RECORDER_FLAG;
 
-    private double maxMultiplier = 0;
-
-    public void save(InstrumentKey instrumentKey, PriceRecord priceRecord, double sizeMultiplier) {
+    public void save(InstrumentKey instrumentKey, PriceRecord priceRecord) {
         // save only max multiplier
-        if (sizeMultiplier >= maxMultiplier) {
-            maxMultiplier = sizeMultiplier;
-
-            if (!DISABLE_PRICE_RECORDER_FLAG) {
-                // saving price record asynchronously
-                if (priceRecord.hasChanged(lastPrices.get(instrumentKey))) {
-                    executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
-                    healthMonitor.getPriceRecorderQueueSize().add(executor.getQueue().size());
-                }
-            }
-            lastPrices.put(instrumentKey, priceRecord);
+        if (!DISABLE_PRICE_RECORDER_FLAG) {
+            // saving price record asynchronously
+            executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
+            healthMonitor.getPriceRecorderQueueSize().add(executor.getQueue().size());
         }
+        lastPrices.put(instrumentKey, priceRecord);
     }
 
     public PriceRecord getLatest(InstrumentKey instrumentKey) {
