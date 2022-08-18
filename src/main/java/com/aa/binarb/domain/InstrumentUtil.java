@@ -4,7 +4,7 @@ import com.aa.binarb.configuration.ConfigurationConstants;
 
 public class InstrumentUtil {
     public static String getBaseCurrency(String pair, String quoteCurrency) {
-        return pair.substring(0, quoteCurrency.length() - 1);
+        return pair.substring(0, pair.length() - quoteCurrency.length());
     }
 
     public static String getBaseCurrency(String pair) {
