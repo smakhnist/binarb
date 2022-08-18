@@ -131,7 +131,7 @@ public class BinarbEngine {
 
                     synchronized (activePositions) {
                         if (checkMaxSimultaneousTransactionsPerCoreCurrency(instrument)
-                                && checkNoBaseCurrencyInSameBlock(instrument, priceRecord, checkEntryPositionResponse.getMultiplier())) {
+                                && checkNoBaseCurrencyInSameBlock(instrument, priceRecord)) {
                             SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, checkEntryPositionResponse);
                             activePositions.put(instrument.getKey(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
                         }
@@ -192,10 +192,7 @@ public class BinarbEngine {
         }
     }
 
-    private boolean checkNoBaseCurrencyInSameBlock(Instrument instrument, PriceRecord priceRecord, double sizeMultiplier) {
-        if (sizeMultiplier >= 1.0) { // for max multiplier we consider liquidity is enough to open positions within same block
-            return true;
-        }
+    private boolean checkNoBaseCurrencyInSameBlock(Instrument instrument, PriceRecord priceRecord) {
         for (Map.Entry<InstrumentKey, ActivePositionInfo> entry : activePositions.entrySet()) {
             InstrumentKey activePosInstrumentKey = entry.getKey();
             ActivePositionInfo activePositionInfo = entry.getValue();
