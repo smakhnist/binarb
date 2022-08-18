@@ -22,9 +22,9 @@ import org.springframework.stereotype.Service;
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
 
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
-                                        BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor, AuditService auditService,
-                                        DexRTService dexRTService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
+                                        BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
+                                        HealthMonitor healthMonitor, AuditService auditService, DexRTService dexRTService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, auditService, dexRTService);
     }
 
     @Override

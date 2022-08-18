@@ -45,9 +45,9 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private final BinanceExchangeManager binanceExchangeManager;
     private ThreadPoolExecutor pureExecutionPool;
 
-    public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, HealthMonitor healthMonitor,
-                                       AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, healthMonitor, auditService, dexRTService);
+    public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
+                                       HealthMonitor healthMonitor, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, auditService, dexRTService);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 
@@ -89,7 +89,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
 
         double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
-        double bestLevelUsdPnl = getAnyStableTradeSize() * multiplier * targetProfitPercent / 100.0;
+        double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
         // todo if targetProfitPercent > 0.0 we need calculate multidex route
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT

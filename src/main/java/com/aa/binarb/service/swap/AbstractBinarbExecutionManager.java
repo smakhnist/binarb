@@ -60,6 +60,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
     protected final BlockchainSwapService blockchainSwapService;
+    private final QuoteCurrencyHelper quoteCurrencyHelper;
     protected final HealthMonitor healthMonitor;
 
     // just for auditing alpha background
@@ -144,14 +145,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         minAmountOut = minAmountOut - (minAmountOut / 100) * slippagePercent;
         return minAmountOut;
     }
-    protected double getAnyStableTradeSize() {
-        for (String stableCoinName : ConfigurationConstants.STABLES_COINS) {
-            Number val = TRADESIZE.get(stableCoinName);
-            if (val != null) {
-                return val.doubleValue();
-            }
-        }
-        throw new RuntimeException("Unable to get any stable coin tradeSize");
+
+    protected double getQuoteCurrencyPriceUsd(Instrument instrument) {
+        return quoteCurrencyHelper.getQuoteCurrencyPrice(instrument.getQuoteCurrency());
     }
 
 }
