@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MultiDexPriceService {
 
     private final DexRTService dexRTService;
-    private final Map<Tuple<String, String>,List<List<DexPath>>> pathCache = new ConcurrentHashMap<>();
+    private final Map<Tuple<String, String>, List<List<DexPath>>> pathCache = new ConcurrentHashMap<>();
 
     public Map<Double, MultiDexOfferLevel> getOffers(Instrument instrument) {
         Map<Double, MultiDexOfferLevel> offers = new HashMap();
@@ -33,7 +33,7 @@ public class MultiDexPriceService {
 
         Map<Double, Map<String, Map<String, DexOfferLevel>>> offersMap = new HashMap<>();
         for (List<DexPath> dexPaths : paths) {
-            int i=0;
+            int i = 0;
             for (; i < dexPaths.size(); i++) {
                 DexOfferRT dexOfferRT = dexRTService.getLastPrice(dexPaths.get(i).getInstrumentKey());
                 if (dexOfferRT == null) {
@@ -41,8 +41,8 @@ public class MultiDexPriceService {
                 }
                 for (Map.Entry<Double, DexOfferLevel> offerLevelEntry : dexOfferRT.getOfferLevels().entrySet()) {
                     offersMap.putIfAbsent(offerLevelEntry.getKey(), new HashMap<>());
-                    offersMap.get(offerLevelEntry.getKey()).putIfAbsent(dexOfferRT.getDex(), new HashMap<>());
-                    offersMap.get(offerLevelEntry.getKey()).get(dexOfferRT.getDex()).put(dexOfferRT.getPair(), offerLevelEntry.getValue());
+                    offersMap.get(offerLevelEntry.getKey()).putIfAbsent(dexOfferRT.getPair(), new HashMap<>());
+                    offersMap.get(offerLevelEntry.getKey()).get(dexOfferRT.getPair()).put(dexOfferRT.getDex(), offerLevelEntry.getValue());
                 }
             }
         }
@@ -66,7 +66,41 @@ public class MultiDexPriceService {
         return offers;
     }
 
-    MultiDexBestPriceResponse getBestBid(List<List<DexPath>> paths, Map<String, Map<String, DexOfferLevel>> offers, double amount) {
+
+    public MultiDexOfferLevel getOffer(Instrument instrument, double amount) {
+        String currencyTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(instrument.getQuoteCurrency());
+
+        List<List<DexPath>> paths = buildMultiDexPaths(instrument.getQuoteCurrency(), currencyTokenId, instrument.getBaseCurrency(), instrument.getPrimaryDexTokenId());
+
+        Map<String, Map<String, DexOfferLevel>> offersMap = new HashMap<>();
+        for (List<DexPath> dexPaths : paths) {
+            int i = 0;
+            for (; i < dexPaths.size(); i++) {
+                DexOfferRT dexOfferRT = dexRTService.getLastPrice(dexPaths.get(i).getInstrumentKey());
+                if (dexOfferRT == null) {
+                    break;
+                }
+                DexOfferLevel dexOfferLevel = dexOfferRT.getOfferLevels().get(amount);
+                offersMap.putIfAbsent(dexOfferRT.getPair(), new HashMap<>());
+                offersMap.get(dexOfferRT.getPair()).put(dexOfferRT.getDex(), dexOfferLevel);
+            }
+        }
+
+        MultiDexBestPriceResponse bestAskPrice = getBestAsk(paths, offersMap, amount);
+        MultiDexBestPriceResponse bestBidPrice = getBestBid(paths, offersMap, amount);
+        if (bestAskPrice != null && bestBidPrice != null) {
+            return new MultiDexOfferLevel(amount,
+                    bestBidPrice.getBestPrice(),
+                    bestAskPrice.getBestPrice(),
+                    bestBidPrice.getBestPath(),
+                    bestAskPrice.getBestPath());
+        } else {
+            return null;
+        }
+    }
+
+
+    private MultiDexBestPriceResponse getBestBid(List<List<DexPath>> paths, Map<String, Map<String, DexOfferLevel>> offers, double amount) {
         double bestBidPrice = Double.NEGATIVE_INFINITY;
         List<DexPath> bestPath = null;
 
@@ -75,10 +109,10 @@ public class MultiDexPriceService {
             int i = 0;
             for (; i < dexPaths.size(); i++) {
                 DexPath dexPath = dexPaths.get(i);
-                DexOfferLevel dexOfferLevel = offers.get(dexPath.getPair()).get(dexPath.getDex().name());
-                if (dexOfferLevel == null) {
+                if (offers.get(dexPath.getPair()) == null || offers.get(dexPath.getPair()).get(dexPath.getDex().name()) == null) {
                     break;
                 }
+                DexOfferLevel dexOfferLevel = offers.get(dexPath.getPair()).get(dexPath.getDex().name());
                 currentAmount = currentAmount / dexOfferLevel.getBid();
             }
 
@@ -100,7 +134,7 @@ public class MultiDexPriceService {
     }
 
 
-    MultiDexBestPriceResponse getBestAsk(List<List<DexPath>> paths, Map<String, Map<String, DexOfferLevel>> offers, double amount) {
+    private MultiDexBestPriceResponse getBestAsk(List<List<DexPath>> paths, Map<String, Map<String, DexOfferLevel>> offers, double amount) {
         double bestAskPrice = Double.POSITIVE_INFINITY;
         List<DexPath> bestPath = null;
 
@@ -109,10 +143,11 @@ public class MultiDexPriceService {
             int i = 0;
             for (; i < dexPaths.size(); i++) {
                 DexPath dexPath = dexPaths.get(i);
-                DexOfferLevel dexOfferLevel = offers.get(dexPath.getPair()).get(dexPath.getDex().name());
-                if (dexOfferLevel == null) {
+
+                if (offers.get(dexPath.getPair()) == null || offers.get(dexPath.getPair()).get(dexPath.getDex().name()) == null) {
                     break;
                 }
+                DexOfferLevel dexOfferLevel = offers.get(dexPath.getPair()).get(dexPath.getDex().name());
                 currentAmount = currentAmount / dexOfferLevel.getAsk();
             }
 
@@ -161,7 +196,14 @@ public class MultiDexPriceService {
             List<DexPath> dexPaths = new ArrayList<>();
 
             for (DexInfo dexInfo : DexInfo.values()) {
-                InstrumentKey instrumentKey = new InstrumentKey(coinFrom + coinTo, dexInfo);
+                String pair;
+                if (ConfigurationConstants.QUOTE_CURRENCY_TOKENS.containsKey(coinTo)) {
+                    pair = coinFrom + coinTo;
+                }else {
+                    pair = coinTo + coinFrom;
+                }
+
+                InstrumentKey instrumentKey = new InstrumentKey(pair, dexInfo);
                 DexPath dexPath = new DexPath();
                 dexPath.setDex(dexInfo);
                 dexPath.setCoinFrom(coinFrom);
@@ -169,6 +211,7 @@ public class MultiDexPriceService {
                 dexPath.setTokenTo(tokenTo);
                 dexPath.setInstrumentKey(instrumentKey);
                 dexPath.setCoinTo(coinTo);
+                dexPath.setPair(pair);
                 dexPaths.add(dexPath);
             }
             return dexPaths;

@@ -30,7 +30,7 @@ public class DEXServiceIntegrationTest extends OnSpringBootTest {
                 "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
                 "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"));
 
-        SwapResponse swapResponse = blockchainDexService.swapByContract(path.get(0), path.get(path.size() - 1), 1, 0.16, DexInfo.BISWAP, path, 0);
+        SwapResponse swapResponse = blockchainDexService.swapOneDex(path.get(0), path.get(path.size() - 1), 1, 0.16, DexInfo.BISWAP, path, 0);
 
         System.out.println(swapResponse);
     }

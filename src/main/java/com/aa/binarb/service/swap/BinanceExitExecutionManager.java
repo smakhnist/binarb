@@ -30,7 +30,6 @@ import com.aa.binarb.service.swap.multidex.MultiDexPriceService;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
 import com.aa.binarb.util.Tuple;
-import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.notifier.TelegramSender;
 import lombok.extern.slf4j.Slf4j;
@@ -92,9 +91,13 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             Map<Double, MultiDexOfferLevel> multiDexOffers = multiDexPriceService.getOffers(instrument);
             if (multiDexOffers != null) {
                 Tuple<Double, IDexOfferLevel> multiDexTargetProfitTuple = getTargetProfitSpread(multiDexOffers, benchmarkQuote);
-                if (multiDexTargetProfitTuple != null && multiDexTargetProfitTuple.getV1() > targetProfitPercent) {
-                    targetProfitPercent = multiDexTargetProfitTuple.getV1();
-                    bestLevel = targetProfitTuple.getV2();
+                if (multiDexTargetProfitTuple != null) {
+                    double multiDexTargetProfitPercent = multiDexTargetProfitTuple.getV1();
+                    healthMonitor.getMultidexDiffRelDexPrice().put(instrument.getKey(), multiDexTargetProfitPercent - targetProfitPercent);
+                    if (multiDexTargetProfitPercent > targetProfitPercent) {
+                        targetProfitPercent = multiDexTargetProfitPercent;
+                        bestLevel = targetProfitTuple.getV2();
+                    }
                 }
             }
         }

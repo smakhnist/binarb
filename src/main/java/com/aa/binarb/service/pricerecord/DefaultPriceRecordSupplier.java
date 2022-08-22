@@ -81,11 +81,13 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
             List<Instrument> instruments = pairToInstruments.get(pair);
             if (!CollectionUtils.isEmpty(instruments)) { // list can be null. check is mandatory.
                 for (Instrument instrument : instruments) {
-                    DexOfferRT offerToPriceResponse = dexRTService.getLastPrice(instrument.getKey());
-                    if (offerToPriceResponse != null) {
-                        PriceRecord priceRecord = buildPriceRecord(offerToPriceResponse, databankQuote, false);
-                        if (priceRecord != null) {
-                            feedEvent(instrument, priceRecord);
+                    if (!instrument.isCorePair()) {
+                        DexOfferRT offerToPriceResponse = dexRTService.getLastPrice(instrument.getKey());
+                        if (offerToPriceResponse != null) {
+                            PriceRecord priceRecord = buildPriceRecord(offerToPriceResponse, databankQuote, false);
+                            if (priceRecord != null) {
+                                feedEvent(instrument, priceRecord);
+                            }
                         }
                     }
                 }
@@ -105,20 +107,14 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void onDexPriceUpdate(InstrumentKey instrumentKey, DexOfferRT priceResponse) {
-        if (feedListener != null && !isCoreVsCorePair(instrumentKey.getPair())) {
-            DatabankQuote databankQuote = databankService.lastQuote(instrumentKey.getPair());
-            PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuote, true);
+        if (feedListener != null) {
             Instrument instrument = instruments.get(instrumentKey);
-            feedEvent(instrument, priceRecord);
+            if (!instrument.isCorePair()) {
+                DatabankQuote databankQuote = databankService.lastQuote(instrumentKey.getPair());
+                PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuote, true);
+                feedEvent(instrument, priceRecord);
+            }
         }
-    }
-
-    private boolean isCoreVsCorePair(String pair) {
-        // TODO: maybe better tag it in Instrument obj
-        String quoteCurrency = InstrumentUtil.getQuoteCurrency(pair);
-        String baseCurrency = InstrumentUtil.getBaseCurrency(pair, quoteCurrency);
-        return ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES.contains(quoteCurrency)
-                && ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES.contains(baseCurrency);
     }
 
     @Override

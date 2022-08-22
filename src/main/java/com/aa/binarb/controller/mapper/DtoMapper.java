@@ -104,6 +104,10 @@ public class DtoMapper {
                 .toMap(entry -> entry.getKey().toString(), Map.Entry::getValue, (a, b) -> b, () -> new HashMap<>(healthMonitor.getCurrentDiffPercent().size())));
         healthMonitorDto.setCurrentDiffPercent(diffPercentDto);
 
+        Map<String, Double> multidexDiffDto = healthMonitor.getMultidexDiffRelDexPrice().entrySet().stream().collect(Collectors
+                .toMap(entry -> entry.getKey().toString(), Map.Entry::getValue, (a, b) -> b, () -> new HashMap<>(healthMonitor.getMultidexDiffRelDexPrice().size())));
+        healthMonitorDto.setMultidexDiffRelDexPrice(multidexDiffDto);
+
         Map<String, Double> positiveDiffPercentDto = healthMonitor.getCurrentDiffPercent().entrySet().stream().filter(e -> e.getValue() > 0.0)
                 .collect(Collectors.toMap(e -> e.getKey().toString(), Map.Entry::getValue, (a, b) -> b));
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercentDto);

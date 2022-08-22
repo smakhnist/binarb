@@ -15,6 +15,8 @@ public class HealthMonitor {
     // current diffPercent
     private final Map<InstrumentKey, Double> currentDiffPercent = new HashMap<>();
 
+    private final Map<InstrumentKey, Double> multidexDiffRelDexPrice = new HashMap<>();
+
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
     private final CurrMaxAvg priceRecorderQueueSize = new CurrMaxAvg();
@@ -23,5 +25,7 @@ public class HealthMonitor {
         currentDiffPercent.clear();
 
         priceRecorderQueueSize.reset();
+
+        multidexDiffRelDexPrice.clear();
     }
 }

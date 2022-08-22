@@ -16,6 +16,7 @@ import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
+import com.aa.binarb.service.swap.multidex.DexPath;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -141,58 +142,37 @@ public class BlockchainDexService {
         }
     }
 
-    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, String dexTokenId, List<String> path, int gasPrice) {
-        SwapResponse swapResponse = new SwapResponse();
-        swapResponse.setRequestTime(NtpDateProvider.getAsDate());
+    public SwapResponse swapMultiDex(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, List<DexPath> path, int gasPrice) {
+        List<String> pairs = new ArrayList<>();
+        List<BigInteger> fees = new ArrayList<>();
+        List<BigInteger> baseFees = new ArrayList<>();
+        List<String> tokensPath = new ArrayList<>();
 
-        TokenInfo tokenInfoFrom = tokenInfoService.getTokenInfo(tokenFrom);
-        TokenInfo tokenInfoTo = tokenInfoService.getTokenInfo(tokenTo);
-
-        log.info("Start swap from {} to {}. amountIn: {}, minAmountOut: {}", tokenInfoFrom.getSymbol(), tokenInfoTo.getSymbol(), amountIn, minAmountOut);
-
-        BigInteger amountInWei = BlockchainUtils.toWei(amountIn, tokenInfoFrom.getDecimals());
-        BigInteger amountOutWei = BlockchainUtils.toWei(minAmountOut, tokenInfoTo.getDecimals());
-
-        BigInteger deadline = BigInteger.valueOf((NtpDateProvider.getAsLong() / 1000) + DEADLINE_SECONDS);
-
-        String txHash;
-
-        if (isBnb(tokenFrom)) {
-            log.info("swap bnb to tokens");
-            String data = dexAbiProvider.get(dexTokenId).swapExactETHForTokens(amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
-            txHash = sendTransaction(dexTokenId, data, amountInWei, gasPrice);
-        } else if (isBnb(tokenTo)) {
-            log.info("swap tokens to bnb");
-            approveIfNeed(tokenInfoFrom, amountInWei, dexTokenId);
-            String data;
-
-            if (tokenInfoFrom.isTokenTransferFee()) {
-                data = dexAbiProvider.get(dexTokenId).swapExactTokensForETHSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
-            } else {
-                data = dexAbiProvider.get(dexTokenId).swapExactTokensForETH(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
-            }
-            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, gasPrice);
-
-        }else {
-            approveIfNeed(tokenInfoFrom, amountInWei, dexTokenId);
-            log.info("swap tokens to tokens");
-            String data;
-
-            if (tokenInfoFrom.isTokenTransferFee()) {
-                data = dexAbiProvider.get(dexTokenId).swapExactTokensForTokensSupportingFeeOnTransferTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
-            }else {
-                data = dexAbiProvider.get(dexTokenId).swapExactTokensForTokens(amountInWei, amountOutWei, path, credentials.getAddress(), deadline).encodeFunctionCall();
-            }
-            txHash = sendTransaction(dexTokenId, data, BigInteger.ZERO, gasPrice);
-        }
-
-        swapResponse.setTransactionHash(txHash);
-        swapResponse.setPath(path);
-        swapResponse.setResponseTime(NtpDateProvider.getAsDate());
-        return swapResponse;
+        return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, tokensPath, pairs, fees, baseFees);
     }
 
-    public SwapResponse swapByContract(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, DexInfo dexInfo, List<String> path, int gasPrice) {
+    public SwapResponse swapOneDex(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, DexInfo dexInfo, List<String> path, int gasPrice) {
+        List<String> pairs = new ArrayList<>();
+        List<BigInteger> fees = new ArrayList<>();
+        List<BigInteger> baseFees = new ArrayList<>();
+
+        for (int i = 0; i < path.size() - 1; i++) {
+            String pairId = BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo);
+            pairs.add(pairId);
+            DexCommissions dexCommissions = pairIdToCommissions.get(pairId);
+            fees.add(BigInteger.valueOf(dexCommissions.getDexFeeValue()));
+            baseFees.add(BigInteger.valueOf(dexCommissions.getDexFeeBase()));
+        }
+        return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, path, pairs, fees, baseFees);
+    }
+
+    public SwapResponse swapCycleByContract() {
+        // todo for swap entry+exit cycle contract (dex_arbitrage)
+        return null;
+    }
+
+    private SwapResponse callSwap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, int gasPrice,
+                                  List<String> path, List<String> pairs, List<BigInteger> fees, List<BigInteger> baseFees) {
         SwapResponse swapResponse = new SwapResponse();
         swapResponse.setRequestTime(NtpDateProvider.getAsDate());
 
@@ -205,18 +185,6 @@ public class BlockchainDexService {
         BigInteger amountOutWei = BlockchainUtils.toWei(minAmountOut, tokenInfoTo.getDecimals());
 
         SwapContractAbi swapContractAbi = getSwapContractAbi();
-
-        List<String> pairs = new ArrayList<>();
-        List<BigInteger> fees = new ArrayList<>();
-        List<BigInteger> baseFees = new ArrayList<>();
-
-        for (int i = 0; i < path.size() - 1; i++) {
-            String pairId = BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo);
-            pairs.add(pairId);
-            DexCommissions dexCommissions = pairIdToCommissions.get(pairId);
-            fees.add(BigInteger.valueOf(dexCommissions.getDexFeeValue()));
-            baseFees.add(BigInteger.valueOf(dexCommissions.getDexFeeBase()));
-        }
 
         String txHash;
         String data;
@@ -241,11 +209,6 @@ public class BlockchainDexService {
         swapResponse.setPath(path);
         swapResponse.setResponseTime(NtpDateProvider.getAsDate());
         return swapResponse;
-    }
-
-    public SwapResponse swapCycleByContract() {
-        // todo for swap entry+exit cycle contract (dex_arbitrage)
-        return null;
     }
 
     private void approveIfNeed(TokenInfo tokenInfo, BigInteger amountWei, String dexTokenId) {
