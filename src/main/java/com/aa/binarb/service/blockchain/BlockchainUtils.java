@@ -12,6 +12,7 @@ import org.web3j.protocol.websocket.WebSocketService;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.MathContext;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -30,7 +31,7 @@ public class BlockchainUtils {
 
 
     public static BigInteger toWei(double amount, int decimals) {
-        BigDecimal number = new BigDecimal(amount);
+        BigDecimal number = new BigDecimal(amount, MathContext.DECIMAL64);
         return number.multiply(BigDecimal.TEN.pow(decimals)).toBigInteger();
     }
 
