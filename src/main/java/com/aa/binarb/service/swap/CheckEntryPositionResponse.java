@@ -1,5 +1,6 @@
 package com.aa.binarb.service.swap;
 
+import com.aa.binarb.domain.IDexOfferLevel;
 import com.aa.dexrt.api.DexOfferLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -10,7 +11,7 @@ import lombok.Getter;
 @Builder
 public class CheckEntryPositionResponse {
     private boolean response;
-    private DexOfferLevel bestDexEntryLevel;
+    private IDexOfferLevel bestDexEntryLevel;
     private Double expectedGrossPnlPercent;
     private Double multiplier;
     private Double projectedGrossPnlUsd;

@@ -11,9 +11,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
+import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
@@ -103,12 +105,20 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void onDexPriceUpdate(InstrumentKey instrumentKey, DexOfferRT priceResponse) {
-        if (feedListener != null) {
+        if (feedListener != null && !isCoreVsCorePair(instrumentKey.getPair())) {
             DatabankQuote databankQuote = databankService.lastQuote(instrumentKey.getPair());
             PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuote, true);
             Instrument instrument = instruments.get(instrumentKey);
             feedEvent(instrument, priceRecord);
         }
+    }
+
+    private boolean isCoreVsCorePair(String pair) {
+        // TODO: maybe better tag it in Instrument obj
+        String quoteCurrency = InstrumentUtil.getQuoteCurrency(pair);
+        String baseCurrency = InstrumentUtil.getBaseCurrency(pair, quoteCurrency);
+        return ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES.contains(quoteCurrency)
+                && ConfigurationConstants.SUPPORTED_QUOTE_CURRENCIES.contains(baseCurrency);
     }
 
     @Override

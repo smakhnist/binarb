@@ -1,5 +1,6 @@
 package com.aa.dexrt.api;
 
+import com.aa.binarb.domain.IDexOfferLevel;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,7 +15,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString
-public class DexOfferLevel {
+public class DexOfferLevel implements IDexOfferLevel {
     @JsonProperty(value = "amount")
     private double amount;
     @JsonProperty(value = "bid")

@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
 import javax.annotation.PostConstruct;
 
+import com.aa.binarb.domain.IDexOfferLevel;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
@@ -24,8 +25,11 @@ import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.swap.multidex.MultiDexOfferLevel;
+import com.aa.binarb.service.swap.multidex.MultiDexPriceService;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
+import com.aa.binarb.util.Tuple;
 import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.notifier.TelegramSender;
@@ -46,8 +50,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                       HealthMonitor healthMonitor, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, auditService, dexRTService);
+                                       HealthMonitor healthMonitor, MultiDexPriceService multiDexPriceService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, multiDexPriceService, auditService, dexRTService);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 
@@ -74,23 +78,26 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
-        DexOfferLevel bestLevel = null;
-        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
-        for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
-            DexOfferLevel level = entryLevel.getValue();
-            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk());
-            if (val > bestLevelPnl){
-                bestLevelPnl = val;
-                bestLevel = level;
-            }
-        }
+        Tuple<Double, IDexOfferLevel> targetProfitTuple = getTargetProfitSpread(dexOfferRT.getOfferLevels(), benchmarkQuote);
+        assert targetProfitTuple != null;
 
-        assert bestLevel != null;
+        double targetProfitPercent = targetProfitTuple.getV1();
+        IDexOfferLevel bestLevel = targetProfitTuple.getV2();
+
         double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
 
-        double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
         double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
-        // todo if targetProfitPercent > 0.0 we need calculate multidex route
+
+        if (targetProfitPercent >= -10) {
+            Map<Double, MultiDexOfferLevel> multiDexOffers = multiDexPriceService.getOffers(instrument);
+            if (multiDexOffers != null) {
+                Tuple<Double, IDexOfferLevel> multiDexTargetProfitTuple = getTargetProfitSpread(multiDexOffers, benchmarkQuote);
+                if (multiDexTargetProfitTuple != null && multiDexTargetProfitTuple.getV1() > targetProfitPercent) {
+                    targetProfitPercent = multiDexTargetProfitTuple.getV1();
+                    bestLevel = targetProfitTuple.getV2();
+                }
+            }
+        }
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         if (targetProfitPercent >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
@@ -152,6 +159,25 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         });
     }
 
+    private Tuple<Double, IDexOfferLevel> getTargetProfitSpread(Map<Double, ? extends IDexOfferLevel> offerLevels, DatabankQuote benchmarkQuote) {
+        IDexOfferLevel bestLevel = null;
+        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        for (Map.Entry<Double, ? extends IDexOfferLevel> entryLevel : offerLevels.entrySet()){
+            IDexOfferLevel level = entryLevel.getValue();
+            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk());
+            if (val > bestLevelPnl){
+                bestLevelPnl = val;
+                bestLevel = level;
+            }
+        }
+
+        if (bestLevel != null) {
+            double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
+            return new Tuple<>(targetProfitPercent, bestLevel);
+        }
+        return null;
+    }
+
     private static class BinanceExitPositionStatusChangeListener implements PositionStatusChangeListener {
         private static final long serialVersionUID = 5407613927128154587L;
 
@@ -200,6 +226,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                 sendTG(String.format("Withdraw complete for %s", swapPosition.getInstrument()));
             }
         }
+
+
 
         private void sendTG(String message) {
             String telegramChannel = ApplicationContextProvider.get().getEnvironment().getProperty("binarb.telegram.receiver.channel");

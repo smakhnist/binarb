@@ -23,6 +23,7 @@ import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.service.swap.multidex.MultiDexPriceService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -62,6 +63,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final BlockchainSwapService blockchainSwapService;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     protected final HealthMonitor healthMonitor;
+    protected final MultiDexPriceService multiDexPriceService;
 
     // just for auditing alpha background
     @ReloadableValue("${binarb.audit.diffPercent.value}")
@@ -128,7 +130,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
                 instrument.getPair(), instrument.getPrimaryDexInfo(), tradeSize, minAmountOut, askPriceEntryFloor,
-                checkEntryPositionResponse.getBestDexEntryLevel().getAskPath(), gasPrice, TransactionType.ENTRY, swapMethod,
+                checkEntryPositionResponse.getBestDexEntryLevel(), gasPrice, TransactionType.ENTRY, swapMethod,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());
