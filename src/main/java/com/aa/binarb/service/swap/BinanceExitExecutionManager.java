@@ -1,5 +1,7 @@
 package com.aa.binarb.service.swap;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -77,53 +79,49 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
-        Tuple<Double, IDexOfferLevel> targetProfitTuple = getTargetProfitSpread(dexOfferRT.getOfferLevels(), benchmarkQuote);
-        assert targetProfitTuple != null;
+        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getOfferLevels(), benchmarkQuote, instrument, false);
 
-        double targetProfitPercent = targetProfitTuple.getV1();
-        IDexOfferLevel bestLevel = targetProfitTuple.getV2();
+        assert targetProfit != null;
 
-        double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-
-        double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
-
-        if (targetProfitPercent >= -10) {
-            Map<Double, MultiDexOfferLevel> multiDexOffers = multiDexPriceService.getOffers(instrument);
+        if (targetProfit.getTargetProfitPercent() >= MULTIDEX_AFTER_PROFIT_PERCENT) {
+            List<Double> amounts = new ArrayList<>(dexOfferRT.getOfferLevels().keySet());
+            Map<Double, MultiDexOfferLevel> multiDexOffers = multiDexPriceService.getOffers(instrument, amounts);
             if (multiDexOffers != null) {
-                Tuple<Double, IDexOfferLevel> multiDexTargetProfitTuple = getTargetProfitSpread(multiDexOffers, benchmarkQuote);
-                if (multiDexTargetProfitTuple != null) {
-                    double multiDexTargetProfitPercent = multiDexTargetProfitTuple.getV1();
-                    healthMonitor.getMultidexDiffRelDexPrice().put(instrument.getKey(), multiDexTargetProfitPercent - targetProfitPercent);
-                    if (multiDexTargetProfitPercent > targetProfitPercent) {
-                        targetProfitPercent = multiDexTargetProfitPercent;
-                        bestLevel = targetProfitTuple.getV2();
+                TargetProfitSpreadResponse multiDexTargetProfit = getTargetProfitSpread(multiDexOffers, benchmarkQuote, instrument, true);
+                if (multiDexTargetProfit != null) {
+                    healthMonitor.getMultidexDiffPercent().put(instrument.getKey(), multiDexTargetProfit.getTargetProfitPercent());
+                    if (multiDexTargetProfit.getTargetProfitPercent() > targetProfit.getTargetProfitPercent()) {
+                        targetProfit = multiDexTargetProfit;
                     }
                 }
             }
         }
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
-        if (targetProfitPercent >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
-            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfitPercent, instrument.getPair());
+        if (targetProfit.getTargetProfitPercent() >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfit.getTargetProfitPercent(), instrument.getPair());
 
             // check expected return in USD
             if (MIN_DESIRED_USD_PNL != null) {
-                if (bestLevelUsdPnl < MIN_DESIRED_USD_PNL) {
-                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), bestLevelUsdPnl);
-                    return CheckEntryPositionResponse.noEntry(targetProfitPercent);
+                if (targetProfit.getBestLevelUsdPnL() < MIN_DESIRED_USD_PNL) {
+                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), targetProfit.getBestLevel());
+                    return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
                 }
             }
 
+            double multiplier = targetProfit.getBestLevel().getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+
             return CheckEntryPositionResponse.builder()
                     .response(true)
-                    .projectedGrossPnlUsd(bestLevelUsdPnl)
-                    .bestDexEntryLevel(bestLevel)
-                    .expectedGrossPnlPercent(targetProfitPercent)
-                    .inOutSpreadPercent(0.0)
+                    .projectedGrossPnlUsd(targetProfit.getBestLevelUsdPnL())
+                    .bestDexEntryLevel(targetProfit.getBestLevel())
+                    .expectedGrossPnlPercent(targetProfit.getTargetProfitPercent())
+                    .inOutSpreadPercent(targetProfit.getInOutSpreadPercent())
                     .multiplier(multiplier)
+                    .multidex(targetProfit.isMultidex())
                     .build();
         } else {
-            return CheckEntryPositionResponse.noEntry(targetProfitPercent);
+            return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
         }
     }
 
@@ -162,7 +160,9 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         });
     }
 
-    private Tuple<Double, IDexOfferLevel> getTargetProfitSpread(Map<Double, ? extends IDexOfferLevel> offerLevels, DatabankQuote benchmarkQuote) {
+    private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, ? extends IDexOfferLevel> offerLevels,
+                                                             DatabankQuote benchmarkQuote, Instrument instrument,
+                                                             boolean multidex) {
         IDexOfferLevel bestLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
         for (Map.Entry<Double, ? extends IDexOfferLevel> entryLevel : offerLevels.entrySet()){
@@ -176,7 +176,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
         if (bestLevel != null) {
             double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
-            return new Tuple<>(targetProfitPercent, bestLevel);
+            double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
+            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex);
         }
         return null;
     }

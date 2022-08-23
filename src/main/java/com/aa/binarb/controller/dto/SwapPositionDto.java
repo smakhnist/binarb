@@ -50,4 +50,7 @@ public class SwapPositionDto {
     private Double quoteCurrencyUsd;
     private Double pnl;
     private Double pnlUsd;
+
+    private boolean multidex;
+
 }

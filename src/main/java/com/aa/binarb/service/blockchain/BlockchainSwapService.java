@@ -10,7 +10,7 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
-import com.aa.binarb.service.swap.multidex.DexPath;
+import com.aa.binarb.service.swap.multidex.DexPathItem;
 import com.aa.binarb.service.swap.multidex.MultiDexOfferLevel;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.StopWatch2;
@@ -85,10 +85,10 @@ public class BlockchainSwapService {
                     if (idexOfferLevel instanceof DexOfferLevel) {
                         DexOfferLevel dexOfferLevel = (DexOfferLevel) idexOfferLevel;
                         List<String> path = swapTransaction.getTransactionType() == TransactionType.ENTRY ? dexOfferLevel.getAskPath() : dexOfferLevel.getBidPath();
-                        swapResponse = dexService.swapOneDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexInfo, path, gasPrice);
+                        swapResponse = dexService.swapSingleDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexInfo, path, gasPrice);
                     } else if (idexOfferLevel instanceof MultiDexOfferLevel) {
                         MultiDexOfferLevel multiDexOfferLevel = (MultiDexOfferLevel) idexOfferLevel;
-                        List<DexPath> path = swapTransaction.getTransactionType() == TransactionType.ENTRY ? multiDexOfferLevel.getAskPath() : multiDexOfferLevel.getBidPath();
+                        List<DexPathItem> path = swapTransaction.getTransactionType() == TransactionType.ENTRY ? multiDexOfferLevel.getAskPath() : multiDexOfferLevel.getBidPath();
                         swapResponse = dexService.swapMultiDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), path, gasPrice);
                     } else {
                         throw new IllegalStateException(String.format("Undefined instance of idexOfferLevel '%s'", idexOfferLevel.getClass()));

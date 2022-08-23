@@ -16,7 +16,7 @@ import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
-import com.aa.binarb.service.swap.multidex.DexPath;
+import com.aa.binarb.service.swap.multidex.DexPathItem;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -142,16 +142,30 @@ public class BlockchainDexService {
         }
     }
 
-    public SwapResponse swapMultiDex(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, List<DexPath> path, int gasPrice) {
+    public SwapResponse swapMultiDex(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, List<DexPathItem> path, int gasPrice) {
         List<String> pairs = new ArrayList<>();
         List<BigInteger> fees = new ArrayList<>();
         List<BigInteger> baseFees = new ArrayList<>();
         List<String> tokensPath = new ArrayList<>();
 
+        tokensPath.add(path.get(0).getTokenFrom());
+        
+        for (DexPathItem dexPathItem : path) {
+            String pairId = BlockchainUtils.pairFor(dexPathItem.getTokenFrom(), dexPathItem.getTokenTo(), dexPathItem.getDex());
+            pairs.add(pairId);
+
+            tokensPath.add(dexPathItem.getTokenTo());
+
+            DexCommissions dexCommissions = pairIdToCommissions.get(pairId);
+
+            fees.add(BigInteger.valueOf(dexCommissions.getDexFeeValue()));
+            baseFees.add(BigInteger.valueOf(dexCommissions.getDexFeeBase()));
+        }
+
         return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, tokensPath, pairs, fees, baseFees);
     }
 
-    public SwapResponse swapOneDex(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, DexInfo dexInfo, List<String> path, int gasPrice) {
+    public SwapResponse swapSingleDex(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, DexInfo dexInfo, List<String> path, int gasPrice) {
         List<String> pairs = new ArrayList<>();
         List<BigInteger> fees = new ArrayList<>();
         List<BigInteger> baseFees = new ArrayList<>();

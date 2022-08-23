@@ -13,12 +13,9 @@ import lombok.ToString;
 @AllArgsConstructor
 @Builder
 @ToString
-public class DexPath {
+public class DexPathItem {
     InstrumentKey instrumentKey;
     String tokenFrom;
     String tokenTo;
-    String coinFrom;
-    String coinTo;
     DexInfo dex;
-    String pair;
 }

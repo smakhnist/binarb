@@ -18,7 +18,7 @@ public class MultiDexPriceResponse {
     Double askPrice;
     Double bidPrice;
     String pair;
-    List<DexPath> askPath;
-    List<DexPath> bidPath;
+    List<DexPathItem> askPath;
+    List<DexPathItem> bidPath;
     double amount;
 }

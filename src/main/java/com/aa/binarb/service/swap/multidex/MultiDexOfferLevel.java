@@ -18,6 +18,6 @@ public class MultiDexOfferLevel implements IDexOfferLevel {
     private double amount;
     private double bid;
     private double ask;
-    private List<DexPath> bidPath;
-    private List<DexPath> askPath;
+    private List<DexPathItem> bidPath;
+    private List<DexPathItem> askPath;
 }

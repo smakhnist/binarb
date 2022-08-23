@@ -10,7 +10,7 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 import java.util.Objects;
 
 public enum StrategyType {
-    SPREAD_HUNT(SwapMethod.SWAP_DIRECT),
+    SPREAD_HUNT(SwapMethod.SWAP_BY_CONTRACT),
     BINANCE_EXIT(SwapMethod.SWAP_BY_CONTRACT),
     DEX_ARBITRAGE(SwapMethod.SWAP_CYCLE_BY_CONTRACT);
 

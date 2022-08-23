@@ -29,6 +29,7 @@ import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -39,6 +40,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
+
+    @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
+    protected double MULTIDEX_AFTER_PROFIT_PERCENT;
 
     @ReloadableValue("${binarb.entry.min.desired.profit.usd}")
     protected Double MIN_DESIRED_USD_PNL;
@@ -94,6 +98,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
+        swapPosition.setMultidex(checkEntryPositionResponse.isMultidex());
 
         double expectedGrossPnlPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
         swapPosition.setEntryDiffPercent(expectedGrossPnlPercent);

@@ -14,6 +14,7 @@ public class CheckEntryPositionResponse {
     private IDexOfferLevel bestDexEntryLevel;
     private Double expectedGrossPnlPercent;
     private Double multiplier;
+    private boolean multidex;
     private Double projectedGrossPnlUsd;
     private Double inOutSpreadPercent;
 

@@ -14,6 +14,6 @@ import java.util.List;
 @Builder
 @ToString
 public class MultiDexBestPriceResponse {
-    List<DexPath> bestPath;
+    List<DexPathItem> bestPath;
     double bestPrice;
 }
