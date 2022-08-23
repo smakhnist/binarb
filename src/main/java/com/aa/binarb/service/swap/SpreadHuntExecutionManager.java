@@ -25,7 +25,6 @@ import com.aa.binarb.service.swap.multidex.MultiDexOfferLevel;
 import com.aa.binarb.service.swap.multidex.MultiDexPriceService;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
-import com.aa.binarb.util.Triple;
 import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.dexrt.api.DexOfferRT;
 import lombok.extern.slf4j.Slf4j;

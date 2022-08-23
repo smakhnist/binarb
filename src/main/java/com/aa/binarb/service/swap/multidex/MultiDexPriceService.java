@@ -189,10 +189,7 @@ public class MultiDexPriceService {
             List<DexPathItem> dexPathItems = new ArrayList<>();
 
             for (DexInfo dexInfo : DexInfo.values()) {
-                String pair;
-                pair = coinTo + coinFrom;
-
-                InstrumentKey instrumentKey = new InstrumentKey(pair, dexInfo);
+                InstrumentKey instrumentKey = new InstrumentKey(coinTo + coinFrom, dexInfo);
                 DexPathItem dexPathItem = new DexPathItem();
                 dexPathItem.setDex(dexInfo);
                 dexPathItem.setTokenFrom(tokenFrom);

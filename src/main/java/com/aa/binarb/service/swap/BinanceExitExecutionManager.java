@@ -231,8 +231,6 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             }
         }
 
-
-
         private void sendTG(String message) {
             String telegramChannel = ApplicationContextProvider.get().getEnvironment().getProperty("binarb.telegram.receiver.channel");
             if (StringUtils.isNotEmpty(telegramChannel)) {
