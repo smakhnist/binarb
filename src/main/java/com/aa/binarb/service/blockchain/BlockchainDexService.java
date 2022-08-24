@@ -148,20 +148,20 @@ public class BlockchainDexService {
         List<BigInteger> baseFees = new ArrayList<>();
         List<String> tokensPath = new ArrayList<>();
 
-        tokensPath.add(path.get(0).getTokenFrom());
         
         for (DexPathItem dexPathItem : path) {
-            String pairId = BlockchainUtils.pairFor(dexPathItem.getTokenFrom(), dexPathItem.getTokenTo(), dexPathItem.getDex());
-            pairs.add(pairId);
+            int i = 0;
+            for ( ;i < dexPathItem.getTokensPath().size() - 1; i++) {
+                String pairId = BlockchainUtils.pairFor(dexPathItem.getTokensPath().get(i), dexPathItem.getTokensPath().get(i + 1), dexPathItem.getDex());
+                pairs.add(pairId);
+                tokensPath.add(dexPathItem.getTokensPath().get(i));
+                DexCommissions dexCommissions = pairIdToCommissions.get(pairId);
 
-            tokensPath.add(dexPathItem.getTokenTo());
-
-            DexCommissions dexCommissions = pairIdToCommissions.get(pairId);
-
-            fees.add(BigInteger.valueOf(dexCommissions.getDexFeeValue()));
-            baseFees.add(BigInteger.valueOf(dexCommissions.getDexFeeBase()));
+                fees.add(BigInteger.valueOf(dexCommissions.getDexFeeValue()));
+                baseFees.add(BigInteger.valueOf(dexCommissions.getDexFeeBase()));
+            }
+            tokensPath.add(dexPathItem.getTokensPath().get(i + 1));
         }
-
         return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, tokensPath, pairs, fees, baseFees);
     }
 

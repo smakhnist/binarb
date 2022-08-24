@@ -8,6 +8,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -17,5 +19,6 @@ public class DexPathItem {
     InstrumentKey instrumentKey;
     String tokenFrom;
     String tokenTo;
+    List<String> tokensPath;
     DexInfo dex;
 }
