@@ -1,10 +1,13 @@
 package com.aa.binarb.service.swap;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-import com.aa.binarb.domain.IDexOfferLevel;
+import com.aa.binarb.service.dexrt.DexRTMultidexService;
+import com.aa.dexrt.api.IDexOfferLevel;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
@@ -21,8 +24,7 @@ import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.multidex.MultiDexOfferLevel;
-import com.aa.binarb.service.swap.multidex.MultiDexPriceService;
+import com.aa.dexrt.api.MultiDexOfferLevel;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexOfferLevel;
@@ -41,7 +43,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @ReloadableValue("${binarb.trading.max.holding.minutes}")
     private Integer MAX_HOLDING_MINUTES;
 
-    @ReloadableValue("#{${binarb.exit.diff.percent}}")
+    @ReloadableValue("${binarb.exit.diff.percent}")
     private Number EXIT_DIFF_PERCENT;
 
     @ReloadableValue("${binarb.trading.exit.slippage.percent}")
@@ -51,9 +53,9 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                       SwapTransactionRepository swapTransactionRepository,
                                       BlockchainSwapService blockchainSwapService,
                                       QuoteCurrencyHelper quoteCurrencyHelper,
-                                      HealthMonitor healthMonitor, MultiDexPriceService multiDexPriceService, AuditService auditService,
+                                      HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService,
                                       DexRTService dexRTService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, multiDexPriceService,auditService, dexRTService);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService,auditService, dexRTService);
     }
 
     @Override
@@ -77,14 +79,14 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
 
-        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getOfferLevels(), benchmarkQuote, instrument, false);
+        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getOfferLevels(), benchmarkQuote, instrument, false, null);
         assert targetProfit != null;
 
         if (targetProfit.getTargetProfitPercent() > MULTIDEX_AFTER_PROFIT_PERCENT) {
             List<Double> amounts = new ArrayList<>(dexOfferRT.getOfferLevels().keySet());
-            Map<Double, MultiDexOfferLevel> multiDexOffers = multiDexPriceService.getOffers(instrument, amounts);
+            Map<Double, MultiDexOfferLevel> multiDexOffers = dexRTMultidexService.getOffers(instrument.getKey(), amounts);
             if (multiDexOffers != null) {
-                TargetProfitSpreadResponse multidexTargetProfit = getTargetProfitSpread(multiDexOffers, benchmarkQuote, instrument, true);
+                TargetProfitSpreadResponse multidexTargetProfit = getTargetProfitSpread(multiDexOffers, benchmarkQuote, instrument, true, targetProfit.getTargetProfitPercent());
                 if (multidexTargetProfit != null) {
                     healthMonitor.getMultidexDiffPercent().put(instrument.getKey(), multidexTargetProfit.getTargetProfitPercent());
 
@@ -96,7 +98,6 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         }
 
         double multiplier = targetProfit.getBestLevel().getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-        // todo if targetProfitPercentConsiderSpread > 0.0 we need apply multidex
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         if (targetProfit.getTargetProfitPercent() >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
@@ -117,6 +118,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                     .expectedGrossPnlPercent(targetProfit.getTargetProfitPercent())
                     .inOutSpreadPercent(targetProfit.getInOutSpreadPercent())
                     .multiplier(multiplier)
+                    .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
                     .multidex(targetProfit.isMultidex())
                     .build();
         } else {
@@ -159,9 +161,12 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         double bidPriceExitFloor = exitLevel.getBid();
 
         // check price multidex
-        IDexOfferLevel multidexLevel = multiDexPriceService.getOffer(instrument, exitAmountIn);
-        if (multidexLevel != null && multidexLevel.getBid() > bidPriceExitFloor) {
-            exitLevel = multidexLevel;
+        Map<Double, MultiDexOfferLevel> multidexOffers = dexRTMultidexService.getOffers(instrument.getKey(), Collections.singletonList(exitAmountIn));
+        if (multidexOffers != null) {
+            MultiDexOfferLevel multiDexOfferLevel = multidexOffers.get(exitAmountIn);
+            if (multiDexOfferLevel.getBid() > bidPriceExitFloor) {
+                exitLevel = multiDexOfferLevel;
+            }
         }
 
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, EXIT_SLIPPAGE_PERCENT);
@@ -177,7 +182,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, ? extends IDexOfferLevel> offerLevels,
                                                              DatabankQuote benchmarkQuote, Instrument instrument,
-                                                             boolean multidex) {
+                                                             boolean multidex, Double straightTargetProfitPercent) {
         IDexOfferLevel bestLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
         for (Map.Entry<Double, ? extends IDexOfferLevel> entryLevel : offerLevels.entrySet()){
@@ -194,7 +199,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid()
                         - EXIT_DIFF_PERCENT.doubleValue() - inOutSpreadPercent;
                 double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercentConsiderSpread / 100.0;
-                return new TargetProfitSpreadResponse(targetProfitPercentConsiderSpread, inOutSpreadPercent, bestLevel, bestLevelUsdPnl, multidex);
+                Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercentConsiderSpread - straightTargetProfitPercent : null;
+                return new TargetProfitSpreadResponse(targetProfitPercentConsiderSpread, inOutSpreadPercent, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex);
             }
         }
         return null;

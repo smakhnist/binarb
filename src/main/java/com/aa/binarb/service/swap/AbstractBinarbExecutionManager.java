@@ -21,9 +21,9 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
+import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.multidex.MultiDexPriceService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -67,7 +67,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final BlockchainSwapService blockchainSwapService;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     protected final HealthMonitor healthMonitor;
-    protected final MultiDexPriceService multiDexPriceService;
+    protected final DexRTMultidexService dexRTMultidexService;
 
     // just for auditing alpha background
     @ReloadableValue("${binarb.audit.diffPercent.value}")
@@ -98,7 +98,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
-        swapPosition.setMultidex(checkEntryPositionResponse.isMultidex());
+        swapPosition.setEntryDiffBetweenStraigtAndMultidex(checkEntryPositionResponse.getDiffBetweenStraigtAndMultidex());
 
         double expectedGrossPnlPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
         swapPosition.setEntryDiffPercent(expectedGrossPnlPercent);

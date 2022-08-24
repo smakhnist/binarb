@@ -35,6 +35,7 @@ public class SwapPositionDto {
     private DexInfo dexInfo;
 
     private Double entryDiffPercent;
+    private Double entryDiffBetweenStraigtAndMultidex;
     private Double entryInOutSpreadPercent;
     private Double minDesiredProfitPercent;
 
@@ -50,7 +51,5 @@ public class SwapPositionDto {
     private Double quoteCurrencyUsd;
     private Double pnl;
     private Double pnlUsd;
-
-    private boolean multidex;
 
 }

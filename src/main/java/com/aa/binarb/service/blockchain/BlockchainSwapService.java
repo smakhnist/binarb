@@ -1,7 +1,7 @@
 package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.domain.DexInfo;
-import com.aa.binarb.domain.IDexOfferLevel;
+import com.aa.dexrt.api.IDexOfferLevel;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
@@ -10,8 +10,8 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
-import com.aa.binarb.service.swap.multidex.DexPathItem;
-import com.aa.binarb.service.swap.multidex.MultiDexOfferLevel;
+import com.aa.dexrt.api.DexPathItem;
+import com.aa.dexrt.api.MultiDexOfferLevel;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.dexrt.api.DexOfferLevel;

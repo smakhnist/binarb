@@ -7,7 +7,8 @@ import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
 import javax.annotation.PostConstruct;
 
-import com.aa.binarb.domain.IDexOfferLevel;
+import com.aa.binarb.service.dexrt.DexRTMultidexService;
+import com.aa.dexrt.api.IDexOfferLevel;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
@@ -27,11 +28,9 @@ import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.multidex.MultiDexOfferLevel;
-import com.aa.binarb.service.swap.multidex.MultiDexPriceService;
+import com.aa.dexrt.api.MultiDexOfferLevel;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
-import com.aa.binarb.util.Tuple;
 import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.notifier.TelegramSender;
 import lombok.extern.slf4j.Slf4j;
@@ -51,8 +50,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                       HealthMonitor healthMonitor, MultiDexPriceService multiDexPriceService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, multiDexPriceService, auditService, dexRTService);
+                                       HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 
@@ -79,15 +78,15 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
-        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getOfferLevels(), benchmarkQuote, instrument, false);
+        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getOfferLevels(), benchmarkQuote, instrument, false, null);
 
         assert targetProfit != null;
 
         if (targetProfit.getTargetProfitPercent() >= MULTIDEX_AFTER_PROFIT_PERCENT) {
             List<Double> amounts = new ArrayList<>(dexOfferRT.getOfferLevels().keySet());
-            Map<Double, MultiDexOfferLevel> multiDexOffers = multiDexPriceService.getOffers(instrument, amounts);
+            Map<Double, MultiDexOfferLevel> multiDexOffers = dexRTMultidexService.getOffers(instrument.getKey(), amounts);
             if (multiDexOffers != null) {
-                TargetProfitSpreadResponse multiDexTargetProfit = getTargetProfitSpread(multiDexOffers, benchmarkQuote, instrument, true);
+                TargetProfitSpreadResponse multiDexTargetProfit = getTargetProfitSpread(multiDexOffers, benchmarkQuote, instrument, true, targetProfit.getTargetProfitPercent());
                 if (multiDexTargetProfit != null) {
                     healthMonitor.getMultidexDiffPercent().put(instrument.getKey(), multiDexTargetProfit.getTargetProfitPercent());
                     if (multiDexTargetProfit.getTargetProfitPercent() > targetProfit.getTargetProfitPercent()) {
@@ -119,6 +118,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     .inOutSpreadPercent(targetProfit.getInOutSpreadPercent())
                     .multiplier(multiplier)
                     .multidex(targetProfit.isMultidex())
+                    .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
                     .build();
         } else {
             return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
@@ -162,7 +162,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
     private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, ? extends IDexOfferLevel> offerLevels,
                                                              DatabankQuote benchmarkQuote, Instrument instrument,
-                                                             boolean multidex) {
+                                                             boolean multidex, Double straightTargetProfitPercent) {
         IDexOfferLevel bestLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
         for (Map.Entry<Double, ? extends IDexOfferLevel> entryLevel : offerLevels.entrySet()){
@@ -177,7 +177,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         if (bestLevel != null) {
             double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
             double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
-            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex);
+            Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercent - straightTargetProfitPercent : null;
+            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex);
         }
         return null;
     }

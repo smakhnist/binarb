@@ -1,6 +1,5 @@
 package com.aa.dexrt.api;
 
-import com.aa.binarb.domain.IDexOfferLevel;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

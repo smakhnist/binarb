@@ -1,7 +1,6 @@
 package com.aa.binarb.service.swap;
 
-import com.aa.binarb.domain.IDexOfferLevel;
-import com.aa.dexrt.api.DexOfferLevel;
+import com.aa.dexrt.api.IDexOfferLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,6 +14,7 @@ public class CheckEntryPositionResponse {
     private Double expectedGrossPnlPercent;
     private Double multiplier;
     private boolean multidex;
+    private double diffBetweenStraigtAndMultidex;
     private Double projectedGrossPnlUsd;
     private Double inOutSpreadPercent;
 

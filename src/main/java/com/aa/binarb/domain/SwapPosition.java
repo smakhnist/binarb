@@ -56,6 +56,7 @@ public class SwapPosition {
     private PriceRecord exitPriceRecord;
 
     private Double entryDiffPercent;
+    private Double entryDiffBetweenStraigtAndMultidex;
     private Double entryInOutSpreadPercent;
     private Double minDesiredProfitPercent;
     private Double entrySlippagePercent;
@@ -68,7 +69,6 @@ public class SwapPosition {
     private Double pnl;
     private Double pnlUsd;
     private boolean isManuallyClosed;
-    private boolean multidex;
 
     private PositionStatusChangeListener statusChangeListener;
 

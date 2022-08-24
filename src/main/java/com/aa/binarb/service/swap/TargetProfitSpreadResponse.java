@@ -1,17 +1,18 @@
 package com.aa.binarb.service.swap;
 
-import com.aa.binarb.domain.IDexOfferLevel;
+import com.aa.dexrt.api.IDexOfferLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.Data;
 import lombok.Getter;
 
 @AllArgsConstructor
-@Getter
-@Builder
+@Data
 public class TargetProfitSpreadResponse {
     double targetProfitPercent;
     double inOutSpreadPercent;
     IDexOfferLevel bestLevel;
     double bestLevelUsdPnL;
     boolean multidex;
+    Double diffBetweenStraightAndMultidex;
 }

@@ -16,7 +16,7 @@ import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
-import com.aa.binarb.service.swap.multidex.DexPathItem;
+import com.aa.dexrt.api.DexPathItem;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -193,7 +193,7 @@ public class BlockchainDexService {
         TokenInfo tokenInfoFrom = tokenInfoService.getTokenInfo(tokenFrom);
         TokenInfo tokenInfoTo = tokenInfoService.getTokenInfo(tokenTo);
 
-        log.info("Start swap from {} to {}. amountIn: {}, minAmountOut: {}", tokenInfoFrom.getSymbol(), tokenInfoTo.getSymbol(), amountIn, minAmountOut);
+        log.info("Start swap from {} to {}. amountIn: {}, minAmountOut: {}, path: {}", tokenInfoFrom.getSymbol(), tokenInfoTo.getSymbol(), amountIn, minAmountOut, path);
 
         BigInteger amountInWei = BlockchainUtils.toWei(amountIn, tokenInfoFrom.getDecimals());
         BigInteger amountOutWei = BlockchainUtils.toWei(minAmountOut, tokenInfoTo.getDecimals());

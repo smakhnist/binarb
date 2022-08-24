@@ -52,7 +52,7 @@ public class BinarbEngine {
     }
 
     private final Map<String, ActivePositionInfo> activePositions = new ConcurrentHashMap<>(); // string pair -> SwapPosition
-    private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new ConcurrentHashMap<>();
+    private final Map<String, List<SwapPosition>> errorPositions = new ConcurrentHashMap<>();
 
     @ReloadableValue("${binarb.trading.maxSimultaneousTransactionsPerCoreCurrency}")
     private Integer MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY;
@@ -114,7 +114,7 @@ public class BinarbEngine {
     }
 
     private void processInstrument(Instrument instrument, PriceRecord priceRecord) {
-        SwapPosition activeSwapPosition = getActivePosition(instrument.getKey());
+        SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
 
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
@@ -125,7 +125,7 @@ public class BinarbEngine {
             CheckEntryPositionResponse checkEntryPositionResponse = binarbExecutionManager.checkEntryPosition(priceRecord, instrument);
             healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), checkEntryPositionResponse.getExpectedGrossPnlPercent());
             if (checkEntryPositionResponse.isResponse()) {
-                int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
+                int errorsForInstr = getErrorPositionsByInstr(instrument.getPair());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
                     log.info(String.format("got signal on %s", instrument.getPair()));
 
@@ -144,45 +144,45 @@ public class BinarbEngine {
         priceRecorder.save(instrument.getKey(), priceRecord);
     }
 
-    private SwapPosition getActivePosition(InstrumentKey instrumentKey) {
-        if (activePositions.get(instrumentKey) != null && activePositions.get(instrumentKey).positionId != null) {
-            String positionId = activePositions.get(instrumentKey).positionId;
-                handleActivePositions(instrumentKey, positionId);
+    private SwapPosition getActivePosition(String pair) {
+        if (activePositions.get(pair) != null && activePositions.get(pair).positionId != null) {
+            String positionId = activePositions.get(pair).positionId;
+                handleActivePositions(pair, positionId);
                 return swapPositionRepository.findById(positionId).orElse(null);
         } else {
             return null;
         }
     }
 
-    private void handleActivePositions(InstrumentKey instrumentKey, String positionId) {
+    private void handleActivePositions(String pair, String positionId) {
         Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
         if (swapPositionOptional.isEmpty()) {
             // if position was deleted (by admin) from db
-            if (activePositions.containsKey(instrumentKey)) {
-                removeActivePosition(instrumentKey);
+            if (activePositions.containsKey(pair)) {
+                removeActivePosition(pair);
             }
         } else {
             SwapPosition swapPosition = swapPositionOptional.get();
 
             if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR) {
-                removeActivePosition(instrumentKey);
+                removeActivePosition(pair);
 
-                errorPositions.putIfAbsent(instrumentKey, new ArrayList<>());
-                errorPositions.get(instrumentKey).add(swapPosition);
+                errorPositions.putIfAbsent(pair, new ArrayList<>());
+                errorPositions.get(pair).add(swapPosition);
             } else if (swapPosition.getPositionStatus() == PositionStatus.FINISHED) {
-                removeActivePosition(instrumentKey);
+                removeActivePosition(pair);
             }
         }
     }
 
-    private void removeActivePosition(InstrumentKey instrumentKey) {
+    private void removeActivePosition(String pair) {
         synchronized (activePositions) {
-            activePositions.remove(instrumentKey);
+            activePositions.remove(pair);
         }
     }
 
-    private int getErrorPositionsByInstr(InstrumentKey instrumentKey) {
-        List<SwapPosition> positions = errorPositions.get(instrumentKey);
+    private int getErrorPositionsByInstr(String pair) {
+        List<SwapPosition> positions = errorPositions.get(pair);
         if (!CollectionUtils.isEmpty(positions)) {
             long maxErrorWindowTime = System.currentTimeMillis() - MAX_ERROR_WINDOW_MINUTES * 60L * 1000L;
             positions.removeIf(swapPosition -> swapPosition.getCreatedDate().getTime() < maxErrorWindowTime);

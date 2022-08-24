@@ -1,4 +1,4 @@
-package com.aa.binarb.domain;
+package com.aa.dexrt.api;
 
 public interface IDexOfferLevel {
     double getAmount();
