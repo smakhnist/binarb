@@ -14,6 +14,6 @@ import java.util.List;
 @ToString
 public class MultiDexRequestOffers {
     String pair;
-    String dex;
-    List<Double> amounts;
+    String tokenId;
+    double amount;
 }

@@ -17,7 +17,7 @@ public class HealthMonitorDto {
 
     private Map<String, Double> currentPositiveDiffPercent;
     private Map<String, Double> currentDiffPercent;
-    private Map<String, Double> multidexDiffPercent;
+    private CurrMaxAvgDto multiDexRequestCallTime;
     private Map<String, Long> currentTimeLagSeconds;
     private CurrMaxAvgDto priceRecorderQueueSize;
 }

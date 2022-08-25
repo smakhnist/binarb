@@ -1,19 +1,22 @@
 package com.aa.binarb.service.dexrt;
 
 import com.aa.binarb.component.RestCaller;
+import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentKey;
+import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.util.StopWatch2;
 import com.aa.dexrt.api.MultiDexOfferLevel;
 import com.aa.dexrt.api.MultiDexRequestOffers;
 import com.aa.dexrt.api.MultiDexResponseOffers;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
+
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -27,20 +30,35 @@ public class DexRTMultidexService {
     @Value("${dexrt.multidex.offers.endpoint}")
     private String DEXRT_MULTIDEX_OFFERS_ENDPOINT;
 
-    private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private final HealthMonitor healthMonitor;
+
+    private final Map<MultidexPriceCacheKey, Map<Double, MultiDexOfferLevel>> priceCache;
 
     private final RestTemplate restTemplate;
 
-    public Map<Double, MultiDexOfferLevel> getOffers(InstrumentKey instrumentKey, List<Double> amounts) {
-        MultiDexRequestOffers multiDexRequestOffers = new MultiDexRequestOffers(instrumentKey.getPair(), instrumentKey.getDex().name(), amounts);
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
+    private long latestKnownBlockNumber = 0;
 
-        HttpEntity<MultiDexRequestOffers> entity = new HttpEntity<>(multiDexRequestOffers, headers);
+    public Map<Double, MultiDexOfferLevel> getOffers(Instrument instrument, double amount, long latestBlockNumber) {
+        if (latestBlockNumber > latestKnownBlockNumber) {
+            priceCache.clear();
+        }
+        latestKnownBlockNumber = latestBlockNumber;
 
-        MultiDexResponseOffers multiDexResponseOffers = restTemplate.postForObject(DEXRT_MULTIDEX_OFFERS_ENDPOINT,
-                entity, MultiDexResponseOffers.class);
+        MultidexPriceCacheKey multidexPriceCacheKey = new MultidexPriceCacheKey(instrument.getPair(), amount);
+        if (!priceCache.containsKey(multidexPriceCacheKey)) {
+            StopWatch2 requestTimeStopWatch = new StopWatch2();
+            MultiDexRequestOffers multiDexRequestOffers = new MultiDexRequestOffers(instrument.getPair(), instrument.getPrimaryDexTokenId(), amount);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
 
-        return multiDexResponseOffers != null ? multiDexResponseOffers.getOffers() : null;
+            HttpEntity<MultiDexRequestOffers> entity = new HttpEntity<>(multiDexRequestOffers, headers);
+
+            MultiDexResponseOffers multiDexResponseOffers = restTemplate.postForObject(DEXRT_MULTIDEX_OFFERS_ENDPOINT,
+                    entity, MultiDexResponseOffers.class);
+            healthMonitor.getMultiDexRequestCallTime().add(requestTimeStopWatch.stop());
+            Map<Double, MultiDexOfferLevel> offers =  multiDexResponseOffers != null ? multiDexResponseOffers.getOffers() : null;
+            priceCache.put(multidexPriceCacheKey, offers);
+        }
+        return priceCache.get(multidexPriceCacheKey);
     }
 }

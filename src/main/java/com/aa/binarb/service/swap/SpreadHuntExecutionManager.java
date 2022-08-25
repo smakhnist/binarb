@@ -1,7 +1,6 @@
 package com.aa.binarb.service.swap;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -83,13 +82,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         assert targetProfit != null;
 
         if (targetProfit.getTargetProfitPercent() > MULTIDEX_AFTER_PROFIT_PERCENT) {
-            List<Double> amounts = new ArrayList<>(dexOfferRT.getOfferLevels().keySet());
-            Map<Double, MultiDexOfferLevel> multiDexOffers = dexRTMultidexService.getOffers(instrument.getKey(), amounts);
+            Map<Double, MultiDexOfferLevel> multiDexOffers = dexRTMultidexService.getOffers(instrument, targetProfit.bestLevel.getAmount(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
             if (multiDexOffers != null) {
                 TargetProfitSpreadResponse multidexTargetProfit = getTargetProfitSpread(multiDexOffers, benchmarkQuote, instrument, true, targetProfit.getTargetProfitPercent());
                 if (multidexTargetProfit != null) {
-                    healthMonitor.getMultidexDiffPercent().put(instrument.getKey(), multidexTargetProfit.getTargetProfitPercent());
-
                     if (multidexTargetProfit.getTargetProfitPercent() > targetProfit.getTargetProfitPercent()) {
                         targetProfit = multidexTargetProfit;
                     }
@@ -161,7 +157,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         double bidPriceExitFloor = exitLevel.getBid();
 
         // check price multidex
-        Map<Double, MultiDexOfferLevel> multidexOffers = dexRTMultidexService.getOffers(instrument.getKey(), Collections.singletonList(exitAmountIn));
+        Map<Double, MultiDexOfferLevel> multidexOffers = dexRTMultidexService.getOffers(instrument, exitAmountIn, exitPriceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
         if (multidexOffers != null) {
             MultiDexOfferLevel multiDexOfferLevel = multidexOffers.get(exitAmountIn);
             if (multiDexOfferLevel.getBid() > bidPriceExitFloor) {
