@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
@@ -78,15 +77,14 @@ public class BinarbEngine {
             log.info("following pairs will be excluded by instrumentsFilter {}", filteredOut);
         }
 
-        Set<InstrumentKey> supportedPairs = instruments.stream().map(Instrument::getKey).collect(Collectors.toSet());
+        Set<String> supportedPairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
 
         List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
 
         for (SwapPosition swapPosition : activePositionsList) {
-            InstrumentKey instrumentKey = new InstrumentKey(swapPosition.getInstrument(), swapPosition.getDexInfo());
-            if (supportedPairs.contains(instrumentKey)) {
+            if (supportedPairs.contains(swapPosition.getInstrument())) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
-                activePositions.put(instrumentKey.getPair(), new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
+                activePositions.put(swapPosition.getInstrument(), new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
             }
         }
     }
@@ -123,7 +121,7 @@ public class BinarbEngine {
             }
         } else {
             CheckEntryPositionResponse checkEntryPositionResponse = binarbExecutionManager.checkEntryPosition(priceRecord, instrument);
-            healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), checkEntryPositionResponse.getExpectedGrossPnlPercent());
+            healthMonitor.getCurrentDiffPercent().put(instrument.getPair(), checkEntryPositionResponse.getExpectedGrossPnlPercent());
             if (checkEntryPositionResponse.isResponse()) {
                 int errorsForInstr = getErrorPositionsByInstr(instrument.getPair());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
@@ -141,7 +139,7 @@ public class BinarbEngine {
                 }
             }
         }
-        priceRecorder.save(instrument.getKey(), priceRecord);
+        priceRecorder.save(instrument.getPair(), priceRecord);
     }
 
     private SwapPosition getActivePosition(String pair) {

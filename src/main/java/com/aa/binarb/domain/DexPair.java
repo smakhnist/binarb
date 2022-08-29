@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-public class InstrumentKey {
+public class DexPair {
     private String pair;
     private DexInfo dex;
 

@@ -15,8 +15,6 @@ import java.util.List;
 @ToString
 public class MultiDexOfferLevel implements IDexOfferLevel {
     private double amount;
-    private double bid;
-    private double ask;
-    private List<DexPathItem> bidPath;
-    private List<DexPathItem> askPath;
+    private double price;
+    private List<DexPathItem> path;
 }

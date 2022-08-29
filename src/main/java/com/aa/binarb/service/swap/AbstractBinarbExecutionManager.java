@@ -95,7 +95,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setInstrument(instrument.getPair());
         swapPosition.setSize(tradeSize);
         swapPosition.setSetupMultiplier(sizeMultiplier);
-        swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
         swapPosition.setEntryDiffBetweenStraigtAndMultidex(checkEntryPositionResponse.getDiffBetweenStraigtAndMultidex());
@@ -122,7 +121,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         extraGasPrice = Optional.ofNullable(DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST).orElse(List.of()).contains(instrument.getPair()) ? 0 : extraGasPrice;
         swapPosition.setEntryExtraGasPrice(extraGasPrice);
 
-        double askPriceEntryFloor = checkEntryPositionResponse.getBestDexEntryLevel().getAsk();
+        double askPriceEntryFloor = checkEntryPositionResponse.getBestDexEntryLevel().getPrice();
         double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, acceptableSlippagePercent);
         StopWatch2 stopWatch = new StopWatch2();
         swapPositionRepository.save(swapPosition);
@@ -134,7 +133,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
-                instrument.getPair(), instrument.getPrimaryDexInfo(), tradeSize, minAmountOut, askPriceEntryFloor,
+                instrument.getPair(), tradeSize, minAmountOut, askPriceEntryFloor,
                 checkEntryPositionResponse.getBestDexEntryLevel(), gasPrice, TransactionType.ENTRY, swapMethod,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 

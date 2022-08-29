@@ -4,7 +4,6 @@ import com.aa.binarb.controller.dto.CurrMaxAvgDto;
 import com.aa.binarb.controller.dto.HealthMonitorDto;
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.dto.SwapTransactionDto;
-import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
@@ -112,9 +111,9 @@ public class DtoMapper {
 
         Map<String, Long> currentTimeLagSeconds = new HashMap<>();
 
-        Map<InstrumentKey, PriceRecord> lastPrices = priceRecorder.getLastPrices();
-        for (Map.Entry<InstrumentKey, PriceRecord> entry : lastPrices.entrySet()) {
-            String instrument = entry.getKey().toString();
+        Map<String, PriceRecord> lastPrices = priceRecorder.getLastPrices();
+        for (Map.Entry<String, PriceRecord> entry : lastPrices.entrySet()) {
+            String instrument = entry.getKey();
             PriceRecord priceRecord = entry.getValue();
             if (priceRecord.getBenchmarkQuote() != null) {
                 long diffSeconds = (priceRecord.getPrimaryDexOfferRT().getTime() - priceRecord.getBenchmarkQuote().getTime()) / 1000;

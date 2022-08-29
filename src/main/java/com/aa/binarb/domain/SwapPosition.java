@@ -45,7 +45,6 @@ public class SwapPosition {
     private String instrument;
     private Double size;
     private Double setupMultiplier;
-    private DexInfo dexInfo;
     @NotNull
     private String tokenFrom;
     @NotNull

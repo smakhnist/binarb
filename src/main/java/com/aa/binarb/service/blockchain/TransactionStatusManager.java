@@ -81,7 +81,7 @@ public class TransactionStatusManager {
                     SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
                     Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
 
-                    auditService.audit(AuditType.SWAP_ERROR, "Transaction error", instrument.getKey().toString());
+                    auditService.audit(AuditType.SWAP_ERROR, "Transaction error", instrument.getPair().toString());
 
                 }
             } catch (Exception e) {

@@ -1,7 +1,7 @@
 package com.aa.dexrt.api;
 
 import com.aa.binarb.domain.DexInfo;
-import com.aa.binarb.domain.InstrumentKey;
+import com.aa.binarb.domain.DexPair;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,7 +16,7 @@ import java.util.List;
 @Builder
 @ToString
 public class DexPathItem {
-    InstrumentKey instrumentKey;
+    DexPair dexPair;
     String tokenFrom;
     String tokenTo;
     List<String> tokensPath;
