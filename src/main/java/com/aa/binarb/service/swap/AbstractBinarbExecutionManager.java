@@ -98,6 +98,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
         swapPosition.setEntryDiffBetweenStraigtAndMultidex(checkEntryPositionResponse.getDiffBetweenStraigtAndMultidex());
+        swapPosition.setEntryDexes(checkEntryPositionResponse.getEntryDexes());
 
         double expectedGrossPnlPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
         swapPosition.setEntryDiffPercent(expectedGrossPnlPercent);

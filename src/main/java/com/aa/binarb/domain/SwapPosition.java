@@ -13,6 +13,7 @@ import org.springframework.data.annotation.Id;
 
 import javax.validation.constraints.NotNull;
 import java.util.Date;
+import java.util.List;
 
 @Data
 @Builder
@@ -52,6 +53,7 @@ public class SwapPosition {
 
     @NotNull
     private PriceRecord entryPriceRecord;
+    private List<String> entryDexes;
     private PriceRecord exitPriceRecord;
 
     private Double entryDiffPercent;

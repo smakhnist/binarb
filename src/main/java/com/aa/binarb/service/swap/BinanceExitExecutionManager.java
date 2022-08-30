@@ -1,14 +1,15 @@
 package com.aa.binarb.service.swap;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
-import com.aa.dexrt.api.DexOfferLevels;
+import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.dexrt.api.IDexOfferLevel;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentUtil;
@@ -40,6 +41,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
 @Service
@@ -81,12 +83,12 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
-        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getDexOfferLevels().getAskLevels(), benchmarkQuote, instrument, false, null);
+        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getAskLevels(), benchmarkQuote, instrument, false, null);
 
-        assert targetProfit != null;
+        Assert.notNull(targetProfit);
 
         if (targetProfit.getTargetProfitPercent() >= MULTIDEX_AFTER_PROFIT_PERCENT) {
-            DexOfferLevels multiDexOfferLevels = dexRTMultidexService.getOffers(instrument, targetProfit.getBestLevel().getAmount(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
+            MultiDexResponseOffers multiDexOfferLevels = dexRTMultidexService.getOffers(instrument, targetProfit.getBestLevel().getAmount(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
             if (multiDexOfferLevels != null && !CollectionUtils.isEmpty(multiDexOfferLevels.getAskLevels())) {
                 TargetProfitSpreadResponse multiDexTargetProfit = getTargetProfitSpread(multiDexOfferLevels.getAskLevels(), benchmarkQuote, instrument, true, targetProfit.getTargetProfitPercent());
                 if (multiDexTargetProfit != null) {
@@ -117,6 +119,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     .bestDexEntryLevel(targetProfit.getBestLevel())
                     .expectedGrossPnlPercent(targetProfit.getTargetProfitPercent())
                     .inOutSpreadPercent(targetProfit.getInOutSpreadPercent())
+                    .entryDexes(targetProfit.getEntryDexes())
                     .multiplier(multiplier)
                     .multidex(targetProfit.isMultidex())
                     .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
@@ -179,7 +182,15 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getPrice()) / benchmarkQuote.getBid();
             double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
             Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercent - straightTargetProfitPercent : null;
-            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex);
+
+            List<String> dexes = null;
+            if (bestLevel instanceof DexOfferLevel) {
+                dexes = Collections.singletonList(((DexOfferLevel) bestLevel).getDex());
+            } else if (bestLevel instanceof MultiDexOfferLevel) {
+                dexes = ((MultiDexOfferLevel) bestLevel).getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList());
+            }
+
+            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
         }
         return null;
     }

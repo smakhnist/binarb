@@ -3,7 +3,6 @@ package com.aa.binarb.service.dexrt;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.util.StopWatch2;
-import com.aa.dexrt.api.DexOfferLevels;
 import com.aa.dexrt.api.MultiDexRequestOffers;
 import com.aa.dexrt.api.MultiDexResponseOffers;
 
@@ -30,13 +29,13 @@ public class DexRTMultidexService {
 
     private final HealthMonitor healthMonitor;
 
-    private final Map<MultidexPriceCacheKey, DexOfferLevels> priceCache = new HashMap<>();
+    private final Map<MultidexPriceCacheKey, MultiDexResponseOffers> priceCache = new HashMap<>();
 
     private final RestTemplate restTemplate;
 
     private long latestKnownBlockNumber = 0;
 
-    public DexOfferLevels getOffers(Instrument instrument, double amount, long latestBlockNumber) {
+    public MultiDexResponseOffers getOffers(Instrument instrument, double amount, long latestBlockNumber) {
         if (latestBlockNumber > latestKnownBlockNumber) {
             priceCache.clear();
         }
@@ -55,7 +54,7 @@ public class DexRTMultidexService {
                     entity, MultiDexResponseOffers.class);
             if (multiDexResponseOffers != null) {
                 healthMonitor.getMultiDexRequestCallTime().add(requestTimeStopWatch.stop());
-                priceCache.put(multidexPriceCacheKey, multiDexResponseOffers.getOffers());
+                priceCache.put(multidexPriceCacheKey, multiDexResponseOffers);
             }
         }
         return priceCache.get(multidexPriceCacheKey);

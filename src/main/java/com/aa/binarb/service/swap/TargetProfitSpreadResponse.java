@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.Getter;
 
+import java.util.List;
+
 @AllArgsConstructor
 @Data
 public class TargetProfitSpreadResponse {
@@ -15,4 +17,5 @@ public class TargetProfitSpreadResponse {
     double bestLevelUsdPnL;
     boolean multidex;
     Double diffBetweenStraightAndMultidex;
+    List<String> entryDexes;
 }

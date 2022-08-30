@@ -76,7 +76,7 @@ public class SwapPositionService {
             case BINANCE_EXIT:
                 return entryTransaction.getActualAmountOut() * (priceRecord.getBenchmarkQuote().getBid() - entryTransaction.getExecutionPrice());
             case SPREAD_HUNT:
-                IDexOfferLevel entrySizeLevel = priceRecord.getPrimaryDexOfferRT().getDexOfferLevels().getBidLevels().get(positionSize);
+                IDexOfferLevel entrySizeLevel = priceRecord.getPrimaryDexOfferRT().getBidLevels().get(positionSize);
                 return entryTransaction.getActualAmountOut() * (entrySizeLevel.getPrice() - entryTransaction.getExecutionPrice());
             case DEX_ARBITRAGE:
                 return 0.0;
