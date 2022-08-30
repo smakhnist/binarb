@@ -126,7 +126,7 @@ public class DexRTServiceImpl implements DexRTService{
                         throw new RuntimeException("Can't create request message", e);
                     }
 
-                    if (requestMessage.getPayloadLength() >= session.getBinaryMessageSizeLimit()) { // max websocket payload
+                    if (requestMessage.getPayloadLength() >= session.getBinaryMessageSizeLimit()) {
                         log.error("!!! You're trying to send payload of length {} which isn't accepted", requestMessage.getPayloadLength());
                     }
 

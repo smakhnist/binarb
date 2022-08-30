@@ -10,6 +10,8 @@ import org.springframework.web.socket.client.WebSocketClient;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import javax.websocket.ContainerProvider;
+import javax.websocket.WebSocketContainer;
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.concurrent.Executors;
@@ -33,7 +35,11 @@ public class BinarbWebSocketClient implements Closeable {
 
     public BinarbWebSocketClient(String uri, WebSocketClientHandler clientHandler) {
         this.uri = uri;
-        this.client = new StandardWebSocketClient();
+        WebSocketContainer webSocketContainer = ContainerProvider.getWebSocketContainer();
+        webSocketContainer.setDefaultMaxBinaryMessageBufferSize(512000);
+        webSocketContainer.setDefaultMaxTextMessageBufferSize(512000);
+        this.client = new StandardWebSocketClient(webSocketContainer);
+
         this.clientWebSocketHandler = new WebSocketClientHandlerWrapper(clientHandler) {
             private final AtomicInteger attempts = new AtomicInteger();
             private final ScheduledExecutorService resubscribeExecutor = Executors.newSingleThreadScheduledExecutor();
