@@ -130,6 +130,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     }
 
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
+        if (priceRecord == null || priceRecord.getBenchmarkQuote() == null ||
+                priceRecord.getPrimaryDexOfferRT() == null || priceRecord.getPrimaryDexOfferRT().getBidLevels() == null) {
+            return false;
+        }
         double tradeSize = position.getSize();
         IDexOfferLevel dexOfferLevel = priceRecord.getPrimaryDexOfferRT().getBidLevels().get(tradeSize);
         double diffPercent = 100.0 * (priceRecord.getBenchmarkQuote().getBid() - dexOfferLevel.getPrice()) / priceRecord.getBenchmarkQuote().getBid();
