@@ -72,7 +72,9 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
-        if (priceRecord.getPrimaryDexOfferRT() == null || priceRecord.getBenchmarkQuote() == null) {
+        if (priceRecord.getPrimaryDexOfferRT() == null ||
+                CollectionUtils.isEmpty(priceRecord.getPrimaryDexOfferRT().getAskLevels()) ||
+                priceRecord.getBenchmarkQuote() == null) {
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 

@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
+import org.springframework.util.CollectionUtils;
 
 @Service
 @Slf4j
@@ -68,12 +69,11 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        // todo we need more elegant way to avoid XXXBNB pairs for contract swap
-        if (StrategyType.SPREAD_HUNT.getSwapMethod().isContract() && instrument.getQuoteCurrency().equals("BNB")) {
-            return CheckEntryPositionResponse.noEntry(0.0);
-        }
 
-        if (priceRecord.getPrimaryDexOfferRT() == null || priceRecord.getBenchmarkQuote() == null) {
+        if (priceRecord.getPrimaryDexOfferRT() == null ||
+                CollectionUtils.isEmpty(priceRecord.getPrimaryDexOfferRT().getBidLevels()) ||
+                CollectionUtils.isEmpty(priceRecord.getPrimaryDexOfferRT().getAskLevels()) ||
+                priceRecord.getBenchmarkQuote() == null) {
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
