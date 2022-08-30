@@ -85,7 +85,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
         TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getAskLevels(), benchmarkQuote, instrument, false, null);
 
-        Assert.notNull(targetProfit);
+        Assert.notNull(targetProfit, "targetProfit is null");
 
         if (targetProfit.getTargetProfitPercent() >= MULTIDEX_AFTER_PROFIT_PERCENT) {
             MultiDexResponseOffers multiDexOfferLevels = dexRTMultidexService.getOffers(instrument, targetProfit.getBestLevel().getAmount(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());

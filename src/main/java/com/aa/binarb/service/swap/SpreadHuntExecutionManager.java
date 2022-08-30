@@ -84,7 +84,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 dexOfferRT.getBidLevels(),
                 benchmarkQuote, instrument, false, null);
 
-        Assert.notNull(targetProfit);
+        Assert.notNull(targetProfit, "targetProfit is null");
 
         if (targetProfit.getTargetProfitPercent() > MULTIDEX_AFTER_PROFIT_PERCENT) {
             MultiDexResponseOffers multiDexOfferLevels = dexRTMultidexService.getOffers(instrument, targetProfit.bestLevel.getAmount(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
