@@ -198,7 +198,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             IDexOfferLevel askLevel = entryLevel.getValue();
             IDexOfferLevel bidLevel = bidLevels.get(amount);
             double levelSpread = askLevel.getPrice() - bidLevel.getPrice();
-            double val = askLevel.getAmount() * (benchmarkQuote.getBid() - askLevel.getPrice() - levelSpread);
+            double val = askLevel.getAmount() * (benchmarkQuote.getAsk() - askLevel.getPrice() - levelSpread);
             if (val > bestLevelPnl){
                 bestLevelPnl = val;
                 bestLevel = askLevel;
@@ -206,7 +206,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             if (bestLevel != null) {
                 double inOutSpreadPercent = 100.0 * (askLevel.getPrice() - bidLevel.getPrice()) / askLevel.getPrice();
 
-                double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getBid() - askLevel.getPrice()) / benchmarkQuote.getBid()
+                double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getAsk() - askLevel.getPrice()) / benchmarkQuote.getAsk()
                         - EXIT_DIFF_PERCENT.doubleValue() - inOutSpreadPercent;
                 double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercentConsiderSpread / 100.0;
                 Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercentConsiderSpread - straightTargetProfitPercent : null;
