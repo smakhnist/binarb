@@ -19,14 +19,14 @@ public class DexOfferRT extends RTMessage {
     @JsonProperty(value = "pair")
     private String pair;
 
-    @JsonProperty(value = "dex")
-    private String dex;
-
     @JsonProperty(value = "time")
     private long time;
 
-    @JsonProperty(value = "offer_levels")
-    private Map<Double, DexOfferLevel> offerLevels;
+    @JsonProperty(value = "bid_levels")
+    private Map<Double, DexOfferLevel> bidLevels;
+
+    @JsonProperty(value = "ask_levels")
+    private Map<Double, DexOfferLevel> askLevels;
 
     @JsonProperty(value = "departure_time")
     @Setter

@@ -2,18 +2,14 @@ package com.aa.binarb.service.dexrt;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.UUID;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCaller;
-import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.service.StrategyType;
 import com.aa.dexrt.api.DexOfferRT;
 import com.aa.dexrt.api.RTErrorMessage;
@@ -34,7 +30,6 @@ import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -53,7 +48,7 @@ public class DexRTServiceImpl implements DexRTService{
     private BinarbWebSocketClient wsClient;
     private String clientId;
 
-    private final Map<InstrumentKey, DexOfferRT> lastPricesMap = new HashMap<>();
+    private final Map<String, DexOfferRT> lastPricesMap = new HashMap<>();
 
     @PostConstruct
     private void postConstruct() {
@@ -61,8 +56,8 @@ public class DexRTServiceImpl implements DexRTService{
     }
 
     @Override
-    public DexOfferRT getLastPrice(InstrumentKey instrumentKey) {
-        return lastPricesMap.get(instrumentKey);
+    public DexOfferRT getLastPrice(String pair) {
+        return lastPricesMap.get(pair);
     }
 
     @Override
@@ -87,10 +82,9 @@ public class DexRTServiceImpl implements DexRTService{
 
                         DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
 
-                        InstrumentKey instrumentKey = new InstrumentKey(dexOfferRT.getPair(), DexInfo.valueOf(dexOfferRT.getDex()));
-                        lastPricesMap.put(instrumentKey, dexOfferRT);
+                        lastPricesMap.put(dexOfferRT.getPair(), dexOfferRT);
 
-                        updateListener.onPriceUpdate(instrumentKey, dexOfferRT);
+                        updateListener.onPriceUpdate(dexOfferRT.getPair(), dexOfferRT);
                     } else {
                         log.error("Unexpected message from DexRT {}", payload);
                     }
@@ -111,7 +105,7 @@ public class DexRTServiceImpl implements DexRTService{
                     for (double multiplier : actualAmountMultipliers) {
                         amounts.add(tradeSize.doubleValue() * multiplier);
                     }
-                    InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), instrument.getKey().getDex().name(), amounts);
+                    InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), amounts);
                     allRequests.add(instrumentRequest);
                 }
 
@@ -132,7 +126,7 @@ public class DexRTServiceImpl implements DexRTService{
                         throw new RuntimeException("Can't create request message", e);
                     }
 
-                    if (requestMessage.getPayloadLength() >= 8196) { // max websocket payload
+                    if (requestMessage.getPayloadLength() >= session.getBinaryMessageSizeLimit()) {
                         log.error("!!! You're trying to send payload of length {} which isn't accepted", requestMessage.getPayloadLength());
                     }
 

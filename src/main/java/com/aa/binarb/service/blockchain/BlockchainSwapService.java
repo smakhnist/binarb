@@ -1,6 +1,7 @@
 package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.domain.DexInfo;
+import com.aa.dexrt.api.IDexOfferLevel;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
@@ -9,8 +10,11 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
+import com.aa.dexrt.api.DexPathItem;
+import com.aa.dexrt.api.MultiDexOfferLevel;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.StopWatch2;
+import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.ira.common.IOUtils;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.common.properties.ResourceLoadUtil;
@@ -52,8 +56,8 @@ public class BlockchainSwapService {
         executorService = (ThreadPoolExecutor) Executors.newFixedThreadPool(THREAD_POOL_SIZE);
     }
 
-    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, DexInfo dexInfo, double amountIn,
-                                Double minAmountOut, Double requestedPrice, List<String> path, int gasPrice, TransactionType transactionType,
+    public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, double amountIn,
+                                Double minAmountOut, Double requestedPrice, IDexOfferLevel dexOfferLevel, int gasPrice, TransactionType transactionType,
                                 SwapMethod swapMethod, TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
@@ -68,20 +72,27 @@ public class BlockchainSwapService {
         swapTransactionRepository.save(swapTransaction);
         log.info("save created transaction {} millis", stopWatch.stop());
 
-        perform(swapTransaction, entryTokenId, exitTokenId, dexInfo, path, gasPrice, swapMethod);
+        perform(swapTransaction, entryTokenId, exitTokenId, dexOfferLevel, gasPrice, swapMethod);
 
         return swapTransaction;
     }
 
-    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, DexInfo dexInfo, List<String> path, int gasPrice, SwapMethod swapMethod) {
+    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, IDexOfferLevel idexOfferLevel, int gasPrice, SwapMethod swapMethod) {
         executorService.execute(() -> {
             try {
                 SwapResponse swapResponse;
-                if (swapMethod == SwapMethod.SWAP_DIRECT){
-                    swapResponse = dexService
-                                .swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexInfo.getContractTokenId(), path, gasPrice);
-                } else if (swapMethod == SwapMethod.SWAP_BY_CONTRACT){
-                    swapResponse = dexService.swapByContract(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexInfo, path, gasPrice);
+                if (swapMethod == SwapMethod.SWAP_BY_CONTRACT){
+                    if (idexOfferLevel instanceof DexOfferLevel) {
+                        DexOfferLevel dexOfferLevel = (DexOfferLevel) idexOfferLevel;
+                        List<String> path = dexOfferLevel.getPath();
+                        swapResponse = dexService.swapSingleDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DexInfo.valueOf(dexOfferLevel.getDex()), path, gasPrice);
+                    } else if (idexOfferLevel instanceof MultiDexOfferLevel) {
+                        MultiDexOfferLevel multiDexOfferLevel = (MultiDexOfferLevel) idexOfferLevel;
+                        List<DexPathItem> path = multiDexOfferLevel.getPath();
+                        swapResponse = dexService.swapMultiDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), path, gasPrice);
+                    } else {
+                        throw new IllegalStateException(String.format("Undefined instance of idexOfferLevel '%s'", idexOfferLevel.getClass()));
+                    }
                 } else if (swapMethod == SwapMethod.SWAP_CYCLE_BY_CONTRACT){
                     swapResponse = dexService.swapCycleByContract();
                 } else {

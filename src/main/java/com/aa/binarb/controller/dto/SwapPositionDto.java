@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.util.Date;
+import java.util.List;
 
 @Getter
 @Setter // setters are used with reflections
@@ -35,6 +36,7 @@ public class SwapPositionDto {
     private DexInfo dexInfo;
 
     private Double entryDiffPercent;
+    private Double entryDiffBetweenStraigtAndMultidex;
     private Double entryInOutSpreadPercent;
     private Double minDesiredProfitPercent;
 
@@ -45,9 +47,11 @@ public class SwapPositionDto {
     private Double exitSlippagePercent;
 
     private PriceRecord entryPriceRecord;
+    private List<String> entryDexes;
     private PriceRecord exitPriceRecord;
 
     private Double quoteCurrencyUsd;
     private Double pnl;
     private Double pnlUsd;
+
 }

@@ -11,9 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
@@ -46,7 +44,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private final DexRTService dexRTService;
     private final HealthMonitor healthMonitor;
 
-    private final Map<InstrumentKey, Instrument> instruments = new HashMap<>();
+    private final Map<String, Instrument> instruments = new HashMap<>();
     private final Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
 
     private Map<String, ThreadPoolExecutor> instrumentToExecutor;
@@ -56,8 +54,8 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private final AtomicBoolean isRunning = new AtomicBoolean();
 
     public PriceRecord buildPriceRecord(Instrument instrument) {
-        DexOfferRT priceResponse = dexRTService.getLastPrice(instrument.getKey());
-        DatabankQuote databankQuote = databankService.lastQuote(instrument.getKey().getPair());
+        DexOfferRT priceResponse = dexRTService.getLastPrice(instrument.getPair());
+        DatabankQuote databankQuote = databankService.lastQuote(instrument.getPair());
 
 
         return priceResponse != null ? buildPriceRecord(priceResponse, databankQuote, false) : null;
@@ -79,7 +77,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
             List<Instrument> instruments = pairToInstruments.get(pair);
             if (!CollectionUtils.isEmpty(instruments)) { // list can be null. check is mandatory.
                 for (Instrument instrument : instruments) {
-                    DexOfferRT offerToPriceResponse = dexRTService.getLastPrice(instrument.getKey());
+                    DexOfferRT offerToPriceResponse = dexRTService.getLastPrice(instrument.getPair());
                     if (offerToPriceResponse != null) {
                         PriceRecord priceRecord = buildPriceRecord(offerToPriceResponse, databankQuote, false);
                         if (priceRecord != null) {
@@ -102,11 +100,11 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
         });
     }
 
-    private void onDexPriceUpdate(InstrumentKey instrumentKey, DexOfferRT priceResponse) {
+    private void onDexPriceUpdate(String pair, DexOfferRT priceResponse) {
         if (feedListener != null) {
-            DatabankQuote databankQuote = databankService.lastQuote(instrumentKey.getPair());
+            Instrument instrument = instruments.get(pair);
+            DatabankQuote databankQuote = databankService.lastQuote(pair);
             PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuote, true);
-            Instrument instrument = instruments.get(instrumentKey);
             feedEvent(instrument, priceRecord);
         }
     }
@@ -118,7 +116,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
                 AMOUNT_MULTIPLIERS.stream().map(Number::doubleValue).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
 
         for (Instrument instr : instrumentsList) {
-            instruments.put(instr.getKey(), instr);
+            instruments.put(instr.getPair(), instr);
             pairToInstruments.putIfAbsent(instr.getPair(), new ArrayList<>());
             pairToInstruments.get(instr.getPair()).add(instr);
         }

@@ -1,6 +1,5 @@
 package com.aa.binarb.service.support;
 
-import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.util.CurrMaxAvg;
 import lombok.Getter;
 import org.springframework.stereotype.Component;
@@ -13,7 +12,9 @@ import java.util.concurrent.atomic.AtomicLong;
 @Getter
 public class HealthMonitor {
     // current diffPercent
-    private final Map<InstrumentKey, Double> currentDiffPercent = new HashMap<>();
+    private final Map<String, Double> currentDiffPercent = new HashMap<>();
+
+    private final CurrMaxAvg multiDexRequestCallTime = new CurrMaxAvg();
 
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
@@ -23,5 +24,7 @@ public class HealthMonitor {
         currentDiffPercent.clear();
 
         priceRecorderQueueSize.reset();
+
+        multiDexRequestCallTime.reset();
     }
 }

@@ -1,10 +1,16 @@
 package com.aa.binarb.service.swap;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
+import com.aa.binarb.service.dexrt.DexRTMultidexService;
+import com.aa.dexrt.api.DexOfferLevel;
+import com.aa.dexrt.api.IDexOfferLevel;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
@@ -24,16 +30,19 @@ import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.dexrt.api.MultiDexOfferLevel;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
-import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.dexrt.api.DexOfferRT;
+import com.aa.dexrt.api.MultiDexResponseOffers;
 import com.aa.ira.notifier.TelegramSender;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
+import org.springframework.util.CollectionUtils;
 
 @Service
 @Conditional(StrategyType.BINANCE_EXIT_CONDITION.class)
@@ -46,8 +55,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                       HealthMonitor healthMonitor, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, auditService, dexRTService);
+                                       HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 
@@ -63,7 +72,9 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
-        if (priceRecord.getPrimaryDexOfferRT() == null || priceRecord.getBenchmarkQuote() == null) {
+        if (priceRecord.getPrimaryDexOfferRT() == null ||
+                CollectionUtils.isEmpty(priceRecord.getPrimaryDexOfferRT().getAskLevels()) ||
+                priceRecord.getBenchmarkQuote() == null) {
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
@@ -74,46 +85,49 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
 
         DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
         DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
-        DexOfferLevel bestLevel = null;
-        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
-        for (Map.Entry<Double, DexOfferLevel> entryLevel : dexOfferRT.getOfferLevels().entrySet()){
-            DexOfferLevel level = entryLevel.getValue();
-            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getAsk());
-            if (val > bestLevelPnl){
-                bestLevelPnl = val;
-                bestLevel = level;
+        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getAskLevels(), benchmarkQuote, instrument, false, null);
+
+        Assert.notNull(targetProfit, "targetProfit is null");
+
+        if (targetProfit.getTargetProfitPercent() >= MULTIDEX_AFTER_PROFIT_PERCENT) {
+            MultiDexResponseOffers multiDexOfferLevels = dexRTMultidexService.getOffers(instrument, targetProfit.getBestLevel().getAmount(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
+            if (multiDexOfferLevels != null && !CollectionUtils.isEmpty(multiDexOfferLevels.getAskLevels())) {
+                TargetProfitSpreadResponse multiDexTargetProfit = getTargetProfitSpread(multiDexOfferLevels.getAskLevels(), benchmarkQuote, instrument, true, targetProfit.getTargetProfitPercent());
+                if (multiDexTargetProfit != null) {
+                    if (multiDexTargetProfit.getTargetProfitPercent() > targetProfit.getTargetProfitPercent()) {
+                        targetProfit = multiDexTargetProfit;
+                    }
+                }
             }
         }
 
-        assert bestLevel != null;
-        double multiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-
-        double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getAsk()) / benchmarkQuote.getBid();
-        double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
-        // todo if targetProfitPercent > 0.0 we need calculate multidex route
-
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
-        if (targetProfitPercent >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
-            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfitPercent, instrument.getPair());
+        if (targetProfit.getTargetProfitPercent() >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfit.getTargetProfitPercent(), instrument.getPair());
 
             // check expected return in USD
             if (MIN_DESIRED_USD_PNL != null) {
-                if (bestLevelUsdPnl < MIN_DESIRED_USD_PNL) {
-                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), bestLevelUsdPnl);
-                    return CheckEntryPositionResponse.noEntry(targetProfitPercent);
+                if (targetProfit.getBestLevelUsdPnL() < MIN_DESIRED_USD_PNL) {
+                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), targetProfit.getBestLevel());
+                    return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
                 }
             }
 
+            double multiplier = targetProfit.getBestLevel().getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+
             return CheckEntryPositionResponse.builder()
                     .response(true)
-                    .projectedGrossPnlUsd(bestLevelUsdPnl)
-                    .bestDexEntryLevel(bestLevel)
-                    .expectedGrossPnlPercent(targetProfitPercent)
-                    .inOutSpreadPercent(0.0)
+                    .projectedGrossPnlUsd(targetProfit.getBestLevelUsdPnL())
+                    .bestDexEntryLevel(targetProfit.getBestLevel())
+                    .expectedGrossPnlPercent(targetProfit.getTargetProfitPercent())
+                    .inOutSpreadPercent(targetProfit.getInOutSpreadPercent())
+                    .entryDexes(targetProfit.getEntryDexes())
                     .multiplier(multiplier)
+                    .multidex(targetProfit.isMultidex())
+                    .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
                     .build();
         } else {
-            return CheckEntryPositionResponse.noEntry(targetProfitPercent);
+            return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
         }
     }
 
@@ -150,6 +164,37 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                 }
             }
         });
+    }
+
+    private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, ? extends IDexOfferLevel> offerLevels,
+                                                             DatabankQuote benchmarkQuote, Instrument instrument,
+                                                             boolean multidex, Double straightTargetProfitPercent) {
+        IDexOfferLevel bestLevel = null;
+        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        for (Map.Entry<Double, ? extends IDexOfferLevel> entryLevel : offerLevels.entrySet()){
+            IDexOfferLevel level = entryLevel.getValue();
+            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getPrice());
+            if (val > bestLevelPnl){
+                bestLevelPnl = val;
+                bestLevel = level;
+            }
+        }
+
+        if (bestLevel != null) {
+            double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getPrice()) / benchmarkQuote.getBid();
+            double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
+            Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercent - straightTargetProfitPercent : null;
+
+            List<String> dexes = null;
+            if (bestLevel instanceof DexOfferLevel) {
+                dexes = Collections.singletonList(((DexOfferLevel) bestLevel).getDex());
+            } else if (bestLevel instanceof MultiDexOfferLevel) {
+                dexes = ((MultiDexOfferLevel) bestLevel).getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList());
+            }
+
+            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
+        }
+        return null;
     }
 
     private static class BinanceExitPositionStatusChangeListener implements PositionStatusChangeListener {

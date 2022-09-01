@@ -22,7 +22,7 @@ public class Instrument {
     private String binanceBaseCoinTokenId;
     private String binanceQuoteCoinTokenId; // quote currency {BTC, ETH, USDT, BUSD, BNB} token Id
 
-    private DexInfo primaryDexInfo;
+    private boolean corePair;
 
     @JsonIgnore
     @Transient
@@ -33,16 +33,6 @@ public class Instrument {
             quoteCurrency = InstrumentUtil.getQuoteCurrency(pair);
         }
         return quoteCurrency;
-    }
-
-    @JsonIgnore
-    public String getExchangeTokenId() {
-        return primaryDexInfo.getContractTokenId();
-    }
-
-    @JsonIgnore
-    public InstrumentKey getKey(){
-        return new InstrumentKey(pair, primaryDexInfo);
     }
 
     @JsonIgnore

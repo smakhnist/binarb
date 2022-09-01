@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
@@ -51,8 +50,8 @@ public class BinarbEngine {
         private Long entryBlockNumber;
     }
 
-    private final Map<InstrumentKey, ActivePositionInfo> activePositions = new ConcurrentHashMap<>(); // instrument.key -> SwapPosition
-    private final Map<InstrumentKey, List<SwapPosition>> errorPositions = new ConcurrentHashMap<>();
+    private final Map<String, ActivePositionInfo> activePositions = new ConcurrentHashMap<>(); // string pair -> SwapPosition
+    private final Map<String, List<SwapPosition>> errorPositions = new ConcurrentHashMap<>();
 
     @ReloadableValue("${binarb.trading.maxSimultaneousTransactionsPerCoreCurrency}")
     private Integer MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY;
@@ -78,15 +77,14 @@ public class BinarbEngine {
             log.info("following pairs will be excluded by instrumentsFilter {}", filteredOut);
         }
 
-        Set<InstrumentKey> supportedPairs = instruments.stream().map(Instrument::getKey).collect(Collectors.toSet());
+        Set<String> supportedPairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
 
         List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
 
         for (SwapPosition swapPosition : activePositionsList) {
-            InstrumentKey instrumentKey = new InstrumentKey(swapPosition.getInstrument(), swapPosition.getDexInfo());
-            if (supportedPairs.contains(instrumentKey)) {
+            if (supportedPairs.contains(swapPosition.getInstrument())) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
-                activePositions.put(instrumentKey, new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
+                activePositions.put(swapPosition.getInstrument(), new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
             }
         }
     }
@@ -114,7 +112,7 @@ public class BinarbEngine {
     }
 
     private void processInstrument(Instrument instrument, PriceRecord priceRecord) {
-        SwapPosition activeSwapPosition = getActivePosition(instrument.getKey());
+        SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
 
         if (activeSwapPosition != null) {
             if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
@@ -123,9 +121,9 @@ public class BinarbEngine {
             }
         } else {
             CheckEntryPositionResponse checkEntryPositionResponse = binarbExecutionManager.checkEntryPosition(priceRecord, instrument);
-            healthMonitor.getCurrentDiffPercent().put(instrument.getKey(), checkEntryPositionResponse.getExpectedGrossPnlPercent());
+            healthMonitor.getCurrentDiffPercent().put(instrument.getPair(), checkEntryPositionResponse.getExpectedGrossPnlPercent());
             if (checkEntryPositionResponse.isResponse()) {
-                int errorsForInstr = getErrorPositionsByInstr(instrument.getKey());
+                int errorsForInstr = getErrorPositionsByInstr(instrument.getPair());
                 if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
                     log.info(String.format("got signal on %s", instrument.getPair()));
 
@@ -133,7 +131,7 @@ public class BinarbEngine {
                         if (checkMaxSimultaneousTransactionsPerCoreCurrency(instrument)
                                 && checkNoBaseCurrencyInSameBlock(instrument, priceRecord)) {
                             SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, checkEntryPositionResponse);
-                            activePositions.put(instrument.getKey(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
+                            activePositions.put(instrument.getPair(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
                         }
                     }
                 } else {
@@ -141,48 +139,48 @@ public class BinarbEngine {
                 }
             }
         }
-        priceRecorder.save(instrument.getKey(), priceRecord);
+        priceRecorder.save(instrument.getPair(), priceRecord);
     }
 
-    private SwapPosition getActivePosition(InstrumentKey instrumentKey) {
-        if (activePositions.get(instrumentKey) != null && activePositions.get(instrumentKey).positionId != null) {
-            String positionId = activePositions.get(instrumentKey).positionId;
-                handleActivePositions(instrumentKey, positionId);
+    private SwapPosition getActivePosition(String pair) {
+        if (activePositions.get(pair) != null && activePositions.get(pair).positionId != null) {
+            String positionId = activePositions.get(pair).positionId;
+                handleActivePositions(pair, positionId);
                 return swapPositionRepository.findById(positionId).orElse(null);
         } else {
             return null;
         }
     }
 
-    private void handleActivePositions(InstrumentKey instrumentKey, String positionId) {
+    private void handleActivePositions(String pair, String positionId) {
         Optional<SwapPosition> swapPositionOptional = swapPositionRepository.findById(positionId);
         if (swapPositionOptional.isEmpty()) {
             // if position was deleted (by admin) from db
-            if (activePositions.containsKey(instrumentKey)) {
-                removeActivePosition(instrumentKey);
+            if (activePositions.containsKey(pair)) {
+                removeActivePosition(pair);
             }
         } else {
             SwapPosition swapPosition = swapPositionOptional.get();
 
             if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR) {
-                removeActivePosition(instrumentKey);
+                removeActivePosition(pair);
 
-                errorPositions.putIfAbsent(instrumentKey, new ArrayList<>());
-                errorPositions.get(instrumentKey).add(swapPosition);
+                errorPositions.putIfAbsent(pair, new ArrayList<>());
+                errorPositions.get(pair).add(swapPosition);
             } else if (swapPosition.getPositionStatus() == PositionStatus.FINISHED) {
-                removeActivePosition(instrumentKey);
+                removeActivePosition(pair);
             }
         }
     }
 
-    private void removeActivePosition(InstrumentKey instrumentKey) {
+    private void removeActivePosition(String pair) {
         synchronized (activePositions) {
-            activePositions.remove(instrumentKey);
+            activePositions.remove(pair);
         }
     }
 
-    private int getErrorPositionsByInstr(InstrumentKey instrumentKey) {
-        List<SwapPosition> positions = errorPositions.get(instrumentKey);
+    private int getErrorPositionsByInstr(String pair) {
+        List<SwapPosition> positions = errorPositions.get(pair);
         if (!CollectionUtils.isEmpty(positions)) {
             long maxErrorWindowTime = System.currentTimeMillis() - MAX_ERROR_WINDOW_MINUTES * 60L * 1000L;
             positions.removeIf(swapPosition -> swapPosition.getCreatedDate().getTime() < maxErrorWindowTime);
@@ -193,20 +191,17 @@ public class BinarbEngine {
     }
 
     private boolean checkNoBaseCurrencyInSameBlock(Instrument instrument, PriceRecord priceRecord) {
-        for (Map.Entry<InstrumentKey, ActivePositionInfo> entry : activePositions.entrySet()) {
-            InstrumentKey activePosInstrumentKey = entry.getKey();
+        for (Map.Entry<String, ActivePositionInfo> entry : activePositions.entrySet()) {
+            String pair = entry.getKey();
             ActivePositionInfo activePositionInfo = entry.getValue();
 
-            boolean matchingDex = activePosInstrumentKey.getDex() == instrument.getPrimaryDexInfo();
-            if (matchingDex) {
-                boolean matchingBaseCurrencies = InstrumentUtil.getBaseCurrency(activePosInstrumentKey.getPair()).equals(instrument.getBaseCurrency());
-                if (matchingBaseCurrencies) {
-                    boolean matchingBlocks = priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber() != null &&
-                            priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber().equals(activePositionInfo.entryBlockNumber);
-                    if (matchingBlocks) {
-                        log.info("There is same base coin active position {} opened within same block {}", activePosInstrumentKey, priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
-                        return false;
-                    }
+            boolean matchingBaseCurrencies = InstrumentUtil.getBaseCurrency(pair).equals(instrument.getBaseCurrency());
+            if (matchingBaseCurrencies) {
+                boolean matchingBlocks = priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber() != null &&
+                        priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber().equals(activePositionInfo.entryBlockNumber);
+                if (matchingBlocks) {
+                    log.info("There is same base coin active position {} opened within same block {}", pair, priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
+                    return false;
                 }
             }
         }
@@ -227,8 +222,8 @@ public class BinarbEngine {
 
     private int getProgressPositionsAmountOfQuoteCurrency(String quoteCurrency) {
         int amount = 0;
-        for (InstrumentKey instrumentKey : activePositions.keySet()) {
-            if (quoteCurrency.equals(InstrumentUtil.getQuoteCurrency(instrumentKey.getPair()))) {
+        for (String pair : activePositions.keySet()) {
+            if (quoteCurrency.equals(InstrumentUtil.getQuoteCurrency(pair))) {
                 ++amount;
             }
         }

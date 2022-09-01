@@ -21,6 +21,7 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.domain.SwapMethod;
+import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -28,6 +29,7 @@ import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -38,6 +40,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
+
+    @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
+    protected double MULTIDEX_AFTER_PROFIT_PERCENT;
 
     @ReloadableValue("${binarb.entry.min.desired.profit.usd}")
     protected Double MIN_DESIRED_USD_PNL;
@@ -62,6 +67,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected final BlockchainSwapService blockchainSwapService;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     protected final HealthMonitor healthMonitor;
+    protected final DexRTMultidexService dexRTMultidexService;
 
     // just for auditing alpha background
     @ReloadableValue("${binarb.audit.diffPercent.value}")
@@ -89,9 +95,10 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setInstrument(instrument.getPair());
         swapPosition.setSize(tradeSize);
         swapPosition.setSetupMultiplier(sizeMultiplier);
-        swapPosition.setDexInfo(instrument.getPrimaryDexInfo());
         swapPosition.setStatusChangeListener(positionStatusChangeListener);
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
+        swapPosition.setEntryDiffBetweenStraigtAndMultidex(checkEntryPositionResponse.getDiffBetweenStraigtAndMultidex());
+        swapPosition.setEntryDexes(checkEntryPositionResponse.getEntryDexes());
 
         double expectedGrossPnlPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
         swapPosition.setEntryDiffPercent(expectedGrossPnlPercent);
@@ -115,7 +122,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         extraGasPrice = Optional.ofNullable(DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST).orElse(List.of()).contains(instrument.getPair()) ? 0 : extraGasPrice;
         swapPosition.setEntryExtraGasPrice(extraGasPrice);
 
-        double askPriceEntryFloor = checkEntryPositionResponse.getBestDexEntryLevel().getAsk();
+        double askPriceEntryFloor = checkEntryPositionResponse.getBestDexEntryLevel().getPrice();
         double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, acceptableSlippagePercent);
         StopWatch2 stopWatch = new StopWatch2();
         swapPositionRepository.save(swapPosition);
@@ -127,8 +134,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
-                instrument.getPair(), instrument.getPrimaryDexInfo(), tradeSize, minAmountOut, askPriceEntryFloor,
-                checkEntryPositionResponse.getBestDexEntryLevel().getAskPath(), gasPrice, TransactionType.ENTRY, swapMethod,
+                instrument.getPair(), tradeSize, minAmountOut, askPriceEntryFloor,
+                checkEntryPositionResponse.getBestDexEntryLevel(), gasPrice, TransactionType.ENTRY, swapMethod,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());

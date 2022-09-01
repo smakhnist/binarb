@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadPoolExecutor;
 
-import com.aa.binarb.domain.InstrumentKey;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -20,28 +19,28 @@ public class PriceRecorder {
     private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
     private final MongoTemplate mongoTemplate;
     @Getter
-    private final Map<InstrumentKey, PriceRecord> lastPrices = new HashMap<>();
+    private final Map<String, PriceRecord> lastPrices = new HashMap<>();
     private final ThreadPoolExecutor executor = ThreadUtil.newSingleThreadExecutorExposed();
     private final HealthMonitor healthMonitor;
 
     @ReloadableValue("${binarb.disable.price.recorder.flag}")
     private boolean DISABLE_PRICE_RECORDER_FLAG;
 
-    public void save(InstrumentKey instrumentKey, PriceRecord priceRecord) {
+    public void save(String pair, PriceRecord priceRecord) {
         // save only max multiplier
         if (!DISABLE_PRICE_RECORDER_FLAG) {
             // saving price record asynchronously
-            executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrumentKey)));
+            executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(pair)));
             healthMonitor.getPriceRecorderQueueSize().add(executor.getQueue().size());
         }
-        lastPrices.put(instrumentKey, priceRecord);
+        lastPrices.put(pair, priceRecord);
     }
 
-    public PriceRecord getLatest(InstrumentKey instrumentKey) {
-        return lastPrices.get(instrumentKey);
+    public PriceRecord getLatest(String pair) {
+        return lastPrices.get(pair);
     }
 
-    private String collectionName(InstrumentKey instrumentKey) {
-        return COLLECTION_NAME_PREFIX + instrumentKey.toString();
+    private String collectionName(String pair) {
+        return COLLECTION_NAME_PREFIX + pair;
     }
 }
