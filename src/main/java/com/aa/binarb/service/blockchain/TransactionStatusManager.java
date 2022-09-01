@@ -74,14 +74,16 @@ public class TransactionStatusManager {
                         setStatusAndSave(swapTransaction, TransactionStatus.INTERNAL_ERROR);
                     }
                 } else if (transactionReceiptResponse.getStatus() == TransactionReceiptStatus.ERROR) {
-                    swapTransaction.setErrorReason("Transaction reverted"); // TODO: can implement getting full error
+                    doOnTransactionFinish(swapTransaction, transactionReceiptResponse);
+                    swapTransaction.setErrorReason("Transaction reverted");
                     setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
                     sendTGStatusError(swapTransaction);
 
                     SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
                     Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
-
-                    auditService.audit(AuditType.SWAP_ERROR, "Transaction error", instrument.getPair().toString());
+                    swapPosition.setTotalEntryFeeUsd(swapTransaction.getSwapCoreInfo().getFeeUsd());
+                    swapPositionRepository.save(swapPosition);
+                    auditService.audit(AuditType.SWAP_ERROR, "Transaction error", instrument.getPair());
 
                 }
             } catch (Exception e) {

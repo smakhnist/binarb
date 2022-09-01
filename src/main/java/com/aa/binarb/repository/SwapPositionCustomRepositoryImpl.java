@@ -52,12 +52,18 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
 
 
     @Override
-    public List<SwapPosition> getEntryErrorPositions() {
+    public Page<SwapPosition> getEntryErrorPositions(Pageable pageable) {
+        Criteria criteria = Criteria.where("positionStatus").is(PositionStatus.SWAP_ERROR);
+        Query countQuery = new Query();
+        countQuery.addCriteria(criteria);
+        long count = mongoTemplate.count(countQuery, SwapPosition.class);
         Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("positionStatus").is(PositionStatus.SWAP_ERROR)),
-                Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
-        );
+                Aggregation.match(criteria),
+                Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate")),
+                Aggregation.skip((long) pageable.getPageNumber() * pageable.getPageSize()),
+                Aggregation.limit(pageable.getPageSize()));
+
         AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
-        return aggregate.getMappedResults();
+        return new PageImpl<>(aggregate.getMappedResults(), pageable, count);
     }
 }
