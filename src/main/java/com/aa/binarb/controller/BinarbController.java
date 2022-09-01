@@ -32,8 +32,8 @@ public class BinarbController {
     }
 
     @GetMapping("/entry-error-positions")
-    public List<SwapPositionDto> getEntryErrorPositions() throws InvocationTargetException, IllegalAccessException {
-        return dtoMapper.toDtoList(swapPositionService.getEntryErrorPositions());
+    public Page<SwapPositionDto> getEntryErrorPositions(@RequestParam int page, @RequestParam int size) throws InvocationTargetException, IllegalAccessException {
+        return dtoMapper.toDtoPage(swapPositionService.getEntryErrorPositions(PageRequest.of(page, size)));
     }
 
     @GetMapping("/closed-positions")
@@ -44,11 +44,6 @@ public class BinarbController {
     @DeleteMapping("/delete-position/{positionId}")
     public void deletePosition(@PathVariable String positionId) {
         swapPositionService.deleteById(positionId);
-    }
-
-    @DeleteMapping("/delete-all-errors")
-    public void deleteAllErrorsPositions() {
-       swapPositionService.getEntryErrorPositions().forEach(swapPosition -> deletePosition(swapPosition.getId()));
     }
 
     @PostMapping("/close-position/{positionId}")

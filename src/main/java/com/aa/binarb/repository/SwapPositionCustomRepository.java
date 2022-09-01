@@ -11,5 +11,5 @@ public interface SwapPositionCustomRepository {
 
     Page<SwapPosition> getClosedPositions(Pageable pageable);
 
-    List<SwapPosition> getEntryErrorPositions();
+    Page<SwapPosition> getEntryErrorPositions(Pageable pageable);
 }
