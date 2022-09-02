@@ -17,6 +17,8 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
+import org.web3j.protocol.core.DefaultBlockParameterName;
+import org.web3j.protocol.core.methods.response.EthGetBalance;
 import org.web3j.tx.gas.StaticGasProvider;
 
 import javax.annotation.PostConstruct;
@@ -45,6 +47,7 @@ public class BalanceManager {
     private StrategyType strategyType;
     private CoinAbiProvider coinAbiProvider;
     private Credentials credentials;
+    private Web3j web3j;
 
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
@@ -67,8 +70,7 @@ public class BalanceManager {
 
     @PostConstruct
     private void postConstruct() {
-        Web3j web3j = Web3j.build(BlockchainUtils.getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
-
+        web3j = Web3j.build(BlockchainUtils.getWeb3jService(NODE_URL, NODE_AUTHORIZATION_LOGIN, NODE_AUTHORIZATION_PASSWORD));
         credentials = Credentials.create(WALLET_PRIVATE_KEY);
         // for getting price we don't need gas
         StaticGasProvider staticGasProvider = new StaticGasProvider(BigInteger.valueOf(0), BigInteger.valueOf(0));
@@ -94,14 +96,14 @@ public class BalanceManager {
             }
 
             balancesCache.add(Balance.builder()
-                    .balance(getTokenBalance(tokenId, CONTRACT_ADDRESS))
+                    .balance(getTokenBalance(tokenId))
                     .requiredBalance(TRADESIZE.get(name).doubleValue())
                     .name(name)
                     .build());
         }
 
         balancesCache.add(Balance.builder()
-                .balance(getTokenBalance(ConfigurationConstants.BNB_ADDRESS, credentials.getAddress()))
+                .balance(getWalletBnbBalance())
                 .requiredBalance(REQUIRED_WALLET_BNB_BALANCE)
                 .name("WALLET BNB")
                 .build());
@@ -117,6 +119,16 @@ public class BalanceManager {
         lastUpdatedTime = System.currentTimeMillis();
     }
 
+    private Double getWalletBnbBalance() {
+        try {
+            EthGetBalance ethGetBalance = web3j.ethGetBalance(credentials.getAddress(), DefaultBlockParameterName.LATEST).send();
+            return BlockchainUtils.fromWei(ethGetBalance.getBalance(), tokenInfoService.getTokenInfo(ConfigurationConstants.BNB_ADDRESS).getDecimals());
+        } catch (Exception e) {
+            log.error("Eror while get wallet bnb balance", e);
+            return null;
+        }
+    }
+
 
     private double getBinanceBnbBalance() {
         AccountInformationObject accountInformationObject = binanceDirectApiService.getAccountInfo();
@@ -125,9 +137,9 @@ public class BalanceManager {
     }
 
 
-    private Double getTokenBalance(String tokenId, String wallet) {
+    private Double getTokenBalance(String tokenId) {
         try {
-            BigInteger balanceWei = coinAbiProvider.get(tokenId).balanceOf(wallet).send();
+            BigInteger balanceWei = coinAbiProvider.get(tokenId).balanceOf(CONTRACT_ADDRESS).send();
             return BlockchainUtils.fromWei(balanceWei, tokenInfoService.getTokenInfo(tokenId).getDecimals());
         } catch (Exception e) {
             log.error("Eror while get balance of token {}", tokenId, e);
