@@ -2,6 +2,8 @@ package com.aa.binarb.controller;
 
 import com.aa.binarb.controller.dto.SwapPositionDto;
 import com.aa.binarb.controller.mapper.DtoMapper;
+import com.aa.binarb.service.blockchain.BalanceManager;
+import com.aa.binarb.service.blockchain.dto.Balance;
 import com.aa.binarb.service.swap.SwapPositionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +27,7 @@ import java.util.List;
 public class BinarbController {
     private final DtoMapper dtoMapper;
     private final SwapPositionService swapPositionService;
+    private final BalanceManager balanceManager;
 
     @GetMapping("/active-positions")
     public List<SwapPositionDto> getActivePositions() throws InvocationTargetException, IllegalAccessException {
@@ -49,6 +52,11 @@ public class BinarbController {
     @PostMapping("/close-position/{positionId}")
     public void closePosition(@PathVariable String positionId) {
         swapPositionService.closeById(positionId);
+    }
+
+    @GetMapping("/balances")
+    public List<Balance> balances() {
+        return balanceManager.getBalances();
     }
 
     @GetMapping("/echo")
