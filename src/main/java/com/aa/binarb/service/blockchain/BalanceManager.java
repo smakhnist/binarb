@@ -34,8 +34,9 @@ import java.util.stream.Collectors;
 @Slf4j
 public class BalanceManager {
     private static final long BALANCES_CACHE_SECONDS = 1200;
-    private static final double REQUIRED_BINANCE_BNB_BALANCE = 0.3;
-    private static final double REQUIRED_WALLET_BNB_BALANCE = 0.3;
+    private static final double REQUIRED_BINANCE_BNB_BALANCE = 0.2;
+    private static final double REQUIRED_WALLET_BNB_BALANCE = 0.2;
+    private static final double REQUIRED_CHI_BALANCE = 100;
 
     private final List<Balance> balancesCache = new ArrayList<>();
     private long lastUpdatedTime;
@@ -66,6 +67,9 @@ public class BalanceManager {
 
     @Value("${blockchain.node.contract.address}")
     private String CONTRACT_ADDRESS;
+
+    @ReloadableValue("${blockchain.node.contract.use.chi}")
+    private boolean USE_CHI;
 
 
     @PostConstruct
@@ -99,6 +103,14 @@ public class BalanceManager {
                     .balance(getTokenBalance(tokenId))
                     .requiredBalance(TRADESIZE.get(name).doubleValue())
                     .name(name)
+                    .build());
+        }
+
+        if (USE_CHI) {
+            balancesCache.add(Balance.builder()
+                    .balance(getTokenBalance(ConfigurationConstants.CHI_ADDRESS))
+                    .requiredBalance(REQUIRED_CHI_BALANCE)
+                    .name("CHI")
                     .build());
         }
 
