@@ -1,10 +1,8 @@
 package com.aa.binarb.service.swap;
 
-import com.aa.dexrt.api.IDexOfferLevel;
+import com.aa.dexrt.api.DexOfferLevel;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
-import lombok.Getter;
 
 import java.util.List;
 
@@ -13,7 +11,7 @@ import java.util.List;
 public class TargetProfitSpreadResponse {
     double targetProfitPercent;
     double inOutSpreadPercent;
-    IDexOfferLevel bestLevel;
+    DexOfferLevel bestLevel;
     double bestLevelUsdPnL;
     boolean multidex;
     Double diffBetweenStraightAndMultidex;

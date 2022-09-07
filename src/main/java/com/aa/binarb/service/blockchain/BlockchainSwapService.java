@@ -1,17 +1,14 @@
 package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.domain.DexInfo;
-import com.aa.dexrt.api.IDexOfferLevel;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.dexrt.api.DexPathItem;
-import com.aa.dexrt.api.MultiDexOfferLevel;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.dexrt.api.DexOfferLevel;
@@ -57,8 +54,7 @@ public class BlockchainSwapService {
     }
 
     public SwapTransaction swap(String positionId, String entryTokenId, String exitTokenId, String instrumentName, double amountIn,
-                                Double minAmountOut, Double requestedPrice, IDexOfferLevel dexOfferLevel, int gasPrice, TransactionType transactionType,
-                                SwapMethod swapMethod, TransactionFinishedHandler transactionFinishedHandler) {
+                                Double minAmountOut, Double requestedPrice, DexOfferLevel dexOfferLevel, int gasPrice, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
         // we must to precise size value, otherwise we could have insufficient of funds to swap
@@ -72,32 +68,15 @@ public class BlockchainSwapService {
         swapTransactionRepository.save(swapTransaction);
         log.info("save created transaction {} millis", stopWatch.stop());
 
-        perform(swapTransaction, entryTokenId, exitTokenId, dexOfferLevel, gasPrice, swapMethod);
+        perform(swapTransaction, entryTokenId, exitTokenId, dexOfferLevel, gasPrice);
 
         return swapTransaction;
     }
 
-    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, IDexOfferLevel idexOfferLevel, int gasPrice, SwapMethod swapMethod) {
+    private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, DexOfferLevel dexOfferLevel, int gasPrice) {
         executorService.execute(() -> {
             try {
-                SwapResponse swapResponse;
-                if (swapMethod == SwapMethod.SWAP_BY_CONTRACT){
-                    if (idexOfferLevel instanceof DexOfferLevel) {
-                        DexOfferLevel dexOfferLevel = (DexOfferLevel) idexOfferLevel;
-                        List<String> path = dexOfferLevel.getPath();
-                        swapResponse = dexService.swapSingleDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), DexInfo.valueOf(dexOfferLevel.getDex()), path, gasPrice);
-                    } else if (idexOfferLevel instanceof MultiDexOfferLevel) {
-                        MultiDexOfferLevel multiDexOfferLevel = (MultiDexOfferLevel) idexOfferLevel;
-                        List<DexPathItem> path = multiDexOfferLevel.getPath();
-                        swapResponse = dexService.swapMultiDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), path, gasPrice);
-                    } else {
-                        throw new IllegalStateException(String.format("Undefined instance of idexOfferLevel '%s'", idexOfferLevel.getClass()));
-                    }
-                } else if (swapMethod == SwapMethod.SWAP_CYCLE_BY_CONTRACT){
-                    swapResponse = dexService.swapCycleByContract();
-                } else {
-                    throw new IllegalStateException(String.format("Undefined SwapMethod '%s'", swapMethod));
-                }
+                SwapResponse swapResponse = dexService.swapMultiDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexOfferLevel.getPath(), gasPrice);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 

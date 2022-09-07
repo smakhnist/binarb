@@ -20,7 +20,6 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
-import com.aa.binarb.service.blockchain.domain.SwapMethod;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -29,7 +28,6 @@ import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -49,9 +47,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @ReloadableValue("${binarb.trading.min.entry.slippage.percent}")
     protected Double MIN_ENTRY_SLIPPAGE_PERCENT; // minimal slippage for position entry
-
-    @ReloadableValue("${binarb.transactions.swap.gas.price}")
-    protected Integer SWAP_GAS_PRICE;
 
     @ReloadableValue("${binarb.transactions.swap.gas.price.dex.liquidity}")
     protected Integer SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
@@ -79,7 +74,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     public abstract SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, CheckEntryPositionResponse checkEntryPositionResponse);
 
-    protected SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, CheckEntryPositionResponse checkEntryPositionResponse, StrategyType strategyType,
+    protected SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord,
+                                        CheckEntryPositionResponse checkEntryPositionResponse,
+                                        StrategyType strategyType,
                                         PositionStatusChangeListener positionStatusChangeListener) {
         String coinFrom = instrument.getQuoteCurrency();
         Double sizeMultiplier = checkEntryPositionResponse.getMultiplier();
@@ -128,14 +125,12 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPositionRepository.save(swapPosition);
         log.info("save SwapPosition {} millis", stopWatch.stop());
 
-        int gasPrice = (Boolean.TRUE.equals(entryPriceRecord.getIsPrimaryUpdate()) ? SWAP_GAS_PRICE_ON_DEX_LIQUIDITY : SWAP_GAS_PRICE) + extraGasPrice;
-
-        SwapMethod swapMethod = strategyType.getSwapMethod();
+        int gasPrice = (Boolean.TRUE.equals(entryPriceRecord.getIsPrimaryUpdate()) ? SWAP_GAS_PRICE_ON_DEX_LIQUIDITY : checkEntryPositionResponse.getGasPrice()) + extraGasPrice;
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),
                 instrument.getPair(), tradeSize, minAmountOut, askPriceEntryFloor,
-                checkEntryPositionResponse.getBestDexEntryLevel(), gasPrice, TransactionType.ENTRY, swapMethod,
+                checkEntryPositionResponse.getBestDexEntryLevel(), gasPrice, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
 
         swapPosition.setEntryTransactionId(entryTransaction.getId());

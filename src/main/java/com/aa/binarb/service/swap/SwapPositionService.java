@@ -13,7 +13,6 @@ import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.dexrt.api.DexOfferLevel;
-import com.aa.dexrt.api.IDexOfferLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -76,7 +75,7 @@ public class SwapPositionService {
             case BINANCE_EXIT:
                 return entryTransaction.getActualAmountOut() * (priceRecord.getBenchmarkQuote().getBid() - entryTransaction.getExecutionPrice());
             case SPREAD_HUNT:
-                IDexOfferLevel entrySizeLevel = priceRecord.getPrimaryDexOfferRT().getBidLevels().get(positionSize);
+                DexOfferLevel entrySizeLevel = priceRecord.getPrimaryDexOfferRT().getBidLevels().get(positionSize);
                 return entryTransaction.getActualAmountOut() * (entrySizeLevel.getPrice() - entryTransaction.getExecutionPrice());
             case DEX_ARBITRAGE:
                 return 0.0;

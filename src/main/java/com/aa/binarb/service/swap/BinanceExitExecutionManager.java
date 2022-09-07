@@ -9,8 +9,8 @@ import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
+import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexOfferLevel;
-import com.aa.dexrt.api.IDexOfferLevel;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
@@ -30,7 +30,6 @@ import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.dexrt.api.MultiDexOfferLevel;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
 import com.aa.dexrt.api.DexOfferRT;
@@ -51,6 +50,9 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     @Value("${binarb.exchange.thread.pool.size}")
     private int THREAD_POOL_SIZE;
 
+    @ReloadableValue("${binarb.transactions.swap.gas.price}")
+    private Integer SWAP_GAS_PRICE;
+
     private final BinanceExchangeManager binanceExchangeManager;
     private ThreadPoolExecutor pureExecutionPool;
 
@@ -68,7 +70,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
         // todo we need more elegant way to avoid XXXBNB pairs for contract swap
-        if (StrategyType.BINANCE_EXIT.getSwapMethod().isContract() && instrument.getQuoteCurrency().equals("BNB")) {
+        if (instrument.getQuoteCurrency().equals("BNB")) {
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
@@ -124,6 +126,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     .entryDexes(targetProfit.getEntryDexes())
                     .multiplier(multiplier)
                     .multidex(targetProfit.isMultidex())
+                    .gasPrice(SWAP_GAS_PRICE)
                     .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
                     .build();
         } else {
@@ -166,13 +169,13 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
         });
     }
 
-    private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, ? extends IDexOfferLevel> offerLevels,
+    private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, DexOfferLevel> offerLevels,
                                                              DatabankQuote benchmarkQuote, Instrument instrument,
                                                              boolean multidex, Double straightTargetProfitPercent) {
-        IDexOfferLevel bestLevel = null;
+        DexOfferLevel bestLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
-        for (Map.Entry<Double, ? extends IDexOfferLevel> entryLevel : offerLevels.entrySet()){
-            IDexOfferLevel level = entryLevel.getValue();
+        for (Map.Entry<Double, DexOfferLevel> entryLevel : offerLevels.entrySet()){
+            DexOfferLevel level = entryLevel.getValue();
             double val = level.getAmount() * (benchmarkQuote.getBid() - level.getPrice());
             if (val > bestLevelPnl){
                 bestLevelPnl = val;
@@ -186,11 +189,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercent - straightTargetProfitPercent : null;
 
             List<String> dexes = null;
-            if (bestLevel instanceof DexOfferLevel) {
-                dexes = Collections.singletonList(((DexOfferLevel) bestLevel).getDex());
-            } else if (bestLevel instanceof MultiDexOfferLevel) {
-                dexes = ((MultiDexOfferLevel) bestLevel).getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList());
-            }
+            dexes = bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList());
 
             return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
         }

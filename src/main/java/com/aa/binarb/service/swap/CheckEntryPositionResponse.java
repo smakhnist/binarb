@@ -1,6 +1,6 @@
 package com.aa.binarb.service.swap;
 
-import com.aa.dexrt.api.IDexOfferLevel;
+import com.aa.dexrt.api.DexOfferLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -12,13 +12,14 @@ import java.util.List;
 @Builder
 public class CheckEntryPositionResponse {
     private boolean response;
-    private IDexOfferLevel bestDexEntryLevel;
+    private DexOfferLevel bestDexEntryLevel;
     private Double expectedGrossPnlPercent;
     private Double multiplier;
     private boolean multidex;
     private Double diffBetweenStraigtAndMultidex;
     private Double projectedGrossPnlUsd;
     private Double inOutSpreadPercent;
+    private int gasPrice;
     private List<String> entryDexes;
 
     public static CheckEntryPositionResponse noEntry(double expectedGrossPnlPercent){
