@@ -11,14 +11,21 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.dexrt.DexRTDexArbService;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.ApplicationContextProvider;
+import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.dexrt.api.DexArbResponseOffers;
 import com.aa.dexrt.api.DexOfferLevel;
+import com.aa.dexrt.api.DexOfferRT;
 import com.aa.dexrt.api.DexPathItem;
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,22 +37,73 @@ import java.util.stream.Collectors;
 @Conditional(StrategyType.DEX_ARBITRAGE_CONDITION.class)
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
 
+    @ReloadableValue("${binarb.trading.dexarb.min.spread.percent}")
+    private Number MIN_SPREAD;
+
+    private final DexRTDexArbService dexRTDexArbService;
+
     public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
                                         BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                        HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService) {
+                                        HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService,
+                                        AuditService auditService, DexRTService dexRTService, DexRTDexArbService dexRTDexArbService) {
         super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
+        this.dexRTDexArbService = dexRTDexArbService;
     }
 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        System.out.println(priceRecord);
         if (priceRecord.getIsPrimaryUpdate()) {
-            TargetProfitSpreadResponse targetProfitSpreadResponse
-             = getTargetProfitSpread(priceRecord.getPrimaryDexOfferRT().getAskLevels(),
-                    priceRecord.getPrimaryDexOfferRT().getBidLevels(),
-                    instrument);
+            Map<Double, DexOfferLevel> askLevels = priceRecord.getPrimaryDexOfferRT().getAskLevels();
+            Map<Double, DexOfferLevel> bidLevels = priceRecord.getPrimaryDexOfferRT().getBidLevels();
 
-            System.out.println(targetProfitSpreadResponse);
+            double bestLevelPnl = -Double.MAX_VALUE;
+            Double bestAmount = null;
+            Double bestSpread = null;
+
+            for (Map.Entry<Double, DexOfferLevel> entryLevel :askLevels.entrySet()) {
+                double amount = entryLevel.getKey();
+                DexOfferLevel askLevel = entryLevel.getValue();
+                DexOfferLevel bidLevel = bidLevels.get(amount);
+                double spread = 100.0 * (bidLevel.getPrice() - askLevel.getPrice()) / bidLevel.getPrice();
+                double val = amount * spread;
+                if (val > bestLevelPnl) {
+                    bestLevelPnl = val;
+                    bestSpread = spread;
+                    bestAmount = amount;
+                }
+            }
+
+            if (bestSpread != null) {
+                if (bestSpread >= MIN_SPREAD.doubleValue()) {
+                    DexArbResponseOffers dexArbResponseOffers = dexRTDexArbService.getOffers(instrument, bestAmount);
+                    if (dexArbResponseOffers != null && !CollectionUtils.isEmpty(dexArbResponseOffers.getOffers())) {
+                        double bestPnlUsd = Double.NEGATIVE_INFINITY;
+                        DexOfferLevel bestLevel = null;
+                        for (DexOfferLevel dexOfferLevel : dexArbResponseOffers.getOffers()) {
+                            double pnlUsd = dexOfferLevel.getPrice() * getQuoteCurrencyPriceUsd(instrument);
+                            if (pnlUsd > bestPnlUsd) {
+                                bestPnlUsd = pnlUsd;
+                            }
+                        }
+
+                        if (bestPnlUsd > 0) {
+                            return CheckEntryPositionResponse.builder().
+                                    gasPrice(6)
+                                    .multidex(true)
+                                    .projectedGrossPnlUsd(bestPnlUsd)
+                                    .bestDexEntryLevel(bestLevel)
+                                    .entryDexes(bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList()))
+                                    .expectedGrossPnlPercent(bestLevelPnl)
+                                    .inOutSpreadPercent(bestSpread)
+                                    .diffBetweenStraigtAndMultidex(0.0)
+                                    .build();
+                        }
+                    }
+                }
+
+                return CheckEntryPositionResponse.noEntry(bestSpread);
+            }
+
         }
         return CheckEntryPositionResponse.noEntry(0.0);
     }

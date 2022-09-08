@@ -193,7 +193,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                                                              Map<Double, DexOfferLevel> bidLevels,
                                                              DatabankQuote benchmarkQuote, Instrument instrument,
                                                              boolean multidex, Double straightTargetProfitPercent) {
-        DexOfferLevel bestLevel = null;
+        DexOfferLevel bestAskLevel = null;
+        DexOfferLevel bestBidLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
         for (Map.Entry<Double, DexOfferLevel> entryLevel :askLevels.entrySet()){
             double amount = entryLevel.getKey();
@@ -203,20 +204,23 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             double val = askLevel.getAmount() * (benchmarkQuote.getBid() - askLevel.getPrice() - levelSpread);
             if (val > bestLevelPnl){
                 bestLevelPnl = val;
-                bestLevel = askLevel;
+                bestAskLevel = askLevel;
+                bestBidLevel = bidLevel;
             }
-            if (bestLevel != null) {
-                double inOutSpreadPercent = 100.0 * (askLevel.getPrice() - bidLevel.getPrice()) / askLevel.getPrice();
+        }
 
-                double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getBid() - askLevel.getPrice()) / benchmarkQuote.getBid()
-                        - EXIT_DIFF_PERCENT.doubleValue() - inOutSpreadPercent;
-                double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercentConsiderSpread / 100.0;
-                Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercentConsiderSpread - straightTargetProfitPercent : null;
+        if (bestAskLevel != null) {
+            // skip negative spread
+            double inOutSpreadPercent = Math.max(100.0 * (bestAskLevel.getPrice() - bestBidLevel.getPrice()) / bestAskLevel.getPrice(), 0);
 
-                List<String> dexes = bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList());
+            double targetProfitPercentConsiderSpread = 100.0 * (benchmarkQuote.getBid() - bestAskLevel.getPrice()) / benchmarkQuote.getBid()
+                    - EXIT_DIFF_PERCENT.doubleValue() - inOutSpreadPercent;
+            double bestLevelUsdPnl = bestAskLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercentConsiderSpread / 100.0;
+            Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercentConsiderSpread - straightTargetProfitPercent : null;
 
-                return new TargetProfitSpreadResponse(targetProfitPercentConsiderSpread, inOutSpreadPercent, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
-            }
+            List<String> dexes = bestAskLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList());
+
+            return new TargetProfitSpreadResponse(targetProfitPercentConsiderSpread, inOutSpreadPercent, bestAskLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
         }
         return null;
     }
