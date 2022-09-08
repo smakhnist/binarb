@@ -74,7 +74,15 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testWithdraw() throws Exception {
-        String data = getSwapContractAbi().withdraw("0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56", BlockchainUtils.toWei(300, 18)).encodeFunctionCall();
+        String data = getSwapContractAbi().withdraw("0x2170Ed0880ac9A755fd29B2688956BD959F933F8", BlockchainUtils.toWei(0.86133, 18)).encodeFunctionCall();
+        String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
+        System.out.println(txHash);
+    }
+
+    @Test
+    @Disabled
+    public void testWithdrawAll() throws Exception {
+        String data = getSwapContractAbi().withdrawAll("0x55d398326f99059fF775485246999027B3197955").encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
@@ -104,7 +112,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
             feesBase.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeBase()));
         }
 
-        String data = getSwapContractAbi().swap(BlockchainUtils.toWei(0.001, 18),
+        String data = getSwapContractAbi().s(BlockchainUtils.toWei(0.001, 18),
                 BlockchainUtils.toWei(0.2, 18), path, pairs, fees, feesBase).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
@@ -126,7 +134,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
             feesBase.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeBase()));
         }
 
-        String data = getSwapContractAbi().swapUsingChi(BlockchainUtils.toWei(0.001, 18),
+        String data = getSwapContractAbi().sCH(BlockchainUtils.toWei(0.001, 18),
                 BlockchainUtils.toWei(0.2, 18), path, pairs, fees, feesBase).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
@@ -149,7 +157,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
             feesBase.add(BigInteger.valueOf(dexInfos.get(i).getDexInfoDefaultCommissions().getDexFeeValue()));
         }
 
-        String data = getSwapContractAbi().swapUsingChi(BlockchainUtils.toWei(0.001, 18),
+        String data = getSwapContractAbi().sCH(BlockchainUtils.toWei(0.001, 18),
                 BlockchainUtils.toWei(0.0008, 18), path, pairs, fees, feesBase).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);

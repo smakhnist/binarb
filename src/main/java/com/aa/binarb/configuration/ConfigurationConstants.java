@@ -6,6 +6,7 @@ import java.util.Set;
 
 public class ConfigurationConstants {
     public static final String BNB_ADDRESS = "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c";
+    public static final String CHI_ADDRESS = "0x0000000000004946c0e9f43f4dee607b0ef1fa1c";
 
     public static final Map<String, String> QUOTE_CURRENCY_TOKENS =
             Map.of("BNB", BNB_ADDRESS,

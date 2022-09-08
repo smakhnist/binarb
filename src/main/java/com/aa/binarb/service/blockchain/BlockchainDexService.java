@@ -204,15 +204,15 @@ public class BlockchainDexService {
 
         if (USE_CHI) {
             if (tokenInfoFrom.isTokenTransferFee()) {
-                data = swapContractAbi.swapWithTokenFeeUsingChi(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
+                data = swapContractAbi.sTFCH(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
             } else {
-                data = swapContractAbi.swapUsingChi(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
+                data = swapContractAbi.sCH(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
             }
         } else {
             if (tokenInfoFrom.isTokenTransferFee()) {
-                data = swapContractAbi.swapWithTokenFee(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
+                data = swapContractAbi.sTF(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
             } else {
-                data = swapContractAbi.swap(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
+                data = swapContractAbi.s(amountInWei, amountOutWei, path, pairs, fees, baseFees).encodeFunctionCall();;
             }
         }
 
