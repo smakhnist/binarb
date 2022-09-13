@@ -190,7 +190,7 @@ public class ApplicationConfiguration {
         InstrumentService instrumentService = event.getApplicationContext().getBean(InstrumentService.class);
         TokenInfoService tokenInfoService = event.getApplicationContext().getBean(TokenInfoService.class);
 
-        tokenInfoService.preloadCache(instrumentService.getInstruments());
+        tokenInfoService.preloadCache(instrumentService.getInstruments(), instrumentService.getSubscribePairs());
     }
 
     private void initSwapPositionRepository(SwapPositionRepository swapPositionRepository) {

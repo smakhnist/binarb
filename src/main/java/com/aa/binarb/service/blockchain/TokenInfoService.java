@@ -95,7 +95,7 @@ public class TokenInfoService {
         return tokenInfoMap.get(tokenId);
     }
 
-    public void preloadCache(List<Instrument> instruments) {
+    public void preloadCache(List<Instrument> instruments, List<String> subscribePairs) {
         log.info("Start of preloading token info...");
         // preload currency tokens
         for (String quoteCurrencyToken : ConfigurationConstants.QUOTE_CURRENCY_TOKENS.values()) {
@@ -104,7 +104,9 @@ public class TokenInfoService {
 
         // preload other tokens
         for (Instrument instrument : instruments) {
-            getTokenInfo(instrument.getPrimaryDexTokenId());
+            if (subscribePairs.contains(instrument.getPair())) {
+                getTokenInfo(instrument.getPrimaryDexTokenId());
+            }
         }
 
         log.info("Preload finished");

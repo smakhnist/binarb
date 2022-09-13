@@ -2,6 +2,7 @@ package com.aa.binarb.domain;
 
 
 import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import lombok.AllArgsConstructor;
@@ -69,6 +70,7 @@ public class SwapPosition {
     private Double quoteCurrencyUsd;
     private Double pnl;
     private Double pnlUsd;
+    private StrategyType strategyType;
     private boolean isManuallyClosed;
 
     private PositionStatusChangeListener statusChangeListener;

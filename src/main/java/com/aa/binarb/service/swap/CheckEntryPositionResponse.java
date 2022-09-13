@@ -19,6 +19,7 @@ public class CheckEntryPositionResponse {
     private Double diffBetweenStraigtAndMultidex;
     private Double projectedGrossPnlUsd;
     private Double inOutSpreadPercent;
+    private Double slippage;
     private int gasPrice;
     private List<String> entryDexes;
 

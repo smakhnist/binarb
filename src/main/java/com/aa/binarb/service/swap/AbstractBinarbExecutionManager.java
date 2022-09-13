@@ -39,17 +39,11 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
 
-    @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
-    protected double MULTIDEX_AFTER_PROFIT_PERCENT;
-
     @ReloadableValue("${binarb.entry.min.desired.profit.usd}")
     protected Double MIN_DESIRED_USD_PNL;
 
     @ReloadableValue("${binarb.trading.min.entry.slippage.percent}")
     protected Double MIN_ENTRY_SLIPPAGE_PERCENT; // minimal slippage for position entry
-
-    @ReloadableValue("${binarb.transactions.swap.gas.price.dex.liquidity}")
-    protected Integer SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
 
     @ReloadableValue("${binarb.trading.entry.extra.gas.per.gross.pnl.dollar.point}")
     protected Integer EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT; // extra gas premium per each 1 USD of projected pnl gross
@@ -96,6 +90,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setPositionStatus(PositionStatus.SWAP_INITIALIZED);
         swapPosition.setEntryDiffBetweenStraigtAndMultidex(checkEntryPositionResponse.getDiffBetweenStraigtAndMultidex());
         swapPosition.setEntryDexes(checkEntryPositionResponse.getEntryDexes());
+        swapPosition.setStrategyType(strategyType);
 
         double expectedGrossPnlPercent = checkEntryPositionResponse.getExpectedGrossPnlPercent();
         swapPosition.setEntryDiffPercent(expectedGrossPnlPercent);
@@ -103,15 +98,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double inOutSpreadPercent = checkEntryPositionResponse.getInOutSpreadPercent();
         swapPosition.setEntryInOutSpreadPercent(inOutSpreadPercent);
 
-        final double minDesiredProfitPercent = MIN_DESIRED_PROFIT_PERCENT;
-        swapPosition.setMinDesiredProfitPercent(minDesiredProfitPercent);
+        swapPosition.setMinDesiredProfitPercent(MIN_DESIRED_PROFIT_PERCENT);
 
-        // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
-        double acceptableSlippagePercent = expectedGrossPnlPercent - minDesiredProfitPercent;
-        // for spread_hunt we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
-        // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT
-        acceptableSlippagePercent = (inOutSpreadPercent >= 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + minDesiredProfitPercent);
-        swapPosition.setEntrySlippagePercent(acceptableSlippagePercent);
 
         double projectedGrossPnlUsd = checkEntryPositionResponse.getProjectedGrossPnlUsd();
         swapPosition.setEntryProjectedGrossPnlUsd(projectedGrossPnlUsd);
@@ -120,12 +108,12 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPosition.setEntryExtraGasPrice(extraGasPrice);
 
         double askPriceEntryFloor = checkEntryPositionResponse.getBestDexEntryLevel().getPrice();
-        double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, acceptableSlippagePercent);
+        double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, checkEntryPositionResponse.getSlippage());
         StopWatch2 stopWatch = new StopWatch2();
         swapPositionRepository.save(swapPosition);
         log.info("save SwapPosition {} millis", stopWatch.stop());
 
-        int gasPrice = (Boolean.TRUE.equals(entryPriceRecord.getIsPrimaryUpdate()) ? SWAP_GAS_PRICE_ON_DEX_LIQUIDITY : checkEntryPositionResponse.getGasPrice()) + extraGasPrice;
+        int gasPrice = checkEntryPositionResponse.getGasPrice() + extraGasPrice;
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId, instrument.getPrimaryDexTokenId(),

@@ -20,5 +20,4 @@ public class DexPathItem {
     String tokenFrom;
     String tokenTo;
     List<String> tokensPath;
-    DexInfo dex;
 }

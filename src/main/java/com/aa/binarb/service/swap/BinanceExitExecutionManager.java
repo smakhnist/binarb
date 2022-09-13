@@ -53,6 +53,12 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     @ReloadableValue("${binarb.transactions.swap.gas.price}")
     private Integer SWAP_GAS_PRICE;
 
+    @ReloadableValue("${binarb.transactions.swap.gas.price.dex.liquidity}")
+    protected Integer SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
+
+    @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
+    protected double MULTIDEX_AFTER_PROFIT_PERCENT;
+
     private final BinanceExchangeManager binanceExchangeManager;
     private ThreadPoolExecutor pureExecutionPool;
 
@@ -126,7 +132,8 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     .entryDexes(targetProfit.getEntryDexes())
                     .multiplier(multiplier)
                     .multidex(targetProfit.isMultidex())
-                    .gasPrice(SWAP_GAS_PRICE)
+                    .gasPrice(priceRecord.getIsPrimaryUpdate() ? SWAP_GAS_PRICE_ON_DEX_LIQUIDITY : SWAP_GAS_PRICE)
+                    .slippage(targetProfit.getTargetProfitPercent() - MIN_DESIRED_PROFIT_PERCENT)
                     .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
                     .build();
         } else {
@@ -189,7 +196,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
             Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercent - straightTargetProfitPercent : null;
 
             List<String> dexes = null;
-            dexes = bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList());
+            dexes = bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList());
 
             return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
         }

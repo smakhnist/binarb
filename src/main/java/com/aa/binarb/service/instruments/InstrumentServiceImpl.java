@@ -2,6 +2,8 @@ package com.aa.binarb.service.instruments;
 
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.repository.SubscribeInstrumentRepository;
+import com.aa.binarb.spring.property.ReloadableValue;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -23,9 +26,11 @@ public class InstrumentServiceImpl implements InstrumentService{
     @Value("${dexrt.instruments.endpoint}")
     private String DEXRT_INSTRUMENTS_ENDPOINT;
 
+    private final SubscribeInstrumentRepository subscribeInstrumentRepository;
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final List<Instrument> instruments;
     private final Map<String, Instrument> instrumentIdToInstrument = new HashMap<>();
+    private final List<SubscribeInstrument> subscribeInstruments;
 
     private final RestCaller restCaller;
 
@@ -35,6 +40,8 @@ public class InstrumentServiceImpl implements InstrumentService{
         List<Map<String, Object>> instrumentsListMap = restCaller.callForObject(DEXRT_INSTRUMENTS_ENDPOINT, HttpMethod.GET, Map.of(), List.class);
         instruments.addAll(OBJECT_MAPPER.convertValue(instrumentsListMap, new TypeReference<>() {}));
         instruments.forEach(instrument -> instrumentIdToInstrument.put(instrument.getId(), instrument));
+
+        subscribeInstruments.addAll(subscribeInstrumentRepository.findAll());
     }
 
     @Override
@@ -52,5 +59,9 @@ public class InstrumentServiceImpl implements InstrumentService{
     @Override
     public List<Instrument> getInstruments() {
         return instruments;
+    }
+
+    public List<String> getSubscribePairs() {
+        return subscribeInstruments.stream().map(SubscribeInstrument::getPair).collect(Collectors.toList());
     }
 }

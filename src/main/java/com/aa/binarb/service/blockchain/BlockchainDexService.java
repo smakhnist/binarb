@@ -153,7 +153,7 @@ public class BlockchainDexService {
         for (DexPathItem dexPathItem : path) {
 
             for (int i = 0; i < dexPathItem.getTokensPath().size() - 1; i++) {
-                String pairId = BlockchainUtils.pairFor(dexPathItem.getTokensPath().get(i), dexPathItem.getTokensPath().get(i + 1), dexPathItem.getDex());
+                String pairId = BlockchainUtils.pairFor(dexPathItem.getTokensPath().get(i), dexPathItem.getTokensPath().get(i + 1), dexPathItem.getDexPair().getDex());
                 pairs.add(pairId);
                 tokensPath.add(dexPathItem.getTokensPath().get(i + 1));
                 DexCommissions dexCommissions = pairIdToCommissions.get(pairId);

@@ -11,6 +11,7 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.dexrt.DexRTDexArbService;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
@@ -38,16 +39,26 @@ import java.util.stream.Collectors;
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
 
     @ReloadableValue("${binarb.trading.dexarb.min.spread.percent}")
-    private Number MIN_SPREAD;
+    private double MIN_SPREAD;
+
+    @ReloadableValue("${binarb.trading.dexarb.min.gas.price}")
+    private int MIN_GAS_PRICE;
+
+    @ReloadableValue("${binarb.trading.dexarb.max.gas.price}")
+    private int MAX_GAS_PRICE;
 
     private final DexRTDexArbService dexRTDexArbService;
+    private final GasEstimator gasEstimator;
 
-    public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository,
+    public DexArbitrageExecutionManager(SwapPositionRepository swapPositionRepository,
+                                        SwapTransactionRepository swapTransactionRepository,
                                         BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
                                         HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService,
-                                        AuditService auditService, DexRTService dexRTService, DexRTDexArbService dexRTDexArbService) {
+                                        AuditService auditService, DexRTService dexRTService, DexRTDexArbService dexRTDexArbService,
+                                        GasEstimator gasEstimator) {
         super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
         this.dexRTDexArbService = dexRTDexArbService;
+        this.gasEstimator = gasEstimator;
     }
 
     @Override
@@ -74,27 +85,46 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
             }
 
             if (bestSpread != null) {
-                if (bestSpread >= MIN_SPREAD.doubleValue()) {
+                if (bestSpread >= MIN_SPREAD) {
                     DexArbResponseOffers dexArbResponseOffers = dexRTDexArbService.getOffers(instrument, bestAmount);
                     if (dexArbResponseOffers != null && !CollectionUtils.isEmpty(dexArbResponseOffers.getOffers())) {
                         double bestPnlUsd = Double.NEGATIVE_INFINITY;
+                        double bestGrossPnl = Double.NEGATIVE_INFINITY;
                         DexOfferLevel bestLevel = null;
                         for (DexOfferLevel dexOfferLevel : dexArbResponseOffers.getOffers()) {
-                            double pnlUsd = dexOfferLevel.getPrice() * getQuoteCurrencyPriceUsd(instrument);
+                            double adjusted_price = dexOfferLevel.getPrice() - (dexOfferLevel.getPrice() * MIN_ENTRY_SLIPPAGE_PERCENT);
+                            double pnl = dexOfferLevel.getAmount() * adjusted_price - dexOfferLevel.getAmount();
+                            double gasUsd = gasEstimator.estimateGasUsd(dexOfferLevel.getPath(), MIN_GAS_PRICE);
+                            double grossPnl = pnl * getQuoteCurrencyPriceUsd(instrument);
+                            double pnlUsd = grossPnl - gasUsd;
                             if (pnlUsd > bestPnlUsd) {
                                 bestPnlUsd = pnlUsd;
+                                bestLevel = dexOfferLevel;
+                                bestGrossPnl = grossPnl;
                             }
                         }
+                        int gasPrice = MAX_GAS_PRICE;
+                        if (bestLevel != null && bestPnlUsd >= MIN_DESIRED_USD_PNL) {
+                            for (; gasPrice >= MIN_GAS_PRICE ; gasPrice--) {
+                                double gasUsd = gasEstimator.estimateGasUsd(bestLevel.getPath(), gasPrice);
+                                double pnlUsd = bestGrossPnl - gasUsd;
+                                if (pnlUsd >= MIN_DESIRED_USD_PNL) {
+                                    break;
+                                }
+                            }
 
-                        if (bestPnlUsd > 0) {
+                            double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
                             return CheckEntryPositionResponse.builder().
-                                    gasPrice(6)
+                                    gasPrice(gasPrice)
+                                    .multiplier(multiplier)
                                     .multidex(true)
-                                    .projectedGrossPnlUsd(bestPnlUsd)
+                                    .response(true)
+                                    .projectedGrossPnlUsd(bestGrossPnl)
                                     .bestDexEntryLevel(bestLevel)
-                                    .entryDexes(bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList()))
+                                    .entryDexes(bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()))
                                     .expectedGrossPnlPercent(bestLevelPnl)
-                                    .inOutSpreadPercent(bestSpread)
+                                    .slippage(MIN_ENTRY_SLIPPAGE_PERCENT)
+                                    .inOutSpreadPercent(0.0)
                                     .diffBetweenStraigtAndMultidex(0.0)
                                     .build();
                         }
@@ -105,6 +135,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
             }
 
         }
+
         return CheckEntryPositionResponse.noEntry(0.0);
     }
 
@@ -122,6 +153,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
     @Override
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
         position.setPositionStatus(PositionStatus.FINISHED);
+        PositionPnlCalculatorUtil.calculateAndSetDexArbPnlUsd(position);
         swapPositionRepository.save(position);
     }
 
@@ -151,8 +183,8 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                 double bestLevelUsdPnl = bestAskLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * spread / 100.0;
 
                 List<String> dexes = new ArrayList<>();
-                dexes.addAll(bestAskLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList()));
-                dexes.addAll(bestBidLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList()));
+                dexes.addAll(bestAskLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()));
+                dexes.addAll(bestBidLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()));
 
                 return new TargetProfitSpreadResponse(spread, spread, bestAskLevel, bestLevelUsdPnl, true, 0.0, dexes);
             }

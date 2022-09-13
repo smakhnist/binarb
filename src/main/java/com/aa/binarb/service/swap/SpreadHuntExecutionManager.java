@@ -49,8 +49,14 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     @ReloadableValue("${binarb.trading.exit.slippage.percent}")
     private Double EXIT_SLIPPAGE_PERCENT; // slippage for exiting out of position
 
+    @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
+    protected double MULTIDEX_AFTER_PROFIT_PERCENT;
+
     @ReloadableValue("${binarb.transactions.swap.gas.price}")
     private Integer SWAP_GAS_PRICE;
+
+    @ReloadableValue("${binarb.transactions.swap.gas.price.dex.liquidity}")
+    protected Integer SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
 
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,
@@ -114,6 +120,13 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 }
             }
 
+
+            // calculating acceptable slippage percent. we want at minimum MIN_DESIRED_PROFIT_PERCENT % in worst scenario.
+            double acceptableSlippagePercent = targetProfit.getTargetProfitPercent() - MIN_DESIRED_PROFIT_PERCENT;
+            // for spread_hunt we must roughly limit acceptableSlippagePercent to prevent dangerous negative spread outliers (when ask far below bid)
+            // in order to reduce risks and considerably loss trades, let's limit by MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT
+            acceptableSlippagePercent = (targetProfit.getInOutSpreadPercent() >= 0.0) ? acceptableSlippagePercent : Math.min(acceptableSlippagePercent, MIN_ENTRY_SLIPPAGE_PERCENT + MIN_DESIRED_PROFIT_PERCENT);
+
             return CheckEntryPositionResponse.builder()
                     .response(true)
                     .projectedGrossPnlUsd(targetProfit.getBestLevelUsdPnL())
@@ -124,7 +137,8 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                     .entryDexes(targetProfit.getEntryDexes())
                     .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
                     .multidex(targetProfit.isMultidex())
-                    .gasPrice(SWAP_GAS_PRICE)
+                    .gasPrice(priceRecord.getIsPrimaryUpdate() ? SWAP_GAS_PRICE_ON_DEX_LIQUIDITY : SWAP_GAS_PRICE)
+                    .slippage(acceptableSlippagePercent)
                     .build();
         } else {
             return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
@@ -218,7 +232,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
             double bestLevelUsdPnl = bestAskLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercentConsiderSpread / 100.0;
             Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercentConsiderSpread - straightTargetProfitPercent : null;
 
-            List<String> dexes = bestAskLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDex().name()).collect(Collectors.toList());
+            List<String> dexes = bestAskLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList());
 
             return new TargetProfitSpreadResponse(targetProfitPercentConsiderSpread, inOutSpreadPercent, bestAskLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
         }
