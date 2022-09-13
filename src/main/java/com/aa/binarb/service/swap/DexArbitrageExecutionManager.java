@@ -124,7 +124,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                         .projectedGrossPnlUsd(bestGrossPnl)
                                         .bestDexEntryLevel(bestLevel)
                                         .entryDexes(bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()))
-                                        .expectedGrossPnlPercent(bestLevelPnl)
+                                        .expectedGrossPnlPercent(bestSpread)
                                         .slippage(MIN_ENTRY_SLIPPAGE_PERCENT)
                                         .inOutSpreadPercent(0.0)
                                         .diffBetweenStraigtAndMultidex(0.0)
