@@ -131,7 +131,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                         .build();
                             } else {
                                 auditService.audit(AuditType.SKIP_TRADE_BY_PNL,
-                                        String.format("Skip by pnl. Current gross pnl: %.6f, net pnl:%.6f, min pnl: %.3f, best spread:%.6f, bestPnl:%.6f", bestGrossPnl, bestPnlUsd , MIN_DESIRED_USD_PNL, bestSpread, bestLevelPnl), instrument.getPair());
+                                        String.format("Skip by pnl. Current gross pnl: %.6f, net pnl:%.6f, min pnl: %.3f, best spread:%.6f, bestPnl:%.6f, dex arb price:%s, bid:%.6f, ask:%.6f", bestGrossPnl, bestPnlUsd , MIN_DESIRED_USD_PNL, bestSpread, bestLevelPnl, bestLevel.getPrice(), bidLevels.get(bestAmount).getPrice(), askLevels.get(bestAmount).getPrice()), instrument.getPair());
                             }
                         }
 
