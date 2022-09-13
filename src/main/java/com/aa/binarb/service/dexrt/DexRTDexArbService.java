@@ -34,7 +34,7 @@ public class DexRTDexArbService {
 
         DexArbResponseOffers dexArbResponseOffers = restTemplate.postForObject(DEXRT_DEXARB_OFFERS_ENDPOINT,
                 entity, DexArbResponseOffers.class);
-        healthMonitor.getMultiDexRequestCallTime().add(requestTimeStopWatch.stop());
+        healthMonitor.getDexArbRequestCallTime().add(requestTimeStopWatch.stop());
         return dexArbResponseOffers;
     }
 }
