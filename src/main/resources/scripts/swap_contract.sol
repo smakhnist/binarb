@@ -106,7 +106,7 @@ contract SwapContract {
         chi.freeUpTo((gasSpent + 14154) / 41947);
     }
 
-    function swap(uint amountIn,
+    function s(uint amountIn,
         uint amountOutMin,
         address[] calldata path,
         address[] calldata pairs,
@@ -121,7 +121,7 @@ contract SwapContract {
         _swap(amounts, path, pairs);
     }
 
-    function swapWithTokenFee(uint amountIn,
+    function sTF(uint amountIn,
         uint amountOutMin,
         address[] calldata path,
         address[] calldata pairs,
@@ -139,7 +139,7 @@ contract SwapContract {
         );
     }
 
-    function swapUsingChi(uint amountIn,
+    function sCH(uint amountIn,
         uint amountOutMin,
         address[] calldata path,
         address[] calldata pairs,
@@ -156,7 +156,7 @@ contract SwapContract {
 
     }
 
-    function swapWithTokenFeeUsingChi(uint amountIn,
+    function sTFCH(uint amountIn,
         uint amountOutMin,
         address[] calldata path,
         address[] calldata pairs,
@@ -253,6 +253,13 @@ contract SwapContract {
         require(msg.sender == owner, "not owner.");
         IERC20 tokenContract = IERC20(address(tokenid));
         tokenContract.transfer(msg.sender, amount);
+    }
+
+    function withdrawAll(address tokenid) external {
+        require(msg.sender == owner, "not owner.");
+        IERC20 tokenContract = IERC20(address(tokenid));
+        uint balance = tokenContract.balanceOf(address(this));
+        tokenContract.transfer(msg.sender, balance);
     }
 
     function transfer(address tokenid, address recipient, uint256 amount) external {
