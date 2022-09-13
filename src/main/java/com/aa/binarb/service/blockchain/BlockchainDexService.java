@@ -142,13 +142,16 @@ public class BlockchainDexService {
         }
     }
 
-    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, List<DexPathItem> path, int gasPrice) {
+    public SwapResponse swap(double amountIn, Double minAmountOut, List<DexPathItem> path, int gasPrice) {
         List<String> pairs = new ArrayList<>();
         List<BigInteger> fees = new ArrayList<>();
         List<BigInteger> baseFees = new ArrayList<>();
         List<String> tokensPath = new ArrayList<>();
 
         tokensPath.add(path.get(0).getTokensPath().get(0));
+
+        String tokenFrom = path.get(0).getTokenFrom();
+        String tokenTo = path.get(path.size() - 1).getTokenTo();
 
         for (DexPathItem dexPathItem : path) {
 

@@ -194,7 +194,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
         double exitMinAmountOut = calculateMinAmountOut(exitAmountIn, bidPriceExitFloor, false, EXIT_SLIPPAGE_PERCENT);
         SwapTransaction exitTransaction = blockchainSwapService.swap(position.getId(),
-                position.getTokenTo(), position.getTokenFrom(),
+                position.getTokenTo(),
                 position.getInstrument(), exitAmountIn, exitMinAmountOut, bidPriceExitFloor,
                 exitLevel, SWAP_GAS_PRICE, TransactionType.EXIT,
                 new ChangePositionStatusTransactionHandler(PositionStatus.REVERSE_SWAP_PERFORMED, PositionStatus.REVERSE_SWAP_ERROR));

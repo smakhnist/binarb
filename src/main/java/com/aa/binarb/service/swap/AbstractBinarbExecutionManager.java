@@ -116,7 +116,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         int gasPrice = checkEntryPositionResponse.getGasPrice() + extraGasPrice;
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
-                entryTokenId, instrument.getPrimaryDexTokenId(),
+                entryTokenId,
                 instrument.getPair(), tradeSize, minAmountOut, askPriceEntryFloor,
                 checkEntryPositionResponse.getBestDexEntryLevel(), gasPrice, TransactionType.ENTRY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.SWAP_PERFORMED, PositionStatus.SWAP_ERROR));
