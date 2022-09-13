@@ -10,6 +10,7 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.dexrt.DexRTDexArbService;
@@ -86,7 +87,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
 
             if (bestSpread != null) {
                 if (bestSpread >= MIN_SPREAD) {
-                    DexArbResponseOffers dexArbResponseOffers = dexRTDexArbService.getOffers(instrument, bestAmount);
+                    DexArbResponseOffers dexArbResponseOffers = dexRTDexArbService.getOffers(instrument, bestAmount, priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
                     if (dexArbResponseOffers != null && !CollectionUtils.isEmpty(dexArbResponseOffers.getOffers())) {
                         double bestPnlUsd = Double.NEGATIVE_INFINITY;
                         double bestGrossPnl = Double.NEGATIVE_INFINITY;
@@ -104,30 +105,35 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                             }
                         }
                         int gasPrice = MAX_GAS_PRICE;
-                        if (bestLevel != null && bestPnlUsd >= MIN_DESIRED_USD_PNL) {
-                            for (; gasPrice >= MIN_GAS_PRICE ; gasPrice--) {
-                                double gasUsd = gasEstimator.estimateGasUsd(bestLevel.getPath(), gasPrice);
-                                double pnlUsd = bestGrossPnl - gasUsd;
-                                if (pnlUsd >= MIN_DESIRED_USD_PNL) {
-                                    break;
+                        if (bestLevel != null) {
+                            if (bestPnlUsd >= MIN_DESIRED_USD_PNL) {
+                                for (; gasPrice >= MIN_GAS_PRICE ; gasPrice--) {
+                                    double gasUsd = gasEstimator.estimateGasUsd(bestLevel.getPath(), gasPrice);
+                                    double pnlUsd = bestGrossPnl - gasUsd;
+                                    if (pnlUsd >= MIN_DESIRED_USD_PNL) {
+                                        break;
+                                    }
                                 }
-                            }
 
-                            double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-                            return CheckEntryPositionResponse.builder().
-                                    gasPrice(gasPrice)
-                                    .multiplier(multiplier)
-                                    .multidex(true)
-                                    .response(true)
-                                    .projectedGrossPnlUsd(bestGrossPnl)
-                                    .bestDexEntryLevel(bestLevel)
-                                    .entryDexes(bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()))
-                                    .expectedGrossPnlPercent(bestLevelPnl)
-                                    .slippage(MIN_ENTRY_SLIPPAGE_PERCENT)
-                                    .inOutSpreadPercent(0.0)
-                                    .diffBetweenStraigtAndMultidex(0.0)
-                                    .build();
+                                double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+                                return CheckEntryPositionResponse.builder().
+                                        gasPrice(gasPrice)
+                                        .multiplier(multiplier)
+                                        .multidex(true)
+                                        .response(true)
+                                        .projectedGrossPnlUsd(bestGrossPnl)
+                                        .bestDexEntryLevel(bestLevel)
+                                        .entryDexes(bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()))
+                                        .expectedGrossPnlPercent(bestLevelPnl)
+                                        .slippage(MIN_ENTRY_SLIPPAGE_PERCENT)
+                                        .inOutSpreadPercent(0.0)
+                                        .diffBetweenStraigtAndMultidex(0.0)
+                                        .build();
+                            } else {
+                                auditService.audit(AuditType.SKIP_TRADE_BY_PNL, String.format("Skip by pnl. Current gross pnl: %.6f, net pnl:%.6f, min pnl: %.3f", bestGrossPnl, bestLevelPnl, MIN_DESIRED_USD_PNL));
+                            }
                         }
+
                     }
                 }
 

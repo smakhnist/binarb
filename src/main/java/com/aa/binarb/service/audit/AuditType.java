@@ -3,6 +3,7 @@ package com.aa.binarb.service.audit;
 
 public enum AuditType {
     SKIP_TRADE_BY_SPREAD,
+    SKIP_TRADE_BY_PNL,
     DIFF_PERCENT,
     SCALE_PROJECTION,
     OPPOSITE_DIFF_PERCENT,

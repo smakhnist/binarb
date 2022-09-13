@@ -24,8 +24,19 @@ public class DexRTDexArbService {
 
     private final RestTemplate restTemplate;
 
-    public DexArbResponseOffers getOffers(Instrument instrument, double amount) {
+    private long latestKnownBlockNumber = 0;
+
+    private int callsToDexArb = 0;
+
+
+    public DexArbResponseOffers getOffers(Instrument instrument, double amount, long latestBlockNumber) {
         StopWatch2 requestTimeStopWatch = new StopWatch2();
+        if (latestBlockNumber > latestKnownBlockNumber) {
+            latestKnownBlockNumber = latestBlockNumber;
+            healthMonitor.getDexCallsPerBlock().add(callsToDexArb);
+            callsToDexArb = 0;
+        }
+        callsToDexArb++;
         DexArbRequestOffers dexArbRequestOffers = new DexArbRequestOffers(instrument.getPair(), instrument.getPrimaryDexTokenId(), amount);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);

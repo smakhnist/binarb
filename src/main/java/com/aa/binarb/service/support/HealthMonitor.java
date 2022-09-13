@@ -18,6 +18,8 @@ public class HealthMonitor {
 
     private final CurrMaxAvg dexArbRequestCallTime = new CurrMaxAvg();
 
+    private final CurrMaxAvg dexCallsPerBlock = new CurrMaxAvg();
+
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
     private final CurrMaxAvg priceRecorderQueueSize = new CurrMaxAvg();
@@ -30,5 +32,7 @@ public class HealthMonitor {
         multiDexRequestCallTime.reset();
 
         dexArbRequestCallTime.reset();
+
+        dexCallsPerBlock.reset();
     }
 }
