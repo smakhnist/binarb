@@ -130,7 +130,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                         .diffBetweenStraigtAndMultidex(0.0)
                                         .build();
                             } else {
-                                auditService.audit(AuditType.SKIP_TRADE_BY_PNL, String.format("Skip by pnl. Current gross pnl: %.6f, net pnl:%.6f, min pnl: %.3f", bestGrossPnl, bestLevelPnl, MIN_DESIRED_USD_PNL));
+                                auditService.audit(AuditType.SKIP_TRADE_BY_PNL, String.format("Skip by pnl. Current gross pnl: %.6f, net pnl:%.6f, min pnl: %.3f", bestGrossPnl, bestPnlUsd , MIN_DESIRED_USD_PNL));
                             }
                         }
 
