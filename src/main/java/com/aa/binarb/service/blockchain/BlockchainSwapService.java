@@ -1,6 +1,5 @@
 package com.aa.binarb.service.blockchain;
 
-import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
@@ -8,7 +7,6 @@ import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
-import com.aa.dexrt.api.DexPathItem;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.dexrt.api.DexOfferLevel;
@@ -25,7 +23,6 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import java.io.InputStream;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executors;
@@ -76,7 +73,7 @@ public class BlockchainSwapService {
     private void perform(SwapTransaction swapTransaction, String entryTokenId, String exitTokenId, DexOfferLevel dexOfferLevel, int gasPrice) {
         executorService.execute(() -> {
             try {
-                SwapResponse swapResponse = dexService.swapMultiDex(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexOfferLevel.getPath(), gasPrice);
+                SwapResponse swapResponse = dexService.swap(entryTokenId, exitTokenId, swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexOfferLevel.getPath(), gasPrice);
 
                 swapTransaction.setInitiateSwapResponse(swapResponse);
 

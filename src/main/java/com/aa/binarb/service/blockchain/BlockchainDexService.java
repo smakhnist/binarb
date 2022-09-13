@@ -142,7 +142,7 @@ public class BlockchainDexService {
         }
     }
 
-    public SwapResponse swapMultiDex(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, List<DexPathItem> path, int gasPrice) {
+    public SwapResponse swap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, List<DexPathItem> path, int gasPrice) {
         List<String> pairs = new ArrayList<>();
         List<BigInteger> fees = new ArrayList<>();
         List<BigInteger> baseFees = new ArrayList<>();
@@ -164,6 +164,7 @@ public class BlockchainDexService {
         return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, tokensPath, pairs, fees, baseFees);
     }
 
+    @Deprecated
     public SwapResponse swapSingleDex(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, DexInfo dexInfo, List<String> path, int gasPrice) {
         List<String> pairs = new ArrayList<>();
         List<BigInteger> fees = new ArrayList<>();
@@ -177,11 +178,6 @@ public class BlockchainDexService {
             baseFees.add(BigInteger.valueOf(dexCommissions.getDexFeeBase()));
         }
         return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, path, pairs, fees, baseFees);
-    }
-
-    public SwapResponse swapCycleByContract() {
-        // todo for swap entry+exit cycle contract (dex_arbitrage)
-        return null;
     }
 
     private SwapResponse callSwap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, int gasPrice,
