@@ -25,6 +25,7 @@ import com.aa.dexrt.api.DexOfferRT;
 import com.aa.dexrt.api.DexPathItem;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -36,6 +37,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 @Conditional(StrategyType.DEX_ARBITRAGE_CONDITION.class)
 public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager {
 
@@ -76,6 +78,9 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                 double amount = entryLevel.getKey();
                 DexOfferLevel askLevel = entryLevel.getValue();
                 DexOfferLevel bidLevel = bidLevels.get(amount);
+                if (bidLevel == null) {
+                    log.error(String.format("bidLevel is null. amount:%s, amount:%.5f, bidLevels:%s, askLevels:%s", amount, amount, bidLevels, askLevels));
+                }
                 double spread = 100.0 * (bidLevel.getPrice() - askLevel.getPrice()) / bidLevel.getPrice();
                 double val = amount * spread;
                 if (val > bestLevelPnl) {
