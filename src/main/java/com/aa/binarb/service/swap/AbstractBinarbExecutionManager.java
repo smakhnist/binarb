@@ -80,6 +80,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         SwapPosition swapPosition = new SwapPosition();
         swapPosition.setCreatedDate(NtpDateProvider.getAsDate());
         swapPosition.setEntryPriceRecord(entryPriceRecord);
+        swapPosition.setEntrySlippagePercent(checkEntryPositionResponse.getSlippage());
         swapPosition.setTokenFrom(entryTokenId);
         swapPosition.setTokenTo(instrument.getPrimaryDexTokenId());
         swapPosition.setInstrumentId(instrument.getId());

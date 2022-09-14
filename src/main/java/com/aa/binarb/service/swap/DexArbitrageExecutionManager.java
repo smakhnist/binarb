@@ -107,13 +107,18 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                         int gasPrice = MAX_GAS_PRICE;
                         if (bestLevel != null) {
                             if (bestPnlUsd >= MIN_DESIRED_USD_PNL) {
+                                double gasUsd = 0;
                                 for (; gasPrice >= MIN_GAS_PRICE ; gasPrice--) {
-                                    double gasUsd = gasEstimator.estimateGasUsd(bestLevel.getPath(), gasPrice);
+                                    gasUsd = gasEstimator.estimateGasUsd(bestLevel.getPath(), gasPrice);
                                     double pnlUsd = bestGrossPnl - gasUsd;
                                     if (pnlUsd >= MIN_DESIRED_USD_PNL) {
                                         break;
                                     }
                                 }
+
+
+                                double min_price = bestAmount / (MIN_DESIRED_USD_PNL + gasUsd + bestAmount);
+                                double slippage = 100 * (min_price - bestLevel.getPrice()) / min_price;
 
                                 double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
                                 return CheckEntryPositionResponse.builder().
@@ -125,7 +130,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                         .bestDexEntryLevel(bestLevel)
                                         .entryDexes(bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()))
                                         .expectedGrossPnlPercent(bestSpread)
-                                        .slippage(MIN_ENTRY_SLIPPAGE_PERCENT)
+                                        .slippage(slippage)
                                         .inOutSpreadPercent(0.0)
                                         .diffBetweenStraigtAndMultidex(0.0)
                                         .build();
