@@ -90,35 +90,37 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                     DexArbResponseOffers dexArbResponseOffers = dexRTDexArbService.getOffers(instrument, bestAmount, priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
                     if (dexArbResponseOffers != null && !CollectionUtils.isEmpty(dexArbResponseOffers.getOffers())) {
                         double bestPnlUsd = Double.NEGATIVE_INFINITY;
-                        double bestGrossPnl = Double.NEGATIVE_INFINITY;
+                        double bestGrossPnlUsd = Double.NEGATIVE_INFINITY;
                         DexOfferLevel bestLevel = null;
                         for (DexOfferLevel dexOfferLevel : dexArbResponseOffers.getOffers()) {
                             double adjusted_price = dexOfferLevel.getPrice() + (dexOfferLevel.getPrice() / 100) * MIN_ENTRY_SLIPPAGE_PERCENT;
                             double pnl = dexOfferLevel.getAmount() / adjusted_price - dexOfferLevel.getAmount();
                             double gasUsd = gasEstimator.estimateGasUsd(dexOfferLevel.getPath(), MIN_GAS_PRICE);
-                            double grossPnl = pnl * getQuoteCurrencyPriceUsd(instrument);
-                            double pnlUsd = grossPnl - gasUsd;
+                            double grossPnlUsd = pnl * getQuoteCurrencyPriceUsd(instrument);
+                            double pnlUsd = grossPnlUsd - gasUsd;
                             if (pnlUsd > bestPnlUsd) {
                                 bestPnlUsd = pnlUsd;
                                 bestLevel = dexOfferLevel;
-                                bestGrossPnl = grossPnl;
+                                bestGrossPnlUsd = grossPnlUsd;
                             }
                         }
-                        int gasPrice = MAX_GAS_PRICE;
+
                         if (bestLevel != null) {
                             if (bestPnlUsd >= MIN_DESIRED_USD_PNL) {
                                 double gasUsd = 0;
+                                int gasPrice = MAX_GAS_PRICE;
+
                                 for (; gasPrice >= MIN_GAS_PRICE ; gasPrice--) {
                                     gasUsd = gasEstimator.estimateGasUsd(bestLevel.getPath(), gasPrice);
-                                    double pnlUsd = bestGrossPnl - gasUsd;
-                                    if (pnlUsd >= MIN_DESIRED_USD_PNL) {
+                                    double pnlUsdWithGas = bestGrossPnlUsd - gasUsd;
+                                    if (pnlUsdWithGas >= MIN_DESIRED_USD_PNL) {
                                         break;
                                     }
                                 }
 
 
                                 double min_pnl = (MIN_DESIRED_USD_PNL + gasUsd) / getQuoteCurrencyPriceUsd(instrument);
-                                double min_price = bestAmount / min_pnl + bestAmount;
+                                double min_price = bestAmount / (min_pnl + bestAmount);
                                 double slippage = 100 * (min_price - bestLevel.getPrice()) / min_price;
 
                                 double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
@@ -127,7 +129,7 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                         .multiplier(multiplier)
                                         .multidex(false)
                                         .response(true)
-                                        .projectedGrossPnlUsd(bestGrossPnl)
+                                        .projectedGrossPnlUsd(bestGrossPnlUsd)
                                         .bestDexEntryLevel(bestLevel)
                                         .entryDexes(bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()))
                                         .expectedGrossPnlPercent(bestSpread)
