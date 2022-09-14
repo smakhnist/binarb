@@ -131,16 +131,6 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                         .build();
                             }
 
-                            // audit
-                            DexOfferLevel bidLevel = bidLevels.get(bestAmount);
-                            DexOfferLevel askLevel = askLevels.get(bestAmount);
-
-                            double price = 1 / (bestAmount / askLevel.getPrice() * bidLevel.getPrice() / bestAmount);
-                            if (price < bestLevel.getPrice()) {
-                                auditService.audit(AuditType.DEX_ARB_PRICE_DIFF,
-                                        String.format("Regular price better than price from dexRT: regular price:%.6f, dex arb price:%s, bid:%.6f, ask:%.6f, amount:%s, best spread:%.6f, ",price, bestLevel.getPrice(), bidLevel.getPrice(), askLevel.getPrice(), bestAmount, bestSpread), instrument.getPair());
-                            }
-
                         }
 
                     }
