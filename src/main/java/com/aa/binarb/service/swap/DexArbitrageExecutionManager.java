@@ -97,6 +97,11 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                         double bestGrossPnlUsd = Double.NEGATIVE_INFINITY;
                         DexOfferLevel bestLevel = null;
                         for (DexOfferLevel dexOfferLevel : dexArbResponseOffers.getOffers()) {
+                            // skip multidex
+                            if (dexOfferLevel.getPath().size() > 2) {
+                                continue;
+                            }
+                            
                             double adjusted_price = dexOfferLevel.getPrice() + (dexOfferLevel.getPrice() / 100) * MIN_ENTRY_SLIPPAGE_PERCENT;
                             double pnl = dexOfferLevel.getAmount() / adjusted_price - dexOfferLevel.getAmount();
                             double gasUsd = gasEstimator.estimateGasUsd(dexOfferLevel.getPath(), MIN_GAS_PRICE);
