@@ -78,15 +78,14 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                 double amount = entryLevel.getKey();
                 DexOfferLevel askLevel = entryLevel.getValue();
                 DexOfferLevel bidLevel = bidLevels.get(amount);
-                if (bidLevel == null) {
-                    log.error(String.format("bidLevel is null. amount:%s, amount:%.5f, bidLevels:%s, askLevels:%s", amount, amount, bidLevels, askLevels));
-                }
-                double spread = 100.0 * (bidLevel.getPrice() - askLevel.getPrice()) / bidLevel.getPrice();
-                double val = amount * spread;
-                if (val > bestLevelPnl) {
-                    bestLevelPnl = val;
-                    bestSpread = spread;
-                    bestAmount = amount;
+                if (bidLevel != null) {
+                    double spread = 100.0 * (bidLevel.getPrice() - askLevel.getPrice()) / bidLevel.getPrice();
+                    double val = amount * spread;
+                    if (val > bestLevelPnl) {
+                        bestLevelPnl = val;
+                        bestSpread = spread;
+                        bestAmount = amount;
+                    }
                 }
             }
 
