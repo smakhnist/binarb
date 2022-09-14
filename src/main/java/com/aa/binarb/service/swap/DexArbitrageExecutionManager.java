@@ -129,10 +129,18 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                         .inOutSpreadPercent(0.0)
                                         .diffBetweenStraigtAndMultidex(0.0)
                                         .build();
-                            } else {
-                                auditService.audit(AuditType.SKIP_TRADE_BY_PNL,
-                                        String.format("Skip by pnl. Current gross pnl: %.6f, net pnl:%.6f, min pnl: %.3f, best spread:%.6f, bestPnl:%.6f, dex arb price:%s, bid:%.6f, ask:%.6f", bestGrossPnl, bestPnlUsd , MIN_DESIRED_USD_PNL, bestSpread, bestLevelPnl, bestLevel.getPrice(), bidLevels.get(bestAmount).getPrice(), askLevels.get(bestAmount).getPrice()), instrument.getPair());
                             }
+
+                            // audit
+                            DexOfferLevel bidLevel = bidLevels.get(bestAmount);
+                            DexOfferLevel askLevel = askLevels.get(bestAmount);
+
+                            double price = 1 / (bestAmount / askLevel.getPrice() * bidLevel.getPrice() / bestAmount);
+                            if (price < bestLevel.getPrice()) {
+                                auditService.audit(AuditType.DEX_ARB_PRICE_DIFF,
+                                        String.format("Regular price better than price from dexRT: regular price:%.6f, dex arb price:%s, bid:%.6f, ask:%.6f, amount:%s, best spread:%.6f, ",price, bestLevel.getPrice(), bidLevel.getPrice(), askLevel.getPrice(), bestAmount, bestSpread), instrument.getPair());
+                            }
+
                         }
 
                     }
