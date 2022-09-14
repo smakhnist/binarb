@@ -117,7 +117,8 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                 }
 
 
-                                double min_price = bestAmount / (MIN_DESIRED_USD_PNL + gasUsd + bestAmount);
+                                double min_pnl = (MIN_DESIRED_USD_PNL + gasUsd) / getQuoteCurrencyPriceUsd(instrument);
+                                double min_price = bestAmount / min_pnl + bestAmount;
                                 double slippage = 100 * (min_price - bestLevel.getPrice()) / min_price;
 
                                 double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
