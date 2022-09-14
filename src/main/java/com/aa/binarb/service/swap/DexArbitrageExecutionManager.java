@@ -90,18 +90,15 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
             }
 
             if (bestSpread != null) {
-                if (bestSpread >= MIN_SPREAD) {
+                double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+
+                if (bestSpread >= MIN_SPREAD * multiplier) {
                     DexArbResponseOffers dexArbResponseOffers = dexRTDexArbService.getOffers(instrument, bestAmount, priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
                     if (dexArbResponseOffers != null && !CollectionUtils.isEmpty(dexArbResponseOffers.getOffers())) {
                         double bestPnlUsd = Double.NEGATIVE_INFINITY;
                         double bestGrossPnlUsd = Double.NEGATIVE_INFINITY;
                         DexOfferLevel bestLevel = null;
                         for (DexOfferLevel dexOfferLevel : dexArbResponseOffers.getOffers()) {
-                            // skip multidex
-                            if (dexOfferLevel.getPath().size() > 2) {
-                                continue;
-                            }
-                            
                             double adjusted_price = dexOfferLevel.getPrice() + (dexOfferLevel.getPrice() / 100) * MIN_ENTRY_SLIPPAGE_PERCENT;
                             double pnl = dexOfferLevel.getAmount() / adjusted_price - dexOfferLevel.getAmount();
                             double gasUsd = gasEstimator.estimateGasUsd(dexOfferLevel.getPath(), MIN_GAS_PRICE);
@@ -132,7 +129,10 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                 double min_price = bestAmount / (min_pnl + bestAmount);
                                 double slippage = 100 * (min_price - bestLevel.getPrice()) / min_price;
 
-                                double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+                                log.info(String.format("Dex Arb swap. Instrument:%s, price:%.5f, amount:%s, bid:%.5f, ask: %.5f, path:%s",
+                                        instrument, bestLevel.getPrice(), bestAmount, bidLevels.get(bestAmount).getPrice(),
+                                        askLevels.get(bestAmount).getPrice(), bestLevel.getPath()));
+
                                 return CheckEntryPositionResponse.builder().
                                         gasPrice(gasPrice)
                                         .multiplier(multiplier)
