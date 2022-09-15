@@ -129,10 +129,6 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                 double min_price = bestAmount / (min_pnl + bestAmount);
                                 double slippage = 100 * (min_price - bestLevel.getPrice()) / min_price;
 
-                                log.info(String.format("Dex Arb swap. Instrument:%s, price:%.5f, amount:%s, bid:%.5f, ask: %.5f, path:%s",
-                                        instrument, bestLevel.getPrice(), bestAmount, bidLevels.get(bestAmount).getPrice(),
-                                        askLevels.get(bestAmount).getPrice(), bestLevel.getPath()));
-
                                 return CheckEntryPositionResponse.builder().
                                         gasPrice(gasPrice)
                                         .multiplier(multiplier)
@@ -155,7 +151,6 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
 
                 return CheckEntryPositionResponse.noEntry(bestSpread);
             }
-
         }
 
         return CheckEntryPositionResponse.noEntry(0.0);
@@ -182,39 +177,6 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
     protected void auditDiffPercent(PriceRecord priceRecord, double diffPercent, Instrument instrument) {
         // todo (logic for audit is differ from spread_hunt / binance_exit)
     }
-
-    private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, DexOfferLevel> askLevels,
-                                                             Map<Double, DexOfferLevel> bidLevels,
-                                                             Instrument instrument) {
-        DexOfferLevel bestAskLevel = null;
-        DexOfferLevel bestBidLevel = null;
-
-        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
-        for (Map.Entry<Double, DexOfferLevel> entryLevel :askLevels.entrySet()){
-            double amount = entryLevel.getKey();
-            DexOfferLevel askLevel = entryLevel.getValue();
-            DexOfferLevel bidLevel = bidLevels.get(amount);
-            double spread = 100.0 * (askLevel.getPrice() - bidLevel.getPrice()) / askLevel.getPrice();
-            if (spread > bestLevelPnl){
-                bestLevelPnl = spread;
-                bestAskLevel = askLevel;
-                bestBidLevel = bidLevel;
-            }
-
-            if (bestAskLevel != null) {
-                double bestLevelUsdPnl = bestAskLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * spread / 100.0;
-
-                List<String> dexes = new ArrayList<>();
-                dexes.addAll(bestAskLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()));
-                dexes.addAll(bestBidLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList()));
-
-                return new TargetProfitSpreadResponse(spread, spread, bestAskLevel, bestLevelUsdPnl, true, 0.0, dexes);
-            }
-        }
-
-        return null;
-    }
-
 
     public static class DexArbitragePositionStatusChangeListener implements PositionStatusChangeListener {
         private static final long serialVersionUID = 3398034173979032390L;
