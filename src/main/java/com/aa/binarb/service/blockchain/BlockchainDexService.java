@@ -2,8 +2,10 @@ package com.aa.binarb.service.blockchain;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.aa.binarb.component.RestCaller;
@@ -12,10 +14,10 @@ import com.aa.binarb.domain.DexCommissions;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.service.blockchain.abi.SwapContractAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
-import com.aa.binarb.service.blockchain.abi.providers.DexAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
+import com.aa.binarb.util.ThreadUtil;
 import com.aa.dexrt.api.DexPathItem;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -35,12 +37,8 @@ import org.web3j.crypto.RawTransaction;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.methods.response.EthSendTransaction;
-import org.web3j.protocol.core.methods.response.TransactionReceipt;
 import org.web3j.tx.RawTransactionManager;
-import org.web3j.tx.TransactionManager;
 import org.web3j.tx.gas.StaticGasProvider;
-import org.web3j.tx.response.PollingTransactionReceiptProcessor;
-import org.web3j.tx.response.TransactionReceiptProcessor;
 
 ;
 
@@ -56,8 +54,10 @@ public class BlockchainDexService {
     private final TokenInfoService tokenInfoService;
     private final RestCaller restCaller;
 
+    private final Map<String, RawTransactionManager> additionalNodes = new HashMap<>();
+    private final Map<String, ThreadPoolExecutor> additionalNodesExecutors = new HashMap<>();
+
     private CoinAbiProvider coinAbiProvider;
-    private DexAbiProvider dexAbiProvider;
     private Map<String, DexCommissions> pairIdToCommissions;
 
     private final AtomicLong nonce = new AtomicLong();
@@ -68,6 +68,9 @@ public class BlockchainDexService {
 
     @Value("${blockchain.trading.node.url}")
     private String NODE_URL;
+
+    @Value("${blockchain.additional.swap.nodes}")
+    private String[] ADDITIONAL_NODES_URL;
 
     @Value("${blockchain.trading.node.authorization.login}")
     private String NODE_AUTHORIZATION_LOGIN;
@@ -105,7 +108,12 @@ public class BlockchainDexService {
         manager = new RawTransactionManager(web3j, credentials, 56);
         staticGasProvider = new StaticGasProvider(formatGasPrice(GAS_PRICE), BigInteger.valueOf(GAS_LIMIT));
         coinAbiProvider = new CoinAbiProvider(web3j, credentials, staticGasProvider);
-        dexAbiProvider = new DexAbiProvider(web3j, credentials, staticGasProvider);
+
+        for (String additionalNode : ADDITIONAL_NODES_URL) {
+            Web3j web3j = Web3j.build(BlockchainUtils.getWeb3jService(additionalNode, "", ""));
+            additionalNodes.put(additionalNode, new RawTransactionManager(web3j, credentials, 56));
+            additionalNodesExecutors.put(additionalNode, ThreadUtil.newSingleThreadExecutorExposed());
+        }
 
         Map<String, Map<String, Double>> commissonsMap = restCaller.callForObject(DEXRT_COMMISSIONS_ENDPOINT, HttpMethod.GET, Map.of(), Map.class);
         pairIdToCommissions = OBJECT_MAPPER.convertValue(commissonsMap, new TypeReference<>() {});
@@ -215,48 +223,13 @@ public class BlockchainDexService {
             }
         }
 
-        txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, gasPrice);
+        txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, gasPrice, true);
 
         swapResponse.setTransactionHash(txHash);
         swapResponse.setPath(path);
         swapResponse.setResponseTime(NtpDateProvider.getAsDate());
         return swapResponse;
     }
-
-    private void approveIfNeed(TokenInfo tokenInfo, BigInteger amountWei, String dexTokenId) {
-        DexInfo dexInfo = DexInfo.fromContractTokenId(dexTokenId);
-
-        if (tokenInfo.getAllowances().get(dexInfo).compareTo(amountWei) <= 0) {
-            log.info("Approve {} for dex {}", tokenInfo.getSymbol(), dexInfo.name());
-            try {
-                BigInteger approveValue = amountWei.multiply(BigInteger.valueOf(1000)); // x 1000 values
-
-                String data = coinAbiProvider.get(tokenInfo.getTokenId()).approve(dexTokenId,  approveValue).encodeFunctionCall();
-
-                String txHash = sendTransaction(tokenInfo.getTokenId(), data, BigInteger.ZERO, GAS_PRICE);
-
-                // wait for complete
-                TransactionReceiptProcessor receiptProcessor = new PollingTransactionReceiptProcessor(
-                        web3j,
-                        TransactionManager.DEFAULT_POLLING_FREQUENCY,
-                        TransactionManager.DEFAULT_POLLING_ATTEMPTS_PER_TX_HASH);
-
-                TransactionReceipt receipt = receiptProcessor.waitForTransactionReceipt(txHash);
-
-                if (receipt.getStatus().equalsIgnoreCase("0x1")) {
-                    log.info("Approve {} completed for dex {}", tokenInfo.getSymbol(), dexInfo.name());
-                    tokenInfo.getAllowances().put(dexInfo, tokenInfo.getAllowances().get(dexInfo).add(approveValue));
-
-                } else {
-                    throw new RuntimeException(String.format("Approve failed (%s)", txHash));
-                }
-            } catch (Exception e) {
-                throw new RuntimeException("Exception during approve", e);
-            }
-
-        }
-    }
-
 
     public TransferResponse transfer(String recipient, String tokenId, double amount) {
         TokenInfo tokenInfo = tokenInfoService.getTokenInfo(tokenId);
@@ -265,10 +238,10 @@ public class BlockchainDexService {
         String txHash;
 
         if (isBnb(tokenId)) {
-            txHash = sendTransaction(recipient, "", amountWei, GAS_PRICE);
+            txHash = sendTransaction(recipient, "", amountWei, GAS_PRICE, false);
         } else {
             String data = coinAbiProvider.get(tokenId).transfer(recipient, amountWei).encodeFunctionCall();
-            txHash = sendTransaction(tokenId, data, BigInteger.ZERO, GAS_PRICE);
+            txHash = sendTransaction(tokenId, data, BigInteger.ZERO, GAS_PRICE, false);
         }
 
         return new TransferResponse(txHash);
@@ -280,12 +253,12 @@ public class BlockchainDexService {
 
         SwapContractAbi swapContractAbi = getSwapContractAbi();
         String data = swapContractAbi.transfer(tokenId, recipient, amountWei).encodeFunctionCall();
-        String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
+        String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE, false);
 
         return new TransferResponse(txHash);
     }
 
-    private String sendTransaction(String to, String data, BigInteger value, int gasPrice) {
+    private String sendTransaction(String to, String data, BigInteger value, int gasPrice, boolean sendToAdditionalNodes) {
         long nonce = getNonceAndIncrement();
         log.info("Send transaction with nonce {}", nonce);
         RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), formatGasPrice(gasPrice), staticGasProvider.getGasLimit(), to, value, data);
@@ -299,11 +272,30 @@ public class BlockchainDexService {
         }
 
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
+            if (sendToAdditionalNodes) {
+                sendToAdditionalNodes(rawTransaction);
+            }
+
             return ethSendTransaction.getTransactionHash();
         }else {
             nonce = decrementNonce();
             log.info("Nonce decremented due to undefined tx hash. Nonce is {} now", nonce);
             throw new RuntimeException(String.format("Error send transaction (%s) : %s", rawTransaction, ethSendTransaction.getError().getMessage()));
+        }
+    }
+
+    private void sendToAdditionalNodes(RawTransaction rawTransaction) {
+        for (Map.Entry<String, RawTransactionManager> additionalNodesEntry : additionalNodes.entrySet()) {
+            String nodeUrl = additionalNodesEntry.getKey();
+            ThreadPoolExecutor threadPoolExecutor = additionalNodesExecutors.get(nodeUrl);
+            RawTransactionManager rawTransactionManager = additionalNodesEntry.getValue();
+
+            threadPoolExecutor.execute(() -> { try {
+                rawTransactionManager.signAndSend(rawTransaction);
+                log.info("Transaction sended to additional node {}", nodeUrl);
+            } catch (Exception e) {
+                log.error("Exception during send transaction to additional node: {}", nodeUrl, e);
+            }});
         }
     }
 
