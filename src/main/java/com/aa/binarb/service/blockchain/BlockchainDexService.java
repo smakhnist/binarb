@@ -290,12 +290,14 @@ public class BlockchainDexService {
             ThreadPoolExecutor threadPoolExecutor = additionalNodesExecutors.get(nodeUrl);
             RawTransactionManager rawTransactionManager = additionalNodesEntry.getValue();
 
-            threadPoolExecutor.execute(() -> { try {
+            threadPoolExecutor.execute(() -> {
+                try {
                 rawTransactionManager.signAndSend(rawTransaction);
                 log.info("Transaction sended to additional node {}", nodeUrl);
             } catch (Exception e) {
                 log.error("Exception during send transaction to additional node: {}", nodeUrl, e);
-            }});
+            }
+            });
         }
     }
 
