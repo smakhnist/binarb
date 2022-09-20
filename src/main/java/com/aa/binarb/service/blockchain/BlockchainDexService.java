@@ -5,6 +5,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -56,6 +60,7 @@ public class BlockchainDexService {
 
     private final Map<String, RawTransactionManager> additionalNodes = new HashMap<>();
     private final Map<String, ThreadPoolExecutor> additionalNodesExecutors = new HashMap<>();
+    private final ExecutorService transactionsExecutor = Executors.newSingleThreadExecutor();
 
     private CoinAbiProvider coinAbiProvider;
     private Map<String, DexCommissions> pairIdToCommissions;
@@ -69,8 +74,8 @@ public class BlockchainDexService {
     @Value("${blockchain.trading.node.url}")
     private String NODE_URL;
 
-    @Value("${blockchain.additional.swap.nodes}")
-    private String[] ADDITIONAL_NODES_URL;
+    @Value("#{${blockchain.additional.swap.nodes}}")
+    private List<Map<String, String>> ADDITIONAL_NODES_URL;
 
     @Value("${blockchain.trading.node.authorization.login}")
     private String NODE_AUTHORIZATION_LOGIN;
@@ -109,10 +114,13 @@ public class BlockchainDexService {
         staticGasProvider = new StaticGasProvider(formatGasPrice(GAS_PRICE), BigInteger.valueOf(GAS_LIMIT));
         coinAbiProvider = new CoinAbiProvider(web3j, credentials, staticGasProvider);
 
-        for (String additionalNode : ADDITIONAL_NODES_URL) {
-            Web3j web3j = Web3j.build(BlockchainUtils.getWeb3jService(additionalNode, "", ""));
-            additionalNodes.put(additionalNode, new RawTransactionManager(web3j, credentials, 56));
-            additionalNodesExecutors.put(additionalNode, ThreadUtil.newSingleThreadExecutorExposed());
+        for (Map<String, String> additionalNode : ADDITIONAL_NODES_URL) {
+            String nodeUrl = additionalNode.get("url");
+            String login = additionalNode.get("login");
+            String password = additionalNode.get("password");
+            Web3j web3j = Web3j.build(BlockchainUtils.getWeb3jService(nodeUrl, login, password));
+            additionalNodes.put(nodeUrl, new RawTransactionManager(web3j, credentials, 56));
+            additionalNodesExecutors.put(nodeUrl, ThreadUtil.newSingleThreadExecutorExposed());
         }
 
         Map<String, Map<String, Double>> commissonsMap = restCaller.callForObject(DEXRT_COMMISSIONS_ENDPOINT, HttpMethod.GET, Map.of(), Map.class);
@@ -263,8 +271,21 @@ public class BlockchainDexService {
         log.info("Send transaction with nonce {}", nonce);
         RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), formatGasPrice(gasPrice), staticGasProvider.getGasLimit(), to, value, data);
         EthSendTransaction ethSendTransaction;
+        Future<EthSendTransaction> ethSendTransactionFuture = transactionsExecutor.submit(() -> {
+            try {
+                return manager.signAndSend(rawTransaction);
+            }
+            catch (Exception e) {
+                throw new Exception(String.format("Failed to send raw transaction %s", rawTransaction), e);
+            }
+        });
+
+        if (sendToAdditionalNodes) {
+            sendToAdditionalNodes(rawTransaction);
+        }
+
         try {
-            ethSendTransaction =  manager.signAndSend(rawTransaction);
+            ethSendTransaction = ethSendTransactionFuture.get();
         } catch (Exception e) {
             nonce = decrementNonce();
             log.info("Nonce decremented due to signAndSend transaction exception. Nonce is {} now", nonce);
@@ -272,10 +293,6 @@ public class BlockchainDexService {
         }
 
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
-            if (sendToAdditionalNodes) {
-                sendToAdditionalNodes(rawTransaction);
-            }
-
             return ethSendTransaction.getTransactionHash();
         }else {
             nonce = decrementNonce();
