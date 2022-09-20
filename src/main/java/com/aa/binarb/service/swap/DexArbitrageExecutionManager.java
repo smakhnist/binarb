@@ -45,10 +45,13 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
     private double MIN_SPREAD;
 
     @ReloadableValue("${binarb.trading.dexarb.min.gas.price}")
-    private int MIN_GAS_PRICE;
+    private double MIN_GAS_PRICE;
 
     @ReloadableValue("${binarb.trading.dexarb.max.gas.price}")
-    private int MAX_GAS_PRICE;
+    private double MAX_GAS_PRICE;
+
+    @ReloadableValue("${binarb.trading.dexarb.gas.price.step}")
+    private double GAS_PRICE_STEP;
 
     private final DexRTDexArbService dexRTDexArbService;
     private final GasEstimator gasEstimator;
@@ -114,9 +117,9 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                         if (bestLevel != null) {
                             if (bestPnlUsd >= MIN_DESIRED_USD_PNL) {
                                 double gasUsd = 0;
-                                int gasPrice = MAX_GAS_PRICE;
 
-                                for (; gasPrice >= MIN_GAS_PRICE ; gasPrice--) {
+                                double gasPrice = MAX_GAS_PRICE;
+                                for (; gasPrice >= MIN_GAS_PRICE ; gasPrice-=GAS_PRICE_STEP) {
                                     gasUsd = gasEstimator.estimateGasUsd(bestLevel.getPath(), gasPrice);
                                     double pnlUsdWithGas = bestGrossPnlUsd - gasUsd;
                                     if (pnlUsdWithGas >= MIN_DESIRED_USD_PNL) {
@@ -124,8 +127,10 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
                                     }
                                 }
 
+                                // We are ready to come out with a small loss. If it will be the same as the cost of the reject
+                                double min_pnl_usd = (MIN_DESIRED_USD_PNL + gasUsd) - gasEstimator.estimateRejectGas(gasPrice);
 
-                                double min_pnl = (MIN_DESIRED_USD_PNL + gasUsd) / getQuoteCurrencyPriceUsd(instrument);
+                                double min_pnl = min_pnl_usd / getQuoteCurrencyPriceUsd(instrument);
                                 double min_price = bestAmount / (min_pnl + bestAmount);
                                 double slippage = 100 * (min_price - bestLevel.getPrice()) / min_price;
 

@@ -46,7 +46,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     protected Double MIN_ENTRY_SLIPPAGE_PERCENT; // minimal slippage for position entry
 
     @ReloadableValue("${binarb.trading.entry.extra.gas.per.gross.pnl.dollar.point}")
-    protected Integer EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT; // extra gas premium per each 1 USD of projected pnl gross
+    protected Double EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT; // extra gas premium per each 1 USD of projected pnl gross
 
     @ReloadableValue("#{${binarb.trading.entry.extra.gas.skip.list}}")
     protected List<String> DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST;
@@ -104,7 +104,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
         double projectedGrossPnlUsd = checkEntryPositionResponse.getProjectedGrossPnlUsd();
         swapPosition.setEntryProjectedGrossPnlUsd(projectedGrossPnlUsd);
-        int extraGasPrice = (int) (Optional.ofNullable(EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT).orElse(0) * projectedGrossPnlUsd);
+
+        double extraGasPrice = (Optional.ofNullable(EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT).orElse(0.0) * projectedGrossPnlUsd);
         extraGasPrice = Optional.ofNullable(DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST).orElse(List.of()).contains(instrument.getPair()) ? 0 : extraGasPrice;
         swapPosition.setEntryExtraGasPrice(extraGasPrice);
 
@@ -114,7 +115,7 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         swapPositionRepository.save(swapPosition);
         log.info("save SwapPosition {} millis", stopWatch.stop());
 
-        int gasPrice = checkEntryPositionResponse.getGasPrice() + extraGasPrice;
+        double gasPrice = checkEntryPositionResponse.getGasPrice() + extraGasPrice;
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId,

@@ -20,7 +20,7 @@ public class CheckEntryPositionResponse {
     private Double projectedGrossPnlUsd;
     private Double inOutSpreadPercent;
     private Double slippage;
-    private int gasPrice;
+    private Double gasPrice;
     private List<String> entryDexes;
 
     public static CheckEntryPositionResponse noEntry(double expectedGrossPnlPercent){

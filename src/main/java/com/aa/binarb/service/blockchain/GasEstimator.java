@@ -13,8 +13,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class GasEstimator {
     private final static int INITIAL_SWAP_GAS = 48000;
-    private final static int GAS_PER_TOKEN = 35000;
+    private final static int GAS_PER_TOKEN = 30000;
     private final static double BNB_GAS_SIZE = 1.0E-9;
+    private final static int REJECT_GAS = 40000;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
 
     public double estimateGasUsd(List<DexPathItem> path, double gwei) {
@@ -28,6 +29,11 @@ public class GasEstimator {
         totalGas += totalSize * GAS_PER_TOKEN;
         double gasBnb = totalGas * gwei * BNB_GAS_SIZE;
 
+        return quoteCurrencyHelper.getQuoteCurrencyPrice("BNB") * gasBnb;
+    }
+
+    public double estimateRejectGas(double gwei) {
+        double gasBnb = REJECT_GAS * gwei * BNB_GAS_SIZE;
         return quoteCurrencyHelper.getQuoteCurrencyPrice("BNB") * gasBnb;
     }
 }

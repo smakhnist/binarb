@@ -158,7 +158,7 @@ public class BlockchainDexService {
         }
     }
 
-    public SwapResponse swap(double amountIn, Double minAmountOut, List<DexPathItem> path, int gasPrice) {
+    public SwapResponse swap(double amountIn, Double minAmountOut, List<DexPathItem> path, double gasPrice) {
         List<String> pairs = new ArrayList<>();
         List<BigInteger> fees = new ArrayList<>();
         List<BigInteger> baseFees = new ArrayList<>();
@@ -199,7 +199,7 @@ public class BlockchainDexService {
         return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, path, pairs, fees, baseFees);
     }
 
-    private SwapResponse callSwap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, int gasPrice,
+    private SwapResponse callSwap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, double gasPrice,
                                   List<String> path, List<String> pairs, List<BigInteger> fees, List<BigInteger> baseFees) {
         SwapResponse swapResponse = new SwapResponse();
         swapResponse.setRequestTime(NtpDateProvider.getAsDate());
@@ -266,7 +266,7 @@ public class BlockchainDexService {
         return new TransferResponse(txHash);
     }
 
-    private String sendTransaction(String to, String data, BigInteger value, int gasPrice, boolean sendToAdditionalNodes) {
+    private String sendTransaction(String to, String data, BigInteger value, double gasPrice, boolean sendToAdditionalNodes) {
         long nonce = getNonceAndIncrement();
         log.info("Send transaction with nonce {}", nonce);
         RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), formatGasPrice(gasPrice), staticGasProvider.getGasLimit(), to, value, data);
@@ -335,7 +335,7 @@ public class BlockchainDexService {
         return SwapContractAbi.load(CONTRACT_ADDRESS, web3j, credentials, staticGasProvider);
     }
 
-    private BigInteger formatGasPrice(Integer gasPrice) {
+    private BigInteger formatGasPrice(double gasPrice) {
         return BlockchainUtils.toWei(gasPrice, 9);
     }
 

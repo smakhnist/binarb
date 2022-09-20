@@ -51,10 +51,10 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     private int THREAD_POOL_SIZE;
 
     @ReloadableValue("${binarb.transactions.swap.gas.price}")
-    private Integer SWAP_GAS_PRICE;
+    private Double SWAP_GAS_PRICE;
 
     @ReloadableValue("${binarb.transactions.swap.gas.price.dex.liquidity}")
-    protected Integer SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
+    protected Double SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
 
     @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
     protected double MULTIDEX_AFTER_PROFIT_PERCENT;

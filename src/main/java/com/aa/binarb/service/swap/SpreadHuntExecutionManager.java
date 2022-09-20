@@ -53,10 +53,10 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
     protected double MULTIDEX_AFTER_PROFIT_PERCENT;
 
     @ReloadableValue("${binarb.transactions.swap.gas.price}")
-    private Integer SWAP_GAS_PRICE;
+    private Double SWAP_GAS_PRICE;
 
     @ReloadableValue("${binarb.transactions.swap.gas.price.dex.liquidity}")
-    protected Integer SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
+    protected Double SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
 
     public SpreadHuntExecutionManager(SwapPositionRepository swapPositionRepository,
                                       SwapTransactionRepository swapTransactionRepository,

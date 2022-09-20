@@ -51,7 +51,7 @@ public class BlockchainSwapService {
     }
 
     public SwapTransaction swap(String positionId, String entryTokenId, String instrumentName, double amountIn,
-                                Double minAmountOut, Double requestedPrice, DexOfferLevel dexOfferLevel, int gasPrice, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
+                                Double minAmountOut, Double requestedPrice, DexOfferLevel dexOfferLevel, double gasPrice, TransactionType transactionType, TransactionFinishedHandler transactionFinishedHandler) {
         Objects.requireNonNull(positionId, "positionId may not be null"); // making sure Position has been persisted before sending transaction
 
         // we must to precise size value, otherwise we could have insufficient of funds to swap
@@ -70,7 +70,7 @@ public class BlockchainSwapService {
         return swapTransaction;
     }
 
-    private void perform(SwapTransaction swapTransaction, String entryTokenId, DexOfferLevel dexOfferLevel, int gasPrice) {
+    private void perform(SwapTransaction swapTransaction, String entryTokenId, DexOfferLevel dexOfferLevel, double gasPrice) {
         executorService.execute(() -> {
             try {
                 SwapResponse swapResponse = dexService.swap(swapTransaction.getRequestedAmountIn(), swapTransaction.getMinAmountOut(), dexOfferLevel.getPath(), gasPrice);
