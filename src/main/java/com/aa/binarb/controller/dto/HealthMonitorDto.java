@@ -18,6 +18,8 @@ public class HealthMonitorDto {
     private Map<String, Double> currentPositiveDiffPercent;
     private Map<String, Double> currentDiffPercent;
     private CurrMaxAvgDto multiDexRequestCallTime;
+    private CurrMaxAvgDto dexArbRequestCallTime;
+    private CurrMaxAvgDto dexArbCallsPerBlock;
     private Map<String, Long> currentTimeLagSeconds;
     private CurrMaxAvgDto priceRecorderQueueSize;
 }

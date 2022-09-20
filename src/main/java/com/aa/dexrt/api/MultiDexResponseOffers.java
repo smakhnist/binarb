@@ -13,6 +13,6 @@ import java.util.Map;
 @NoArgsConstructor
 @ToString
 public class MultiDexResponseOffers {
-    Map<Double, MultiDexOfferLevel> bidLevels;
-    Map<Double, MultiDexOfferLevel> askLevels;
+    Map<Double, DexOfferLevel> bidLevels;
+    Map<Double, DexOfferLevel> askLevels;
 }

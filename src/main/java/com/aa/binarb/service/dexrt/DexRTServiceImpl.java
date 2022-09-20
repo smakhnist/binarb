@@ -10,6 +10,7 @@ import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.service.StrategyType;
 import com.aa.dexrt.api.DexOfferRT;
 import com.aa.dexrt.api.RTErrorMessage;
@@ -97,15 +98,16 @@ public class DexRTServiceImpl implements DexRTService{
             @Override
             public void onConnected(WebSocketSession session) {
                 List<InstrumentRequest> allRequests = new ArrayList<>();
-                List<Instrument> instruments = instrumentService.getInstruments();
+                List<String> subscribePairs = instrumentService.getSubscribePairs();
 
-                for (Instrument instrument : instruments) {
-                    Number tradeSize = tradesizes.get(instrument.getQuoteCurrency());
+                for (String pair : subscribePairs) {
+                    String quoteCurrency = InstrumentUtil.getQuoteCurrency(pair);
+                    Number tradeSize = tradesizes.get(quoteCurrency);
                     List<Double> amounts = new ArrayList<>();
                     for (double multiplier : actualAmountMultipliers) {
                         amounts.add(tradeSize.doubleValue() * multiplier);
                     }
-                    InstrumentRequest instrumentRequest = new InstrumentRequest(instrument.getPair(), amounts);
+                    InstrumentRequest instrumentRequest = new InstrumentRequest(pair, amounts);
                     allRequests.add(instrumentRequest);
                 }
 

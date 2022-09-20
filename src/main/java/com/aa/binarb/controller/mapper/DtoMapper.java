@@ -105,6 +105,10 @@ public class DtoMapper {
 
         healthMonitorDto.setMultiDexRequestCallTime(toDto(healthMonitor.getMultiDexRequestCallTime()));
 
+        healthMonitorDto.setDexArbRequestCallTime(toDto(healthMonitor.getDexArbRequestCallTime()));
+
+        healthMonitorDto.setDexArbCallsPerBlock(toDto(healthMonitor.getDexArbCallsPerBlock()));
+
         Map<String, Double> positiveDiffPercentDto = healthMonitor.getCurrentDiffPercent().entrySet().stream().filter(e -> e.getValue() > 0.0)
                 .collect(Collectors.toMap(e -> e.getKey().toString(), Map.Entry::getValue, (a, b) -> b));
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercentDto);

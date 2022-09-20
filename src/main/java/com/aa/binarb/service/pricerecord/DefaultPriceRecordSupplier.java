@@ -13,6 +13,7 @@ import java.util.stream.IntStream;
 
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.databank.DatabankService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
@@ -23,6 +24,7 @@ import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -43,6 +45,9 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private final DatabankService databankService;
     private final DexRTService dexRTService;
     private final HealthMonitor healthMonitor;
+    private final Environment environment;
+
+    private StrategyType strategyType;
 
     private final Map<String, Instrument> instruments = new HashMap<>();
     private final Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
@@ -136,7 +141,11 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
             ++i;
         }
 
-        databankService.subscribe(this::onDatabankPriceUpdate);
+        strategyType = StrategyType.getStrategyType(environment);
+
+        if (!strategyType.equals(StrategyType.DEX_ARBITRAGE)) {
+            databankService.subscribe(this::onDatabankPriceUpdate);
+        }
         dexRTService.subscribe(actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);
 
         isRunning.set(true);
@@ -146,7 +155,9 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     public void stop() {
         isRunning.set(false);
         dexRTService.stop();
-        databankService.stop();
+        if (!strategyType.equals(StrategyType.DEX_ARBITRAGE)) {
+            databankService.stop();
+        }
         feedListener = null;
         instruments.clear();
         healthMonitor.reset();

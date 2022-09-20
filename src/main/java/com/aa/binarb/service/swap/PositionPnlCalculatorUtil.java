@@ -28,6 +28,20 @@ public class PositionPnlCalculatorUtil {
         }
     }
 
+    public static void calculateAndSetDexArbPnlUsd(SwapPosition swapPosition) {
+        SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
+        SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
+        double pnl = entryTransaction.getActualAmountOut() - entryTransaction.getRequestedAmountIn();
+        swapPosition.setPnl(pnl);
+
+        // set quoteCurrencyUsd and pnlUsd
+        Double quoteCurrencyPrice = getQuoteCurrencyPriceForPair(swapPosition.getInstrument());
+        if (quoteCurrencyPrice != null) { //
+            swapPosition.setQuoteCurrencyUsd(quoteCurrencyPrice);
+            swapPosition.setPnlUsd(pnl * quoteCurrencyPrice);
+        }
+    }
+
     public static double calculateBinanceCexFeeUsd(SwapPosition swapPosition, double binanceExchangeFeePercent) {
         SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
         SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
