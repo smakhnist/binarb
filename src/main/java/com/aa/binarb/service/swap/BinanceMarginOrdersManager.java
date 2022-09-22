@@ -4,6 +4,7 @@ import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
+import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.binance.OrderStatus;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 public class BinanceMarginOrdersManager {
     BinanceDirectApiService binanceDirectApiService;
     private final SwapTransactionRepository swapTransactionRepository;
+    private final SwapPositionRepository swapPositionRepository;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
 
     public SwapTransaction openPosition(String pair, double quantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
@@ -37,6 +39,7 @@ public class BinanceMarginOrdersManager {
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during open margin order", e);
             swapTransactionRepository.save(swapTransaction);
+            return swapTransaction;
         }
 
         if (!marginOrderResponse.getStatus().equals(OrderStatus.FILLED))  {
@@ -54,8 +57,8 @@ public class BinanceMarginOrdersManager {
         double price = marginOrderResponse.getOrigQty() / marginOrderResponse.getCummulativeQuoteQty();
         swapTransaction.setExecutionPrice(price);
         swapTransaction.setFinishDate(NtpDateProvider.getAsDate());
-
         swapTransactionRepository.save(swapTransaction);
+        swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
         return swapTransaction;
     }
 
