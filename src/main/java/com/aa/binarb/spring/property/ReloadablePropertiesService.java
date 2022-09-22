@@ -72,7 +72,7 @@ public class ReloadablePropertiesService {
         if (Float.class == clazz || float.class == clazz) {
             return Float.parseFloat(value);
         }
-        if (Double.class == clazz || double.class == clazz) {
+        if (Double.class == clazz || double.class == clazz || Number.class == clazz) {
             return Double.parseDouble(value);
         }
         return value;
