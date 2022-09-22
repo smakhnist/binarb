@@ -11,6 +11,7 @@ import java.util.Objects;
 public enum StrategyType {
     SPREAD_HUNT,
     BINANCE_EXIT,
+    BINANCE_SHORT,
     DEX_ARBITRAGE;
 
     public static final String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";
@@ -34,6 +35,13 @@ public enum StrategyType {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             return getStrategyType(context) == DEX_ARBITRAGE;
+        }
+    }
+
+    public static class BINANCE_SHORT_CONDITION implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return getStrategyType(context) == BINANCE_SHORT;
         }
     }
 

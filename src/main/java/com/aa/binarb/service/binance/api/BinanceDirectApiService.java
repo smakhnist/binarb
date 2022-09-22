@@ -6,9 +6,14 @@ import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.AllCoinsInformationObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
+import com.aa.binarb.service.binance.dto.MarginOrderResponse;
+import com.aa.binarb.service.binance.dto.OrderType;
+import com.aa.binarb.service.binance.dto.SideEffectType;
+import com.aa.binarb.service.binance.dto.TimeInForceType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
 import com.aa.ira.common.ntp.NtpDateProvider;
+import com.aa.ira.pure.execution.api.OrderSide;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -111,6 +116,35 @@ public class BinanceDirectApiService {
         } else {
             throw new ObjectNotFoundException(String.format("WithdrawHistoryObject for withdrawOrderId '%s' is not found", withdrawOrderId));
         }
+    }
+
+    public MarginOrderResponse marginOrder(String pair, OrderSide side, OrderType orderType, Double quantity, Double quoteOrderQty ,
+                                           SideEffectType sideEffectType) {
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "symbol", pair,
+                "side", side.name(),
+                "type", orderType.name(),
+                "sideEffectType",sideEffectType.name(),
+                "timestamp", NtpDateProvider.getAsLong()));
+
+        if (quoteOrderQty == null && quantity == null) {
+            throw new IllegalArgumentException("Params quantity or quoteOrderQty must not be null!");
+        }
+
+        if (quantity != null && quoteOrderQty != null) {
+            throw new IllegalArgumentException("Only one param of quantity and quoteOrderQty should be not null");
+        }
+
+        if (quantity != null) {
+            parameters.put("quantity", quantity);
+        } else {
+            parameters.put("quoteOrderQty", quoteOrderQty);
+        }
+
+        final String url = ENDPOINT + "/sapi/v1/margin/order";
+
+        signParams(parameters);
+        return restCaller.callForObject(url, HttpMethod.POST, headers, parameters, MarginOrderResponse.class);
     }
 
     public DepositHistoryObject getDepositUpdate(String transactionHash) {
