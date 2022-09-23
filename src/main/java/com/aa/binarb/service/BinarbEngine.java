@@ -150,7 +150,7 @@ public class BinarbEngine {
         } else {
             SwapPosition swapPosition = swapPositionOptional.get();
 
-            if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR) {
+            if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR || swapPosition.getPositionStatus() == PositionStatus.BINANCE_OPEN_FAILED) {
                 removeActivePosition(pair);
 
                 errorPositions.putIfAbsent(pair, new ArrayList<>());
