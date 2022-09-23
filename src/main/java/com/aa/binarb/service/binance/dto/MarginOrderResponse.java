@@ -14,7 +14,7 @@ import java.util.List;
 @ToString
 public class MarginOrderResponse {
     String symbol;
-    int orderId;
+    long orderId;
     String clientOrderId;
     double price;
     double origQty;
