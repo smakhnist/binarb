@@ -37,27 +37,28 @@ public class BinanceMarginOrdersManager {
         SwapTransaction swapTransaction = new SwapTransaction(quantity, null, TransactionType.BINANCE_MARGIN_OPEN, pair);
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
         swapTransaction.setPositionId(position.getId());
+        position.setEntryTransactionId(swapTransaction.getId());
+        swapPositionRepository.save(position);
+
+        swapTransactionRepository.save(swapTransaction);
         MarginOrderResponse marginOrderResponse;
         try {
             marginOrderResponse = binanceDirectApiService.marginOrder(pair, orderSide, OrderType.MARKET, null, quantity, SideEffectType.MARGIN_BUY);
         } catch (Exception e) {
-            swapTransaction.setStatus(TransactionStatus.ERROR);
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during open margin order", e);
-            swapTransactionRepository.save(swapTransaction);
+            setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
             return;
         }
 
         if (!marginOrderResponse.getStatus().equals(OrderStatus.FILLED))  {
             String error = String.format("Order status is not FILLED. Status %s", marginOrderResponse.getStatus());
             log.error(error);
-            swapTransaction.setStatus(TransactionStatus.ERROR);
             swapTransaction.setErrorReason(error);
-            swapTransactionRepository.save(swapTransaction);
+            setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
             return;
         }
 
-        swapTransaction.setStatus(TransactionStatus.FINISHED);
         SwapCoreInfo swapCoreInfo = new SwapCoreInfo();
         swapCoreInfo.setFeeUsd(calculateExchangeCommissionsUsd(marginOrderResponse));
 
@@ -66,40 +67,35 @@ public class BinanceMarginOrdersManager {
         double price = marginOrderResponse.getCummulativeQuoteQty() / marginOrderResponse.getOrigQty();
         swapTransaction.setExecutionPrice(price);
         swapTransaction.setFinishDate(NtpDateProvider.getAsDate());
-        swapTransactionRepository.save(swapTransaction);
 
-        position.setEntryTransactionId(swapTransaction.getId());
-        swapPositionRepository.save(position);
-
-        swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
+        setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
     }
 
     public void closePosition(SwapPosition position, String pair, double quantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
         SwapTransaction swapTransaction = new SwapTransaction(quantity, null, TransactionType.BINANCE_MARGIN_CLOSE, pair);
         swapTransaction.setPositionId(position.getId());
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
+        swapTransactionRepository.save(swapTransaction);
+        position.setExitTransactionId(swapTransaction.getId());
+        swapPositionRepository.save(position);
         MarginOrderResponse marginOrderResponse;
 
         try {
             marginOrderResponse = binanceDirectApiService.marginOrder(pair, orderSide, OrderType.MARKET, quantity, null, SideEffectType.AUTO_REPAY);
         } catch (Exception e) {
-            swapTransaction.setStatus(TransactionStatus.ERROR);
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during close margin order", e);
-            swapTransactionRepository.save(swapTransaction);
+            setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
             return;
         }
 
         if (!marginOrderResponse.getStatus().equals(OrderStatus.FILLED))  {
             String error = String.format("Order status is not FILLED. Status %s", marginOrderResponse.getStatus());
             log.error(error);
-            swapTransaction.setStatus(TransactionStatus.ERROR);
             swapTransaction.setErrorReason(error);
-            swapTransactionRepository.save(swapTransaction);
+            setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
             return;
         }
-
-        swapTransaction.setStatus(TransactionStatus.FINISHED);
         SwapCoreInfo swapCoreInfo = new SwapCoreInfo();
         double exchangeFeeUsd = calculateExchangeCommissionsUsd(marginOrderResponse);
         double interestFeeUsd = calculateInterestFeeUsd(pair, marginOrderResponse);
@@ -112,11 +108,12 @@ public class BinanceMarginOrdersManager {
         swapTransaction.setExecutionPrice(price);
         swapTransaction.setFinishDate(NtpDateProvider.getAsDate());
 
+        setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
+    }
+
+    private void setStatusAndSave(SwapTransaction swapTransaction, TransactionStatus status) {
+        swapTransaction.setStatus(status);
         swapTransactionRepository.save(swapTransaction);
-
-        position.setExitTransactionId(swapTransaction.getId());
-        swapPositionRepository.save(position);
-
         swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
     }
 
