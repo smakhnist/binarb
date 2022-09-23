@@ -59,6 +59,8 @@ public class BinanceMarginOrdersManager {
             return;
         }
 
+        log.info("Order FILLED. OrigQty: {}, BorrowAmount: {}", marginOrderResponse.getOrigQty(), marginOrderResponse.getMarginBuyBorrowAmount());
+
         SwapCoreInfo swapCoreInfo = new SwapCoreInfo();
         swapCoreInfo.setFeeUsd(calculateExchangeCommissionsUsd(marginOrderResponse));
 
