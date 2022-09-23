@@ -53,7 +53,7 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
 
     @Override
     public Page<SwapPosition> getEntryErrorPositions(Pageable pageable) {
-        Criteria criteria = Criteria.where("positionStatus").is(PositionStatus.SWAP_ERROR);
+        Criteria criteria = Criteria.where("positionStatus").in(PositionStatus.SWAP_ERROR, PositionStatus.BINANCE_OPEN_FAILED);
         Query countQuery = new Query();
         countQuery.addCriteria(criteria);
         long count = mongoTemplate.count(countQuery, SwapPosition.class);
