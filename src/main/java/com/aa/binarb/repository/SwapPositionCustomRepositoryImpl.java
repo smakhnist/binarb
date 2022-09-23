@@ -25,7 +25,7 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
     @Override
     public List<SwapPosition> getActivePositions() {
         Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("positionStatus").nin(PositionStatus.FINISHED, PositionStatus.SWAP_ERROR)),
+                Aggregation.match(Criteria.where("positionStatus").nin(PositionStatus.FINISHED, PositionStatus.SWAP_ERROR, PositionStatus.BINANCE_OPEN_FAILED)),
                 Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
         );
         AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
