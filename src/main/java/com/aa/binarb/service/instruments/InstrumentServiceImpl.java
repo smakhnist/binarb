@@ -3,7 +3,6 @@ package com.aa.binarb.service.instruments;
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.repository.SubscribeInstrumentRepository;
-import com.aa.binarb.spring.property.ReloadableValue;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +30,7 @@ public class InstrumentServiceImpl implements InstrumentService{
     private final List<Instrument> instruments;
     private final Map<String, Instrument> instrumentIdToInstrument = new HashMap<>();
     private final List<SubscribeInstrument> subscribeInstruments;
+    private final InstrumentsFilter instrumentsFilter;
 
     private final RestCaller restCaller;
 
@@ -41,7 +41,11 @@ public class InstrumentServiceImpl implements InstrumentService{
         instruments.addAll(OBJECT_MAPPER.convertValue(instrumentsListMap, new TypeReference<>() {}));
         instruments.forEach(instrument -> instrumentIdToInstrument.put(instrument.getId(), instrument));
 
+        instruments.removeIf(instrument -> !instrumentsFilter.isAllowPair(instrument.getPair()));
+
         subscribeInstruments.addAll(subscribeInstrumentRepository.findAll());
+
+        subscribeInstruments.removeIf(subscribeInstrument -> !instrumentsFilter.isAllowPair(subscribeInstrument.getPair()));
     }
 
     @Override

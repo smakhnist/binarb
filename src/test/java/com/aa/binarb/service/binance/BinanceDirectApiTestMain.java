@@ -4,7 +4,9 @@ import com.aa.binarb.junit.OnSpringBootTest;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.AllCoinsInformationObject;
+import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
+import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
 import com.aa.binarb.service.binance.dto.OrderType;
 import com.aa.binarb.service.binance.dto.SideEffectType;
@@ -70,6 +72,24 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
         AccountInformationObject accountInformationObject = binanceDirectApiService.getAccountInfo();
 
         System.out.println(accountInformationObject);
+
+    }
+
+    @Test
+    @Disabled
+    public void testExchangeInfo() {
+        ExchangeInfoObject exchangeInfoObject = binanceDirectApiService.getExchangeInfo();
+
+        System.out.println(exchangeInfoObject);
+
+    }
+
+    @Test
+    @Disabled
+    public void testCrossMarginInfo() {
+        List<CrossMarginDataObject>  crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
+
+        System.out.println(crossMarginDataObjects);
 
     }
 

@@ -12,7 +12,7 @@ import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.BinanceBalanceObject;
 import com.aa.binarb.service.binance.dto.NetworkInformationObject;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
-import com.aa.binarb.service.instruments.BinanceCoinInfoService;
+import com.aa.binarb.service.instruments.BinanceInstrumentsInfoService;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.binarb.util.ThreadUtil;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +42,7 @@ public class BinanceWithdrawalService {
     private static final int ACCOUNT_INFO_UPDATE_MAX_ATTEMPTS = 10;
 
     private final BinanceDirectApiService binanceDirectApiService;
-    private final BinanceCoinInfoService binanceCoinInfoService;
+    private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
     private final SwapTransactionRepository swapTransactionRepository;
 
     private final Map<String, SwapTransaction> withdrawTransactionsMap = new HashMap<>();
@@ -87,7 +87,7 @@ public class BinanceWithdrawalService {
     }
 
     public SwapTransaction withdraw(SwapPosition swapPosition, String withdrawOrderId, String coin, double amount, TransactionFinishedHandler transactionFinishedHandler) {
-        NetworkInformationObject coinNetworkInformationObject  = binanceCoinInfoService.getCoinInfo(coin);
+        NetworkInformationObject coinNetworkInformationObject  = binanceInstrumentsInfoService.getCoinInfo(coin);
         double adjustedAmount = DecimalUtil.floor(amount, coinNetworkInformationObject.getWithdrawIntegerMultiple());
 
         waitForBalance(adjustedAmount, coin);

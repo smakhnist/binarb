@@ -61,10 +61,12 @@ public class DtoMapper {
             SwapTransactionDto swapTransactionDto = toDto(swapTransaction);
             switch (swapTransaction.getTransactionType()){
                 case ENTRY:
+                case BINANCE_MARGIN_OPEN:
                     swapPosition.setEntryTransaction(swapTransactionDto);
                     break;
                 case EXIT:
                 case BINANCE_CEX_EXECUTION:
+                case BINANCE_MARGIN_CLOSE:
                     swapPosition.setExitTransaction(swapTransactionDto);
                     break;
                 case BINANCE_TRANSFER:

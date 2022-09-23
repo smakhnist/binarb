@@ -65,24 +65,12 @@ public class BinarbEngine {
     @PostConstruct
     private void init() {
         List<Instrument> instruments = instrumentService.getInstruments();
-        List<String> filteredOut = new ArrayList<>();
-        for (Iterator<Instrument> iterator = instruments.iterator(); iterator.hasNext(); ) {
-            Instrument i = iterator.next();
-            if (!instrumentsFilter.isAllowInstrument(i)) {
-                filteredOut.add(i.getPair());
-                iterator.remove();
-            }
-        }
-        if (!filteredOut.isEmpty()) {
-            log.info("following pairs will be excluded by instrumentsFilter {}", filteredOut);
-        }
-
-        Set<String> supportedPairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
+        Set<String> pairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
 
         List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
 
         for (SwapPosition swapPosition : activePositionsList) {
-            if (supportedPairs.contains(swapPosition.getInstrument())) {
+            if ( pairs.contains(swapPosition.getInstrument())) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
                 activePositions.put(swapPosition.getInstrument(), new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
             }

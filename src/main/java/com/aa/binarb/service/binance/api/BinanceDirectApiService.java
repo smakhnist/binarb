@@ -5,7 +5,9 @@ import com.aa.binarb.exception.NonUniqueObjectException;
 import com.aa.binarb.exception.ObjectNotFoundException;
 import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.AllCoinsInformationObject;
+import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
+import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
 import com.aa.binarb.service.binance.dto.OrderType;
 import com.aa.binarb.service.binance.dto.SideEffectType;
@@ -29,6 +31,7 @@ import org.springframework.web.client.RestTemplate;
 import javax.annotation.PostConstruct;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,6 +88,20 @@ public class BinanceDirectApiService {
         final String url = ENDPOINT + "/api/v3/account";
         signParams(parameters);
         return restCaller.callForObject(url, HttpMethod.GET, headers, parameters, AccountInformationObject.class);
+    }
+
+    public List<CrossMarginDataObject> getCrossMarginInfo() {
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "timestamp", NtpDateProvider.getAsLong()));
+        final String url = ENDPOINT + "/sapi/v1/margin/crossMarginData";
+        signParams(parameters);
+        List<Map<String, Object>> marginInfoMap = restCaller.callForObject(url, HttpMethod.GET, headers, parameters, List.class);
+        return OBJECT_MAPPER.convertValue(marginInfoMap, new TypeReference<>() {});
+    }
+
+    public ExchangeInfoObject getExchangeInfo() {
+        final String url = ENDPOINT + "/api/v3/exchangeInfo";
+        return restCaller.callForObject(url, HttpMethod.GET, new HttpHeaders(), Collections.emptyMap(), ExchangeInfoObject.class);
     }
 
     public List<AllCoinsInformationObject> getCoins() {
