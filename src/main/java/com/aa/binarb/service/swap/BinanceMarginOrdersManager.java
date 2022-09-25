@@ -33,9 +33,10 @@ public class BinanceMarginOrdersManager {
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
 
-    public void openPosition(SwapPosition position, String pair, double quantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
+    public SwapTransaction openPosition(SwapPosition position, double requestedPrice, String pair, double quantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
         SwapTransaction swapTransaction = new SwapTransaction(quantity, null, TransactionType.BINANCE_MARGIN_OPEN, pair);
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
+        swapTransaction.setRequestedPrice(requestedPrice);
         swapTransaction.setPositionId(position.getId());
         swapTransactionRepository.save(swapTransaction);
 
@@ -48,7 +49,7 @@ public class BinanceMarginOrdersManager {
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during open margin order", e);
             setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
-            return;
+            return swapTransaction;
         }
 
         if (!marginOrderResponse.getStatus().equals(OrderStatus.FILLED))  {
@@ -56,7 +57,7 @@ public class BinanceMarginOrdersManager {
             log.error(error);
             swapTransaction.setErrorReason(error);
             setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
-            return;
+            return swapTransaction;
         }
 
         log.info("Order FILLED. OrigQty: {}, BorrowAmount: {}", marginOrderResponse.getOrigQty(), marginOrderResponse.getMarginBuyBorrowAmount());
@@ -71,12 +72,15 @@ public class BinanceMarginOrdersManager {
         swapTransaction.setFinishDate(NtpDateProvider.getAsDate());
 
         setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
+
+        return swapTransaction;
     }
 
-    public void closePosition(SwapPosition position, String pair, double quantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
+    public void closePosition(SwapPosition position, double requestedPrice, String pair, double quantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
         SwapTransaction swapTransaction = new SwapTransaction(quantity, null, TransactionType.BINANCE_MARGIN_CLOSE, pair);
         swapTransaction.setPositionId(position.getId());
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
+        swapTransaction.setRequestedPrice(requestedPrice);
         swapTransactionRepository.save(swapTransaction);
 
         position.setExitTransactionId(swapTransaction.getId());

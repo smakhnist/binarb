@@ -50,7 +50,7 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
         String pair = "MATICBUSD";
         MarginOrderResponse marginOrderOpen = binanceDirectApiService.marginOrder(pair, OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
 
-        MarginOrderResponse marginOrderClose = binanceDirectApiService.marginOrder(pair, OrderSide.BUY, OrderType.MARKET, marginOrderOpen.getOrigQty(), null, SideEffectType.AUTO_REPAY);
+        MarginOrderResponse marginOrderClose = binanceDirectApiService.marginOrder(pair, OrderSide.BUY, OrderType.MARKET, marginOrderOpen.getMarginBuyBorrowAmount(), null, SideEffectType.AUTO_REPAY);
 
         System.out.println(marginOrderOpen);
         System.out.println(marginOrderClose);
