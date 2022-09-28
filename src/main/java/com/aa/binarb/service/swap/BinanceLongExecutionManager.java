@@ -71,6 +71,10 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
 
         Assert.notNull(targetProfit, "targetProfit is null");
 
+        if (priceRecord.getIsPrimaryUpdate()) {
+            return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
+        }
+
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         if (targetProfit.getTargetProfitPercent() >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfit.getTargetProfitPercent(), instrument.getPair());
