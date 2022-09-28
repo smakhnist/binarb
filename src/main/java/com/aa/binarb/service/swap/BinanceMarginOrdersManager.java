@@ -67,6 +67,7 @@ public class BinanceMarginOrdersManager {
         swapCoreInfo.setFeeUsd(calculateExchangeCommissionsUsd(marginOrderResponse));
 
         swapTransaction.setSwapCoreInfo(swapCoreInfo);
+        swapTransaction.setRequestedAmountIn(marginOrderResponse.getCummulativeQuoteQty());
         swapTransaction.setActualAmountOut(marginOrderResponse.getOrigQty());
         double price = marginOrderResponse.getCummulativeQuoteQty() / marginOrderResponse.getOrigQty();
         swapTransaction.setExecutionPrice(price);
