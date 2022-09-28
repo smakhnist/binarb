@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 
 @Service
-@Conditional(StrategyType.DEX_ARBITRAGE_OR_SPREAD_HUNT_CONDITION.class)
-@ConditionalOnExpression
+
+@Conditional(StrategyType.DEX_ARBITRAGE_OR_SPREAD_HUNT_OR_PRICE_RECORDER_CONDITION.class)
 public class DefaultInstrumentsFilter extends AbstractInstrumentsFilter{
 }

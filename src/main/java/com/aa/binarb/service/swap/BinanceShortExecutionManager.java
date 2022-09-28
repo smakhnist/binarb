@@ -100,7 +100,6 @@ public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager
         double trailingStopPrice = trailingPriceMap.get(position.getInstrument());
         double bidPrice = priceRecord.getBenchmarkQuote().getBid();
         double pct = 100 * (bidPrice - trailingStopPrice) / bidPrice;
-        System.out.println(pct);
         if (pct >= TRAILING_STOP_PERCENT) {
             return true;
         } else {

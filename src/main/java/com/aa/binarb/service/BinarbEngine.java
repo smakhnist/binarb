@@ -39,7 +39,6 @@ public class BinarbEngine {
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
-    private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
@@ -127,7 +126,7 @@ public class BinarbEngine {
                 }
             }
         }
-        priceRecorder.save(instrument.getPair(), priceRecord);
+        healthMonitor.getLastPrices().put(instrument.getPair(), priceRecord);
     }
 
     private SwapPosition getActivePosition(String pair) {

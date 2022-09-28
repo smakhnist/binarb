@@ -1,5 +1,6 @@
 package com.aa.binarb.service.support;
 
+import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.util.CurrMaxAvg;
 import lombok.Getter;
 import org.springframework.stereotype.Component;
@@ -11,6 +12,8 @@ import java.util.concurrent.atomic.AtomicLong;
 @Component
 @Getter
 public class HealthMonitor {
+    private final Map<String, PriceRecord> lastPrices = new HashMap<>();
+
     // current diffPercent
     private final Map<String, Double> currentDiffPercent = new HashMap<>();
 

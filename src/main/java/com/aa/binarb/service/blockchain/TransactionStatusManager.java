@@ -1,7 +1,6 @@
 package com.aa.binarb.service.blockchain;
 
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
@@ -11,7 +10,6 @@ import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.PriceRecorder;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
@@ -43,7 +41,6 @@ public class TransactionStatusManager {
     private final SwapPositionRepository swapPositionRepository;
     private final BlockchainTransactionInfoService blockchainTransactionInfoService;
     private final TelegramSender telegramSender;
-    private final PriceRecorder priceRecorder;
     private final AuditService auditService;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final InstrumentService instrumentService;
