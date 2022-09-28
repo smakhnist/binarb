@@ -38,7 +38,7 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Test
     @Disabled
     public void testMarginOrder() {
-        MarginOrderResponse marginOrder = binanceDirectApiService.marginOrder("MATICBUSD", OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+        MarginOrderResponse marginOrder = binanceDirectApiService.marginOrder("MATICBUSD", OrderSide.BUY, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
 
         System.out.println(marginOrder);
 

@@ -6,10 +6,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 
-@Conditional(StrategyType.BINANCE_SHORT_CONDITION.class)
+@Conditional(StrategyType.BINANCE_LONG_OR_BINANCE_SHORT_CONDITION.class)
 @Service
 @RequiredArgsConstructor
-public class BinanceShortInstrumentFilter extends AbstractInstrumentsFilter {
+public class BinanceMarginTradingInstrumentFilter extends AbstractInstrumentsFilter {
 
     private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
 

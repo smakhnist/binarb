@@ -92,7 +92,7 @@ public class BalanceManager {
 
     private void updateBalancesCache() {
         balancesCache.clear();
-        if (strategyType.equals(StrategyType.BINANCE_SHORT)) {
+        if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG)) {
             balancesCache.add(Balance.builder()
                     .balance(getBinanceBnbBalance())
                     .requiredBalance(REQUIRED_BINANCE_BNB_BALANCE)

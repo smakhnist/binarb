@@ -39,7 +39,6 @@ import org.springframework.util.CollectionUtils;
 @Slf4j
 public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager {
     private final BinanceMarginOrdersManager binanceMarginOrdersManager;
-    private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
 
     @ReloadableValue("${binarb.trading.max.holding.seconds}")
     private Integer MAX_HOLDING_SECONDS;
@@ -53,10 +52,9 @@ public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager
     private final Map<String, Double> trailingPriceMap = new HashMap<>();
 
     public BinanceShortExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                       HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceMarginOrdersManager binanceMarginOrdersManager, BinanceInstrumentsInfoService binanceInstrumentsInfoService) {
+                                       HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceMarginOrdersManager binanceMarginOrdersManager) {
         super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
         this.binanceMarginOrdersManager = binanceMarginOrdersManager;
-        this.binanceInstrumentsInfoService = binanceInstrumentsInfoService;
     }
 
     @Override

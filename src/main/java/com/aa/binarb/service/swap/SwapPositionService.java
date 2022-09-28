@@ -81,6 +81,8 @@ public class SwapPositionService {
                 return 0.0;
             case BINANCE_SHORT:
                 return (entryTransaction.getActualAmountOut() * (priceRecord.getBenchmarkQuote().getAsk()) - entryTransaction.getRequestedAmountIn());
+            case BINANCE_LONG:
+                return (entryTransaction.getActualAmountOut() * (priceRecord.getBenchmarkQuote().getBid()) - entryTransaction.getRequestedAmountIn());
             default:
                 throw new IllegalStateException(String.format("Unsupported strategyType %s", strategyType));
         }

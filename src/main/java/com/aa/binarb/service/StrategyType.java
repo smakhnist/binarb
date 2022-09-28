@@ -12,6 +12,7 @@ public enum StrategyType {
     SPREAD_HUNT,
     BINANCE_EXIT,
     BINANCE_SHORT,
+    BINANCE_LONG,
     PRICE_RECORDER,
     DEX_ARBITRAGE;
 
@@ -43,6 +44,20 @@ public enum StrategyType {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             return getStrategyType(context) == BINANCE_SHORT;
+        }
+    }
+
+    public static class BINANCE_LONG_CONDITION implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return getStrategyType(context) == BINANCE_LONG;
+        }
+    }
+
+    public static class BINANCE_LONG_OR_BINANCE_SHORT_CONDITION implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return getStrategyType(context) == BINANCE_LONG || getStrategyType(context) == BINANCE_SHORT;
         }
     }
 

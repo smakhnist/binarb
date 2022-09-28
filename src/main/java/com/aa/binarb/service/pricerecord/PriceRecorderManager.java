@@ -20,6 +20,9 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.concurrent.ThreadPoolExecutor;
 
 
@@ -28,7 +31,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 @Slf4j
 public class PriceRecorderManager extends AbstractBinarbExecutionManager {
 
-    private static final String COLLECTION_NAME_PREFIX = "RECORDS_";
+    private static final String COLLECTION_NAME_FORMAT = "RECORDS_%s_%s";
+    private static final DateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd");
     private final MongoTemplate mongoTemplate;
     private final ThreadPoolExecutor executor = ThreadUtil.newSingleThreadExecutorExposed();
 
@@ -48,7 +52,7 @@ public class PriceRecorderManager extends AbstractBinarbExecutionManager {
             priceRecord.setPrimaryDexOfferRT(null);
         }
 
-        executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrument.getPair())));
+        executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrument.getPair(), priceRecord.getCreatedDate())));
 
         return CheckEntryPositionResponse.noEntry(0);
     }
@@ -68,8 +72,8 @@ public class PriceRecorderManager extends AbstractBinarbExecutionManager {
 
     }
 
-    private String collectionName(String pair) {
-        return COLLECTION_NAME_PREFIX + pair;
+    private String collectionName(String pair, Date date) {
+        return String.format(COLLECTION_NAME_FORMAT, DATE_FORMAT.format(date), pair);
     }
 
 }

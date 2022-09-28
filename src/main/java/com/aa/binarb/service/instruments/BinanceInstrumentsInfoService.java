@@ -42,7 +42,7 @@ public class BinanceInstrumentsInfoService {
             }
         }
 
-        if (strategyType.equals(StrategyType.BINANCE_SHORT)) {
+        if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG)) {
             ExchangeInfoObject exchangeInfoObject = binanceDirectApiService.getExchangeInfo();
             for (ExchangeInfoSymbolObject exchangeInfoSymbolObject : exchangeInfoObject.getSymbols()) {
                 symbolInfoMap.put(exchangeInfoSymbolObject.getSymbol(), exchangeInfoSymbolObject);

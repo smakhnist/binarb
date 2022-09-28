@@ -42,7 +42,8 @@ public class BinanceMarginOrdersManager {
 
         position.setEntryTransactionId(swapTransaction.getId());
         swapPositionRepository.save(position);
-        MarginOrderResponse marginOrderResponse;
+        MarginOrderResponse marginOrderResponse;;
+
         try {
             marginOrderResponse = binanceDirectApiService.marginOrder(pair, orderSide, OrderType.MARKET, null, quantity, SideEffectType.MARGIN_BUY);
         } catch (Exception e) {
