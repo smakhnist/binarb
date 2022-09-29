@@ -45,7 +45,7 @@ public class BinanceInstrumentsInfoService {
 
         if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG)) {
             List<CrossMarginDataObject> crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
-            
+
             for (CrossMarginDataObject crossMarginDataObject : crossMarginDataObjects) {
                 crossMarginMap.put(crossMarginDataObject.getCoin(), crossMarginDataObject);
                 marginablePairs.addAll(crossMarginDataObject.getMarginablePairs());

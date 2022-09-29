@@ -69,6 +69,7 @@ public class BinanceMarginOrdersManager {
         }
 
         if (!marginOrderResponse.getStatus().equals(OrderStatus.FILLED))  {
+            binanceDirectApiService.repay(instrument.getBaseCurrency(), quantity);
             String error = String.format("Order status is not FILLED. Status %s", marginOrderResponse.getStatus());
             log.error(error);
             swapTransaction.setErrorReason(error);
