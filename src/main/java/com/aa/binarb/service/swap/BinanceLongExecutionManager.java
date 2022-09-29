@@ -99,6 +99,11 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
 
     @Override
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
+        long positionSeconds = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000;
+        if (position.getPositionStatus() == PositionStatus.BINANCE_OPEN_DONE && positionSeconds >= MAX_HOLDING_SECONDS) {
+            return true;
+        }
+
         double trailingStopPrice = trailingPriceMap.get(position.getInstrument());
         double askPrice = priceRecord.getBenchmarkQuote().getAsk();
         double pct = 100 * (trailingStopPrice - askPrice) / trailingStopPrice;
@@ -141,7 +146,7 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
         log.info("Open position for {} with size: {}", instrument.getPair(), tradeSize);
 
         SwapTransaction swapTransaction = binanceMarginOrdersManager.openPosition(swapPosition,
-                entryPriceRecord.getBenchmarkQuote().getAsk(),instrument.getPair(),
+                entryPriceRecord.getBenchmarkQuote().getAsk(), instrument,
                 tradeSize, OrderSide.BUY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_OPEN_DONE, PositionStatus.BINANCE_OPEN_FAILED));
 

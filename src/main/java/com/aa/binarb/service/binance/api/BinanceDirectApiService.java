@@ -135,6 +135,20 @@ public class BinanceDirectApiService {
         }
     }
 
+    public long loan(String coin, double amount) {
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "asset", coin,
+                "amount", amount,
+                "timestamp", NtpDateProvider.getAsLong()));
+
+        final String url = ENDPOINT + "/sapi/v1/margin/loan";
+
+        signParams(parameters);
+        Map<String, Long> response = restCaller.callForObject(url, HttpMethod.POST, headers, parameters, Map.class);
+
+        return response.get("tranId");
+    }
+
     public MarginOrderResponse marginOrder(String pair, OrderSide side, OrderType orderType, Double quantity, Double quoteOrderQty ,
                                            SideEffectType sideEffectType) {
         Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
