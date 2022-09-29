@@ -158,7 +158,7 @@ public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager
     @Override
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
         if (position.getPositionStatus() != PositionStatus.BINANCE_OPEN_DONE &&
-                position.getPositionStatus() != PositionStatus.BINANCE_OPEN_FAILED) {
+                position.getPositionStatus() != PositionStatus.BINANCE_CLOSE_FAILED) {
             throw new IllegalStateException("You're trying to close position for which did not open margin order");
         }
 

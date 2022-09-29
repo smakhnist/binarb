@@ -50,8 +50,18 @@ public class BinanceMarginOrdersManager {
 
         try {
             binanceDirectApiService.loan(instrument.getBaseCurrency(), quantity);
+        } catch (Exception e) {
+            swapTransaction.setErrorReason(e.getMessage());
+            log.error("Exception during loan asset", e);
+            setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
+            return swapTransaction;
+        }
+
+        try {
+            log.info("Send order for {} with qty: {}", instrument.getPair(), quantity);
             marginOrderResponse = binanceDirectApiService.marginOrder(instrument.getPair(), orderSide, OrderType.MARKET, quantity, null, SideEffectType.NO_SIDE_EFFECT);
         } catch (Exception e) {
+            binanceDirectApiService.repay(instrument.getBaseCurrency(), quantity);
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during open margin order", e);
             setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
