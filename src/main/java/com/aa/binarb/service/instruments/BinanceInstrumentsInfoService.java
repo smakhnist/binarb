@@ -12,6 +12,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,7 @@ public class BinanceInstrumentsInfoService {
     private static final String NETWORK = "BSC";
 
     private final Map<String, NetworkInformationObject> coinInfoMap = new HashMap<>();
-    private final Map<String, ExchangeInfoSymbolObject> symbolInfoMap = new HashMap<>();
+    private final List<String> marginablePairs = new ArrayList<>();
     private final Map<String, CrossMarginDataObject> crossMarginMap = new HashMap<>();
 
     @PostConstruct
@@ -43,10 +44,8 @@ public class BinanceInstrumentsInfoService {
         }
 
         if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG)) {
-            ExchangeInfoObject exchangeInfoObject = binanceDirectApiService.getExchangeInfo();
-            for (ExchangeInfoSymbolObject exchangeInfoSymbolObject : exchangeInfoObject.getSymbols()) {
-                symbolInfoMap.put(exchangeInfoSymbolObject.getSymbol(), exchangeInfoSymbolObject);
-            }
+            List<CrossMarginDataObject> crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
+            crossMarginDataObjects.forEach(crossMarginDataObject -> marginablePairs.addAll(crossMarginDataObject.getMarginablePairs()));
 
             List<CrossMarginDataObject> crossMarginDataObjectList = binanceDirectApiService.getCrossMarginInfo();
             for (CrossMarginDataObject crossMarginDataObject : crossMarginDataObjectList) {
@@ -59,8 +58,8 @@ public class BinanceInstrumentsInfoService {
         return coinInfoMap.get(coin);
     }
 
-    public ExchangeInfoSymbolObject getExchangeSymbolInfo(String pair) {
-        return symbolInfoMap.get(pair);
+    public boolean isMarginablePair(String pair) {
+        return marginablePairs.contains(pair);
     }
 
     public CrossMarginDataObject getMarginCoinInfo(String coin) {

@@ -17,8 +17,7 @@ public class BinanceMarginTradingInstrumentFilter extends AbstractInstrumentsFil
     public boolean isAllowPair(String pair) {
         boolean allow = super.isAllowPair(pair);
         if (allow) {
-            ExchangeInfoSymbolObject exchangeInfoSymbolObject = binanceInstrumentsInfoService.getExchangeSymbolInfo(pair);
-            allow = exchangeInfoSymbolObject != null && exchangeInfoSymbolObject.getIsMarginTradingAllowed();
+            allow = binanceInstrumentsInfoService.isMarginablePair(pair);
         }
         return allow;
     }
