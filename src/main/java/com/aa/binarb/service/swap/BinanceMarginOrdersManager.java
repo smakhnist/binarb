@@ -36,7 +36,7 @@ public class BinanceMarginOrdersManager {
     private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
 
     public SwapTransaction openPosition(SwapPosition position, double requestedPrice, Instrument instrument, double quoteQuantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
-
+        String loanCoin = OrderSide.BUY.equals(orderSide) ? instrument.getQuoteCurrency() : instrument.getBaseCurrency();
         double quantity = DecimalUtil.floor(quoteQuantity / requestedPrice, instrument.getBinanceExchangeStepSize());
         SwapTransaction swapTransaction = new SwapTransaction(quantity, null, TransactionType.BINANCE_MARGIN_OPEN, instrument.getPair());
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
@@ -49,7 +49,7 @@ public class BinanceMarginOrdersManager {
         MarginOrderResponse marginOrderResponse;;
 
         try {
-            binanceDirectApiService.loan(instrument.getBaseCurrency(), quantity);
+            binanceDirectApiService.loan(loanCoin, quantity);
         } catch (Exception e) {
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during loan asset", e);
@@ -61,7 +61,7 @@ public class BinanceMarginOrdersManager {
             log.info("Send order for {} with qty: {}", instrument.getPair(), quantity);
             marginOrderResponse = binanceDirectApiService.marginOrder(instrument.getPair(), orderSide, OrderType.MARKET, quantity, null, SideEffectType.NO_SIDE_EFFECT);
         } catch (Exception e) {
-            binanceDirectApiService.repay(instrument.getBaseCurrency(), quantity);
+            binanceDirectApiService.repay(loanCoin, quantity);
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during open margin order", e);
             setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
@@ -69,7 +69,7 @@ public class BinanceMarginOrdersManager {
         }
 
         if (!marginOrderResponse.getStatus().equals(OrderStatus.FILLED))  {
-            binanceDirectApiService.repay(instrument.getBaseCurrency(), quantity);
+            binanceDirectApiService.repay(loanCoin, quantity);
             String error = String.format("Order status is not FILLED. Status %s", marginOrderResponse.getStatus());
             log.error(error);
             swapTransaction.setErrorReason(error);
