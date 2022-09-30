@@ -35,10 +35,16 @@ public class BinanceMarginOrdersManager {
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
 
-    public SwapTransaction openPosition(SwapPosition position, double requestedPrice, Instrument instrument, double quoteQuantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
+    public SwapTransaction openPosition(SwapPosition position, double requestedPrice, Instrument instrument, double requestedQuoteQuantity, OrderSide orderSide, TransactionFinishedHandler transactionFinishedHandler) {
+        Double quantity = OrderSide.SELL.equals(orderSide) ? DecimalUtil.floor(requestedQuoteQuantity / requestedPrice, instrument.getBinanceExchangeStepSize()) : null;
+
+        Double quoteQuantity = OrderSide.BUY.equals(orderSide) ? requestedQuoteQuantity : null;
+
         String loanCoin = OrderSide.BUY.equals(orderSide) ? instrument.getQuoteCurrency() : instrument.getBaseCurrency();
-        double quantity = DecimalUtil.floor(quoteQuantity / requestedPrice, instrument.getBinanceExchangeStepSize());
-        SwapTransaction swapTransaction = new SwapTransaction(quantity, null, TransactionType.BINANCE_MARGIN_OPEN, instrument.getPair());
+        double loanQuantity = OrderSide.BUY.equals(orderSide) ? quoteQuantity : quantity;
+
+        SwapTransaction swapTransaction = new SwapTransaction(0.0, null, TransactionType.BINANCE_MARGIN_OPEN, instrument.getPair());
+
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
         swapTransaction.setRequestedPrice(requestedPrice);
         swapTransaction.setPositionId(position.getId());
@@ -49,7 +55,7 @@ public class BinanceMarginOrdersManager {
         MarginOrderResponse marginOrderResponse;;
 
         try {
-            binanceDirectApiService.loan(loanCoin, quantity);
+            binanceDirectApiService.loan(loanCoin, loanQuantity);
         } catch (Exception e) {
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during loan asset", e);
@@ -59,9 +65,9 @@ public class BinanceMarginOrdersManager {
 
         try {
             log.info("Send order for {} with qty: {}", instrument.getPair(), quantity);
-            marginOrderResponse = binanceDirectApiService.marginOrder(instrument.getPair(), orderSide, OrderType.MARKET, quantity, null, SideEffectType.NO_SIDE_EFFECT);
+            marginOrderResponse = binanceDirectApiService.marginOrder(instrument.getPair(), orderSide, OrderType.MARKET, quantity, quoteQuantity, SideEffectType.NO_SIDE_EFFECT);
         } catch (Exception e) {
-            binanceDirectApiService.repay(loanCoin, quantity);
+            binanceDirectApiService.repay(loanCoin, loanQuantity);
             swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception during open margin order", e);
             setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
@@ -69,7 +75,7 @@ public class BinanceMarginOrdersManager {
         }
 
         if (!marginOrderResponse.getStatus().equals(OrderStatus.FILLED))  {
-            binanceDirectApiService.repay(loanCoin, quantity);
+            binanceDirectApiService.repay(loanCoin, loanQuantity);
             String error = String.format("Order status is not FILLED. Status %s", marginOrderResponse.getStatus());
             log.error(error);
             swapTransaction.setErrorReason(error);
