@@ -1,5 +1,6 @@
 package com.aa.binarb.service.pricerecord;
 
+import com.aa.binarb.domain.DexPriceRecord;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
@@ -45,15 +46,14 @@ public class PriceRecorderManager extends AbstractBinarbExecutionManager {
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
         if (priceRecord.getIsPrimaryUpdate()) {
-            priceRecord.setBenchmarkQuote(null);
-            priceRecord.setBenchmarkDate(null);
-        } else {
-            priceRecord.setDexOfferDate(null);
-            priceRecord.setPrimaryDexOfferRT(null);
+            DexPriceRecord dexPriceRecord = new DexPriceRecord();
+            dexPriceRecord.setBidLevels(priceRecord.getPrimaryDexOfferRT().getBidLevels());
+            dexPriceRecord.setAskLevels(priceRecord.getPrimaryDexOfferRT().getAskLevels());
+            dexPriceRecord.setTime(new Date(priceRecord.getPrimaryDexOfferRT().getDepartureTime()));
+            dexPriceRecord.setLatestChangeBlockNumber(priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
+
+            executor.execute(() -> mongoTemplate.save(dexPriceRecord, collectionName(instrument.getPair(), dexPriceRecord.getTime())));
         }
-
-        executor.execute(() -> mongoTemplate.save(priceRecord, collectionName(instrument.getPair(), priceRecord.getCreatedDate())));
-
         return CheckEntryPositionResponse.noEntry(0);
     }
 
