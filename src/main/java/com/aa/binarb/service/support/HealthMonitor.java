@@ -25,12 +25,8 @@ public class HealthMonitor {
 
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
-    private final CurrMaxAvg priceRecorderQueueSize = new CurrMaxAvg();
-
     public void reset(){
         currentDiffPercent.clear();
-
-        priceRecorderQueueSize.reset();
 
         multiDexRequestCallTime.reset();
 
