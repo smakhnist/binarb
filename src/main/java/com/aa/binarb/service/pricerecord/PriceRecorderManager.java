@@ -52,7 +52,7 @@ public class PriceRecorderManager extends AbstractBinarbExecutionManager {
             dexPriceRecord.setTime(priceRecord.getCreatedDate());
             dexPriceRecord.setLatestChangeBlockNumber(priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
 
-            executor.execute(() -> mongoTemplate.save(dexPriceRecord, collectionName(instrument.getPair(), dexPriceRecord.getTime())));
+            executor.execute(() -> mongoTemplate.save(dexPriceRecord, collectionName(instrument.getPair(), priceRecord.getCreatedDate())));
         }
         return CheckEntryPositionResponse.noEntry(0);
     }
