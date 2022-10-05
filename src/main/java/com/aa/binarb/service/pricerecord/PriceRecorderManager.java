@@ -73,7 +73,7 @@ public class PriceRecorderManager extends AbstractBinarbExecutionManager {
     }
 
     private String collectionName(String pair, Date date) {
-        return String.format(COLLECTION_NAME_FORMAT, DATE_FORMAT.format(date), pair);
+        return String.format(COLLECTION_NAME_FORMAT, pair, DATE_FORMAT.format(date));
     }
 
 }
