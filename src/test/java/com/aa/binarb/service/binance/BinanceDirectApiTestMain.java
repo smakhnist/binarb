@@ -4,9 +4,15 @@ import com.aa.binarb.junit.OnSpringBootTest;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.AllCoinsInformationObject;
+import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
+import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
+import com.aa.binarb.service.binance.dto.MarginOrderResponse;
+import com.aa.binarb.service.binance.dto.OrderType;
+import com.aa.binarb.service.binance.dto.SideEffectType;
+import com.aa.binarb.service.binance.dto.TimeInForceType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
-import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
+import com.aa.ira.pure.execution.api.OrderSide;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +34,29 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
         System.out.println(withdrawHistoryObject);
 
     }
+
+    @Test
+    @Disabled
+    public void testMarginOrder() {
+        MarginOrderResponse marginOrder = binanceDirectApiService.marginOrder("MATICBUSD", OrderSide.BUY, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+
+        System.out.println(marginOrder);
+
+    }
+
+    @Test
+    @Disabled
+    public void testOpenAndCloseMarginOrder() {
+        String pair = "MATICBUSD";
+        MarginOrderResponse marginOrderOpen = binanceDirectApiService.marginOrder(pair, OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+
+        MarginOrderResponse marginOrderClose = binanceDirectApiService.marginOrder(pair, OrderSide.BUY, OrderType.MARKET, marginOrderOpen.getMarginBuyBorrowAmount(), null, SideEffectType.AUTO_REPAY);
+
+        System.out.println(marginOrderOpen);
+        System.out.println(marginOrderClose);
+
+    }
+
     @Test
     @Disabled
     public void testDepositHistory() {
@@ -43,6 +72,24 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
         AccountInformationObject accountInformationObject = binanceDirectApiService.getAccountInfo();
 
         System.out.println(accountInformationObject);
+
+    }
+
+    @Test
+    @Disabled
+    public void testExchangeInfo() {
+        ExchangeInfoObject exchangeInfoObject = binanceDirectApiService.getExchangeInfo();
+
+        System.out.println(exchangeInfoObject);
+
+    }
+
+    @Test
+    @Disabled
+    public void testCrossMarginInfo() {
+        List<CrossMarginDataObject>  crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
+
+        System.out.println(crossMarginDataObjects);
 
     }
 

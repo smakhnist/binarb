@@ -10,7 +10,6 @@ import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
-import com.aa.binarb.service.audit.AuditType;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.dexrt.DexRTDexArbService;
@@ -21,18 +20,11 @@ import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexArbResponseOffers;
 import com.aa.dexrt.api.DexOfferLevel;
-import com.aa.dexrt.api.DexOfferRT;
-import com.aa.dexrt.api.DexPathItem;
-import lombok.AllArgsConstructor;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 

@@ -8,7 +8,6 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.repository.SwapTransactionRepository;
-import com.aa.binarb.service.PriceRecorder;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.util.CurrMaxAvg;
 import com.aa.binarb.util.ReflectionUtil;
@@ -30,7 +29,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DtoMapper {
     private final SwapTransactionRepository swapTransactionRepository;
-    private final PriceRecorder priceRecorder;
+    private final HealthMonitor healthMonitor;
 
     public SwapTransactionDto toDto(SwapTransaction swapTransaction) throws InvocationTargetException, IllegalAccessException {
         SwapTransactionDto swapTransactionDto = new SwapTransactionDto();
@@ -61,10 +60,12 @@ public class DtoMapper {
             SwapTransactionDto swapTransactionDto = toDto(swapTransaction);
             switch (swapTransaction.getTransactionType()){
                 case ENTRY:
+                case BINANCE_MARGIN_OPEN:
                     swapPosition.setEntryTransaction(swapTransactionDto);
                     break;
                 case EXIT:
                 case BINANCE_CEX_EXECUTION:
+                case BINANCE_MARGIN_CLOSE:
                     swapPosition.setExitTransaction(swapTransactionDto);
                     break;
                 case BINANCE_TRANSFER:
@@ -96,11 +97,10 @@ public class DtoMapper {
         HealthMonitorDto healthMonitorDto = new HealthMonitorDto();
 
         healthMonitorDto.setLastDexRTUpdateTime(new Date(healthMonitor.getLastDexRTUpdateTime().get()));
-        healthMonitorDto.setPriceRecorderQueueSize(toDto(healthMonitor.getPriceRecorderQueueSize()));
 
         // instruments statistics
         Map<String, Double> diffPercentDto = healthMonitor.getCurrentDiffPercent().entrySet().stream().collect(Collectors
-                .toMap(entry -> entry.getKey().toString(), Map.Entry::getValue, (a, b) -> b, () -> new HashMap<>(healthMonitor.getCurrentDiffPercent().size())));
+                .toMap(entry -> entry.getKey(), Map.Entry::getValue, (a, b) -> b, () -> new HashMap<>(healthMonitor.getCurrentDiffPercent().size())));
         healthMonitorDto.setCurrentDiffPercent(diffPercentDto);
 
         healthMonitorDto.setMultiDexRequestCallTime(toDto(healthMonitor.getMultiDexRequestCallTime()));
@@ -115,7 +115,7 @@ public class DtoMapper {
 
         Map<String, Long> currentTimeLagSeconds = new HashMap<>();
 
-        Map<String, PriceRecord> lastPrices = priceRecorder.getLastPrices();
+        Map<String, PriceRecord> lastPrices = healthMonitor.getLastPrices();
         for (Map.Entry<String, PriceRecord> entry : lastPrices.entrySet()) {
             String instrument = entry.getKey();
             PriceRecord priceRecord = entry.getValue();

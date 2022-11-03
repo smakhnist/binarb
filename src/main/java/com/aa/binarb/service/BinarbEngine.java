@@ -39,7 +39,6 @@ public class BinarbEngine {
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
     private final SwapPositionCustomRepository swapPositionCustomRepository;
-    private final PriceRecorder priceRecorder;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
@@ -65,24 +64,12 @@ public class BinarbEngine {
     @PostConstruct
     private void init() {
         List<Instrument> instruments = instrumentService.getInstruments();
-        List<String> filteredOut = new ArrayList<>();
-        for (Iterator<Instrument> iterator = instruments.iterator(); iterator.hasNext(); ) {
-            Instrument i = iterator.next();
-            if (!instrumentsFilter.isAllowInstrument(i)) {
-                filteredOut.add(i.getPair());
-                iterator.remove();
-            }
-        }
-        if (!filteredOut.isEmpty()) {
-            log.info("following pairs will be excluded by instrumentsFilter {}", filteredOut);
-        }
-
-        Set<String> supportedPairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
+        Set<String> pairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
 
         List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
 
         for (SwapPosition swapPosition : activePositionsList) {
-            if (supportedPairs.contains(swapPosition.getInstrument())) {
+            if ( pairs.contains(swapPosition.getInstrument())) {
                 log.info("Active position {} with id {} has been restored on starting", swapPosition.getInstrument(), swapPosition.getId());
                 activePositions.put(swapPosition.getInstrument(), new ActivePositionInfo(swapPosition.getId(), swapPosition.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
             }
@@ -139,7 +126,7 @@ public class BinarbEngine {
                 }
             }
         }
-        priceRecorder.save(instrument.getPair(), priceRecord);
+        healthMonitor.getLastPrices().put(instrument.getPair(), priceRecord);
     }
 
     private SwapPosition getActivePosition(String pair) {
@@ -162,7 +149,7 @@ public class BinarbEngine {
         } else {
             SwapPosition swapPosition = swapPositionOptional.get();
 
-            if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR) {
+            if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR || swapPosition.getPositionStatus() == PositionStatus.BINANCE_OPEN_FAILED) {
                 removeActivePosition(pair);
 
                 errorPositions.putIfAbsent(pair, new ArrayList<>());

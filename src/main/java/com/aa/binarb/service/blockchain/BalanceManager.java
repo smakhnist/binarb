@@ -92,40 +92,50 @@ public class BalanceManager {
 
     private void updateBalancesCache() {
         balancesCache.clear();
-        for (Map.Entry<String, String> coinEntry : ConfigurationConstants.QUOTE_CURRENCY_TOKENS.entrySet()) {
-            String name = coinEntry.getKey();
-            String tokenId = coinEntry.getValue();
-            if (name.equals("BNB") && strategyType.equals(StrategyType.BINANCE_EXIT)) {
-                continue;
-            }
-
-            balancesCache.add(Balance.builder()
-                    .balance(getTokenBalance(tokenId))
-                    .requiredBalance(TRADESIZE.get(name).doubleValue())
-                    .name(name)
-                    .build());
-        }
-
-        if (USE_CHI) {
-            balancesCache.add(Balance.builder()
-                    .balance(getTokenBalance(ConfigurationConstants.CHI_ADDRESS))
-                    .requiredBalance(REQUIRED_CHI_BALANCE)
-                    .name("CHI")
-                    .build());
-        }
-
-        balancesCache.add(Balance.builder()
-                .balance(getWalletBnbBalance())
-                .requiredBalance(REQUIRED_WALLET_BNB_BALANCE)
-                .name("WALLET BNB")
-                .build());
-
-        if (strategyType.equals(StrategyType.BINANCE_EXIT)) {
+        if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG)) {
             balancesCache.add(Balance.builder()
                     .balance(getBinanceBnbBalance())
                     .requiredBalance(REQUIRED_BINANCE_BNB_BALANCE)
                     .name("BINANCE BNB")
                     .build());
+            // TODO
+
+        }else {
+            for (Map.Entry<String, String> coinEntry : ConfigurationConstants.QUOTE_CURRENCY_TOKENS.entrySet()) {
+                String name = coinEntry.getKey();
+                String tokenId = coinEntry.getValue();
+                if (name.equals("BNB") && strategyType.equals(StrategyType.BINANCE_EXIT)) {
+                    continue;
+                }
+
+                balancesCache.add(Balance.builder()
+                        .balance(getTokenBalance(tokenId))
+                        .requiredBalance(TRADESIZE.get(name).doubleValue())
+                        .name(name)
+                        .build());
+            }
+
+            if (USE_CHI) {
+                balancesCache.add(Balance.builder()
+                        .balance(getTokenBalance(ConfigurationConstants.CHI_ADDRESS))
+                        .requiredBalance(REQUIRED_CHI_BALANCE)
+                        .name("CHI")
+                        .build());
+            }
+
+            balancesCache.add(Balance.builder()
+                    .balance(getWalletBnbBalance())
+                    .requiredBalance(REQUIRED_WALLET_BNB_BALANCE)
+                    .name("WALLET BNB")
+                    .build());
+
+            if (strategyType.equals(StrategyType.BINANCE_EXIT)) {
+                balancesCache.add(Balance.builder()
+                        .balance(getBinanceBnbBalance())
+                        .requiredBalance(REQUIRED_BINANCE_BNB_BALANCE)
+                        .name("BINANCE BNB")
+                        .build());
+            }
         }
 
         lastUpdatedTime = System.currentTimeMillis();

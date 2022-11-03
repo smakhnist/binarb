@@ -11,6 +11,9 @@ import java.util.Objects;
 public enum StrategyType {
     SPREAD_HUNT,
     BINANCE_EXIT,
+    BINANCE_SHORT,
+    BINANCE_LONG,
+    PRICE_RECORDER,
     DEX_ARBITRAGE;
 
     public static final String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";
@@ -37,10 +40,38 @@ public enum StrategyType {
         }
     }
 
-    public static class DEX_ARBITRAGE_OR_SPREAD_HUNT_CONDITION implements Condition {
+    public static class BINANCE_SHORT_CONDITION implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return getStrategyType(context) == SPREAD_HUNT || getStrategyType(context) == DEX_ARBITRAGE;
+            return getStrategyType(context) == BINANCE_SHORT;
+        }
+    }
+
+    public static class BINANCE_LONG_CONDITION implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return getStrategyType(context) == BINANCE_LONG;
+        }
+    }
+
+    public static class BINANCE_LONG_OR_BINANCE_SHORT_CONDITION implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return getStrategyType(context) == BINANCE_LONG || getStrategyType(context) == BINANCE_SHORT;
+        }
+    }
+
+    public static class PRICE_RECORDER_CONDITION implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return getStrategyType(context) == PRICE_RECORDER;
+        }
+    }
+
+    public static class DEX_ARBITRAGE_OR_SPREAD_HUNT_OR_PRICE_RECORDER_CONDITION implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return getStrategyType(context) == SPREAD_HUNT || getStrategyType(context) == DEX_ARBITRAGE || getStrategyType(context) == PRICE_RECORDER;
         }
     }
 

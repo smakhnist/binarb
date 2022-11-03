@@ -21,5 +21,4 @@ public class HealthMonitorDto {
     private CurrMaxAvgDto dexArbRequestCallTime;
     private CurrMaxAvgDto dexArbCallsPerBlock;
     private Map<String, Long> currentTimeLagSeconds;
-    private CurrMaxAvgDto priceRecorderQueueSize;
 }

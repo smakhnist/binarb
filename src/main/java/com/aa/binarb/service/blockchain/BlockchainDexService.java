@@ -74,7 +74,7 @@ public class BlockchainDexService {
     @Value("${blockchain.trading.node.url}")
     private String NODE_URL;
 
-    @Value("#{${blockchain.additional.swap.nodes}}")
+    @Value("#{${blockchain.additional.swap.nodes:{}}}")
     private List<Map<String, String>> ADDITIONAL_NODES_URL;
 
     @Value("${blockchain.trading.node.authorization.login}")
