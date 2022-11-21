@@ -24,6 +24,7 @@ import com.aa.ira.common.template.TemplateUtils;
 import com.aa.ira.notifier.TelegramSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.java_websocket.exceptions.WebsocketNotConnectedException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -83,6 +84,9 @@ public class TransactionStatusManager {
                     auditService.audit(AuditType.SWAP_ERROR, "Transaction error", instrument.getPair());
 
                 }
+            } catch (WebsocketNotConnectedException we) {
+                // skip and try again later if ws connect error
+                log.error("WebsocketNotConnectedException on processing transaction status", we);
             } catch (Exception e) {
                 log.error("Error on processing transaction status. transaction_hash = '{}'", transactionHash, e);
                 swapTransaction.setErrorReason(String.format("Error during get transaction info: %s", e.getMessage()));

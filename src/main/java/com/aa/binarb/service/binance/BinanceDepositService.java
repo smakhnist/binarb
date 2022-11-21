@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -36,7 +37,7 @@ public class BinanceDepositService {
     private final BinanceDirectApiService binanceDirectApiService;
     private final BlockchainTransferService blockchainTransferService;
 
-    private final List<SwapTransaction> pendingTransactions = new ArrayList<>();
+    private final List<SwapTransaction> pendingTransactions = Collections.synchronizedList(new ArrayList<>());
     private final Map<String, SwapPosition> positions = new ConcurrentHashMap<>();
     private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
 
