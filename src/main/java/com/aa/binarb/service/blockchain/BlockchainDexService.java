@@ -199,6 +199,21 @@ public class BlockchainDexService {
         return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, path, pairs, fees, baseFees);
     }
 
+    public SwapResponse swapDirectV3(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, DexInfo dexInfo, List<String> path, int gasPrice) {
+        List<String> pairs = new ArrayList<>();
+        List<BigInteger> fees = new ArrayList<>();
+        List<BigInteger> baseFees = new ArrayList<>();
+
+        for (int i = 0; i < path.size() - 1; i++) {
+            String pairId = BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo);
+            pairs.add(pairId);
+            DexCommissions dexCommissions = pairIdToCommissions.get(pairId);
+            fees.add(BigInteger.valueOf(dexCommissions.getDexFeeValue()));
+            baseFees.add(BigInteger.valueOf(dexCommissions.getDexFeeBase()));
+        }
+        return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, path, pairs, fees, baseFees);
+    }
+
     private SwapResponse callSwap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, double gasPrice,
                                   List<String> path, List<String> pairs, List<BigInteger> fees, List<BigInteger> baseFees) {
         SwapResponse swapResponse = new SwapResponse();
