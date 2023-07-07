@@ -2,12 +2,6 @@ package com.aa.binarb.service.blockchain.abi;
 
 import io.reactivex.Flowable;
 import io.reactivex.functions.Function;
-import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.Callable;
 import org.web3j.abi.EventEncoder;
 import org.web3j.abi.TypeReference;
 import org.web3j.abi.datatypes.Address;
@@ -29,6 +23,13 @@ import org.web3j.tx.Contract;
 import org.web3j.tx.TransactionManager;
 import org.web3j.tx.gas.ContractGasProvider;
 
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+
 /**
  * <p>Auto generated code.
  * <p><strong>Do not modify!</strong>
@@ -39,7 +40,7 @@ import org.web3j.tx.gas.ContractGasProvider;
  * <p>Generated with web3j version 1.4.2.
  */
 @SuppressWarnings("rawtypes")
-public class DexFactory extends Contract {
+public class DexFactoryAbi extends Contract {
     public static final String BINARY = "Bin file was not provided";
 
     public static final String FUNC_COLLECTPROTOCOL = "collectProtocol";
@@ -97,20 +98,20 @@ public class DexFactory extends Contract {
     ;
 
     @Deprecated
-    protected DexFactory(String contractAddress, Web3j web3j, Credentials credentials, BigInteger gasPrice, BigInteger gasLimit) {
+    protected DexFactoryAbi(String contractAddress, Web3j web3j, Credentials credentials, BigInteger gasPrice, BigInteger gasLimit) {
         super(BINARY, contractAddress, web3j, credentials, gasPrice, gasLimit);
     }
 
-    protected DexFactory(String contractAddress, Web3j web3j, Credentials credentials, ContractGasProvider contractGasProvider) {
+    protected DexFactoryAbi(String contractAddress, Web3j web3j, Credentials credentials, ContractGasProvider contractGasProvider) {
         super(BINARY, contractAddress, web3j, credentials, contractGasProvider);
     }
 
     @Deprecated
-    protected DexFactory(String contractAddress, Web3j web3j, TransactionManager transactionManager, BigInteger gasPrice, BigInteger gasLimit) {
+    protected DexFactoryAbi(String contractAddress, Web3j web3j, TransactionManager transactionManager, BigInteger gasPrice, BigInteger gasLimit) {
         super(BINARY, contractAddress, web3j, transactionManager, gasPrice, gasLimit);
     }
 
-    protected DexFactory(String contractAddress, Web3j web3j, TransactionManager transactionManager, ContractGasProvider contractGasProvider) {
+    protected DexFactoryAbi(String contractAddress, Web3j web3j, TransactionManager transactionManager, ContractGasProvider contractGasProvider) {
         super(BINARY, contractAddress, web3j, transactionManager, contractGasProvider);
     }
 
@@ -456,21 +457,21 @@ public class DexFactory extends Contract {
     }
 
     @Deprecated
-    public static DexFactory load(String contractAddress, Web3j web3j, Credentials credentials, BigInteger gasPrice, BigInteger gasLimit) {
-        return new DexFactory(contractAddress, web3j, credentials, gasPrice, gasLimit);
+    public static DexFactoryAbi load(String contractAddress, Web3j web3j, Credentials credentials, BigInteger gasPrice, BigInteger gasLimit) {
+        return new DexFactoryAbi(contractAddress, web3j, credentials, gasPrice, gasLimit);
     }
 
     @Deprecated
-    public static DexFactory load(String contractAddress, Web3j web3j, TransactionManager transactionManager, BigInteger gasPrice, BigInteger gasLimit) {
-        return new DexFactory(contractAddress, web3j, transactionManager, gasPrice, gasLimit);
+    public static DexFactoryAbi load(String contractAddress, Web3j web3j, TransactionManager transactionManager, BigInteger gasPrice, BigInteger gasLimit) {
+        return new DexFactoryAbi(contractAddress, web3j, transactionManager, gasPrice, gasLimit);
     }
 
-    public static DexFactory load(String contractAddress, Web3j web3j, Credentials credentials, ContractGasProvider contractGasProvider) {
-        return new DexFactory(contractAddress, web3j, credentials, contractGasProvider);
+    public static DexFactoryAbi load(String contractAddress, Web3j web3j, Credentials credentials, ContractGasProvider contractGasProvider) {
+        return new DexFactoryAbi(contractAddress, web3j, credentials, contractGasProvider);
     }
 
-    public static DexFactory load(String contractAddress, Web3j web3j, TransactionManager transactionManager, ContractGasProvider contractGasProvider) {
-        return new DexFactory(contractAddress, web3j, transactionManager, contractGasProvider);
+    public static DexFactoryAbi load(String contractAddress, Web3j web3j, TransactionManager transactionManager, ContractGasProvider contractGasProvider) {
+        return new DexFactoryAbi(contractAddress, web3j, transactionManager, contractGasProvider);
     }
 
     public static class FeeAmountEnabledEventResponse extends BaseEventResponse {

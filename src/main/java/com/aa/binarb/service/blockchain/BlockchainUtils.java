@@ -4,6 +4,7 @@ import com.aa.binarb.domain.DexInfo;
 import okhttp3.OkHttpClient;
 import org.springframework.util.Base64Utils;
 import org.springframework.util.StringUtils;
+import org.web3j.abi.datatypes.DynamicBytes;
 import org.web3j.crypto.Hash;
 import org.web3j.crypto.Keys;
 import org.web3j.protocol.Web3jService;
@@ -80,16 +81,24 @@ public class BlockchainUtils {
         return service;
     }
 
-    public static String pairFor(String tokenA, String tokenB, DexInfo dexInfo) {
-        List<String> tokens = sortTokens(tokenA, tokenB);
+    public static byte[] buildPackedPath(List<Integer> fees, List<String> path) {
         StringBuilder packed = new StringBuilder();
-        packed.append("ff");
-        packed.append(Numeric.cleanHexPrefix(dexInfo.getFactoryContractTokenId()));
-        packed.append(Numeric.cleanHexPrefix(Hash.sha3(Numeric.cleanHexPrefix(tokens.get(0) + Numeric.cleanHexPrefix(tokens.get(1))))));
-        packed.append(Numeric.cleanHexPrefix(dexInfo.getPairInitHash()));
+        if (fees.size() + 1 != path.size()) {
+            throw new IllegalArgumentException(String.format("Size of fees must be less than one than the size of path. Fees size:%s Path size:%s", fees.size(), path.size()));
+        }
 
-        return Keys.toChecksumAddress(Numeric.prependHexPrefix(Numeric.cleanHexPrefix(Hash.sha3(packed.toString())).substring(24)));
+        packed.append(Numeric.cleanHexPrefix(path.get(0)));
+
+        for (int i = 0; i < path.size() - 1; i++) {
+            String from = path.get(i);
+            int fee = fees.get(i);
+            String to = path.get(i + 1);
+            packed.append(Numeric.toHexStringNoPrefixZeroPadded( BigInteger.valueOf(fee), 6));
+            packed.append(Numeric.cleanHexPrefix(to));
+        }
+        return Numeric.hexStringToByteArray(Numeric.prependHexPrefix(packed.toString()));
     }
+
 
     private static List<String> sortTokens(String tokenA, String tokenB) {
         List<String> tokens = Arrays.asList(Keys.toChecksumAddress(tokenA), Keys.toChecksumAddress(tokenB));

@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.web3j.abi.EventEncoder;
 import org.web3j.abi.EventValues;
+import org.web3j.abi.datatypes.Address;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.methods.response.EthGetTransactionReceipt;
 import org.web3j.protocol.core.methods.response.EthTransaction;
@@ -21,6 +22,7 @@ import org.web3j.protocol.core.methods.response.Log;
 import org.web3j.protocol.core.methods.response.Transaction;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
 import org.web3j.tx.Contract;
+import org.web3j.utils.Numeric;
 
 import javax.annotation.PostConstruct;
 import java.io.IOException;
@@ -94,8 +96,17 @@ public class DefaultBlockchainTransactionInfoService implements BlockchainTransa
             swapCoreInfo.setFromValue(value);
             swapCoreInfo.setToValue(value);
         } else {
-            Log logFrom = transferLogs.get(0);
-            Log logTo = transferLogs.get(transferLogs.size() - 1);
+
+            Address firstTopicReciever = new Address(transferLogs.get(0).getTopics().get(2));
+            Log logFrom;
+            Log logTo;
+            if (firstTopicReciever.toString().equalsIgnoreCase(transactionReceipt.getFrom())) {
+                logFrom = transferLogs.get(transferLogs.size() - 1);
+                logTo = transferLogs.get(0);
+            } else {
+                logFrom = transferLogs.get(0);
+                logTo = transferLogs.get(transferLogs.size() - 1);
+            }
 
             EventValues eventValuesFrom = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logFrom);
             TokenInfo coinFrom = tokenInfoService.getTokenInfo(logFrom.getAddress());
