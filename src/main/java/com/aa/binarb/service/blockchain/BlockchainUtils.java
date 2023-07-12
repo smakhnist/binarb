@@ -4,6 +4,7 @@ import com.aa.binarb.domain.DexInfo;
 import okhttp3.OkHttpClient;
 import org.springframework.util.Base64Utils;
 import org.springframework.util.StringUtils;
+import org.web3j.abi.datatypes.Address;
 import org.web3j.abi.datatypes.DynamicBytes;
 import org.web3j.crypto.Hash;
 import org.web3j.crypto.Keys;
@@ -81,7 +82,7 @@ public class BlockchainUtils {
         return service;
     }
 
-    public static byte[] buildPackedPath(List<Integer> fees, List<String> path) {
+    public static String buildPackedPath(List<Integer> fees, List<String> path) {
         StringBuilder packed = new StringBuilder();
         if (fees.size() + 1 != path.size()) {
             throw new IllegalArgumentException(String.format("Size of fees must be less than one than the size of path. Fees size:%s Path size:%s", fees.size(), path.size()));
@@ -96,7 +97,7 @@ public class BlockchainUtils {
             packed.append(Numeric.toHexStringNoPrefixZeroPadded( BigInteger.valueOf(fee), 6));
             packed.append(Numeric.cleanHexPrefix(to));
         }
-        return Numeric.hexStringToByteArray(Numeric.prependHexPrefix(packed.toString()));
+        return Numeric.prependHexPrefix(packed.toString());
     }
 
 
@@ -106,5 +107,17 @@ public class BlockchainUtils {
             Collections.reverse(tokens);
         }
         return tokens;
+    }
+
+    public static String computePoolAddress(String tokenA, String tokenB, int fee, DexInfo dexInfo) {
+        List<String> tokens = sortTokens(tokenA, tokenB);
+        
+        StringBuilder packed = new StringBuilder();
+        packed.append("ff");
+        packed.append(Numeric.cleanHexPrefix(dexInfo.getDeployerTokenId()));
+        packed.append(Numeric.cleanHexPrefix(Hash.sha3(Numeric.cleanHexPrefix(new Address(256, tokens.get(0)).toString()) + Numeric.cleanHexPrefix(new Address(256, tokens.get(1)).toString()) + Numeric.toHexStringNoPrefixZeroPadded( BigInteger.valueOf(fee), 64))));
+        packed.append(Numeric.cleanHexPrefix(dexInfo.getInitCodeHash()));
+
+        return Keys.toChecksumAddress(Numeric.prependHexPrefix(Numeric.cleanHexPrefix(Hash.sha3(packed.toString())).substring(24)));
     }
 }

@@ -96,16 +96,34 @@ public class DefaultBlockchainTransactionInfoService implements BlockchainTransa
             swapCoreInfo.setFromValue(value);
             swapCoreInfo.setToValue(value);
         } else {
+            String swapContractAddress = transactionReceipt.getTo();
+            Log logFrom = null;
+            Log logTo = null;
 
-            Address firstTopicReciever = new Address(transferLogs.get(0).getTopics().get(2));
-            Log logFrom;
-            Log logTo;
-            if (firstTopicReciever.toString().equalsIgnoreCase(transactionReceipt.getFrom())) {
-                logFrom = transferLogs.get(transferLogs.size() - 1);
-                logTo = transferLogs.get(0);
-            } else {
-                logFrom = transferLogs.get(0);
-                logTo = transferLogs.get(transferLogs.size() - 1);
+            for (int i = 0; i < transferLogs.size(); i++) {
+                Log eventLog = transferLogs.get(i);
+                Address address = new Address(eventLog.getTopics().get(1));
+                if (address.toString().equalsIgnoreCase(swapContractAddress)) {
+                    logFrom = eventLog;
+                    break;
+                }
+            }
+            if (logFrom == null) {
+                throw new RuntimeException("Failed to find logFrom");
+            }
+
+            for (int i = transferLogs.size() - 1; i >= 0; i--) {
+                Log eventLog = transferLogs.get(i);
+                Address address = new Address(eventLog.getTopics().get(2));
+                if (address.toString().equalsIgnoreCase(swapContractAddress)) {
+                    logTo = eventLog;
+                    break;
+                }
+
+            }
+
+            if (logTo == null) {
+                throw new RuntimeException("Failed to find logTo");
             }
 
             EventValues eventValuesFrom = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logFrom);

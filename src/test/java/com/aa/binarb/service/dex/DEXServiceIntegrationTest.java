@@ -26,13 +26,13 @@ public class DEXServiceIntegrationTest extends OnSpringBootTest {
     @Test
     @Disabled
     public void testSwap() {
-//        List<String> path  = new ArrayList<String>(Arrays.asList("0x55d398326f99059fF775485246999027B3197955",
-//                "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
-//                "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"));
-//
-//        SwapResponse swapResponse = blockchainDexService.swapSingleDex(path.get(0), path.get(path.size() - 1), 1, 0.16, DexInfo.BISWAP, path, 0);
-//
-//        System.out.println(swapResponse);
+        List<String> path  = new ArrayList<String>(Arrays.asList("0x55d398326f99059fF775485246999027B3197955",
+                "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+                "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"));
+
+        SwapResponse swapResponse = blockchainDexService.swapSingleDex(path.get(0), path.get(path.size() - 1), 0.05, 0.016, DexInfo.PANCAKESWAP, path, Arrays.asList(500, 500), 3);
+
+        System.out.println(swapResponse);
     }
 
 

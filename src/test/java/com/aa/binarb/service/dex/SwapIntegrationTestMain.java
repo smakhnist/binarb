@@ -6,12 +6,10 @@ import com.aa.binarb.service.blockchain.BlockchainUtils;
 import com.aa.binarb.service.blockchain.abi.DexRouterAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.abi.providers.RouterAbiProvider;
-import jnr.ffi.annotations.In;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
-import org.web3j.abi.datatypes.DynamicBytes;
 import org.web3j.crypto.Credentials;
 import org.web3j.crypto.RawTransaction;
 import org.web3j.protocol.Web3j;
@@ -19,8 +17,8 @@ import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.tx.RawTransactionManager;
 import org.web3j.tx.gas.StaticGasProvider;
 import org.web3j.protocol.core.methods.response.EthSendTransaction;
+import org.web3j.utils.Numeric;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -81,11 +79,7 @@ public class SwapIntegrationTestMain extends OffSpringBootTest {
 
         DexInfo dexInfo = DexInfo.UNISWAP;
 
-        byte[] packedPath = BlockchainUtils.buildPackedPath(fees, path);
-
-//        String approveData = coinAbiProvider.get("0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56").approve(dexInfo.getRouterTokenId(), BlockchainUtils.toWei(2, 18)).encodeFunctionCall();
-//        String txHash = sendTransaction("0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56", approveData, BigInteger.ZERO, GAS_PRICE);
-//        System.out.println(txHash);
+        byte[] packedPath = Numeric.hexStringToByteArray(BlockchainUtils.buildPackedPath(fees, path));
 
         DexRouterAbi.ExactInputParams exactInputParams =  new DexRouterAbi.ExactInputParams(packedPath, credentials.getAddress(), BlockchainUtils.toWei(1, 18), BlockchainUtils.toWei(0.000004, 18));
 
