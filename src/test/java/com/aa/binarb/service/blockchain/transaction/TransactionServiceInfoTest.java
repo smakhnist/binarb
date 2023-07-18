@@ -22,7 +22,10 @@ public class TransactionServiceInfoTest extends OnSpringBootTest {
     private static final String TX_HASH_2 = "0x4b03f0166de54decc1437ae8682ae253ab0ba96e6b8c2b6b61fa3cfa40c66839";
     private static final String TX_HASH_3 = "0x79a960275ba379ff8dae2467a148b1485222c588cd2af8040cad2ccffe267d08";
     private static final String TX_HASH_4 = "0xfd28958dbe166de385ba5f25ec61fcf8c9b7b13215cd30ec8ee9b03f822b5a93";
-    private static final String TX_HASH_5 = "0x9feb16c536ee4e8618fdc0fc3f019c3fd637f07cea16ce4297f0809dcbd6db34";
+    private static final String TX_HASH_5 = "0x081e14893ad3b4263e28f0eb207d84955687dd7b93937366d55829a972b127b1";
+
+
+
 
     @Test
     @Disabled
@@ -77,8 +80,8 @@ public class TransactionServiceInfoTest extends OnSpringBootTest {
         TransactionReceiptResponse transactionReceiptResponse = defaultBlockchainTransactionInfoService.getTransactionReceiptResponse(TX_HASH_5);
         SwapCoreInfo swapCoreInfo = defaultBlockchainTransactionInfoService.buildSwapCoreInfo(TX_HASH_5, transactionReceiptResponse, 500);
 
-        assertEquals(swapCoreInfo.getFromSymbol(), "WBNB");
-        assertEquals(swapCoreInfo.getFromValue(), 1.695592);
+        assertEquals(swapCoreInfo.getFromSymbol(), "Cake");
+        assertEquals(swapCoreInfo.getFromValue(), 3.286404313);
     }
 
 

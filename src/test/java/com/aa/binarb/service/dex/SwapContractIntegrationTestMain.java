@@ -74,7 +74,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testWithdraw() throws Exception {
-        String data = getSwapContractAbi().withdraw("0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56", BlockchainUtils.toWei(200, 18)).encodeFunctionCall();
+        String data = getSwapContractAbi().withdraw("0x55d398326f99059ff775485246999027b3197955", BlockchainUtils.toWei(1, 18)).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
@@ -82,7 +82,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testWithdrawAll() throws Exception {
-        String data = getSwapContractAbi().withdrawAll("0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c").encodeFunctionCall();
+        String data = getSwapContractAbi().withdrawAll("0x55d398326f99059fF775485246999027B3197955").encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }

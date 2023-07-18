@@ -95,7 +95,19 @@ public class DefaultBlockchainTransactionInfoService implements BlockchainTransa
             swapCoreInfo.setToSymbol(tokenInfo.getSymbol());
             swapCoreInfo.setFromValue(value);
             swapCoreInfo.setToValue(value);
+        } else if (transferLogs.size() == 1) {
+            // if transfer coin
+            Log eventLog = transferLogs.get(0);
+            TokenInfo tokenInfo = tokenInfoService.getTokenInfo(eventLog.getAddress());
+            EventValues eventValues = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, eventLog);
+            double value = BlockchainUtils.fromWei((BigInteger) eventValues.getNonIndexedValues().get(0).getValue(), tokenInfo.getDecimals());
+
+            swapCoreInfo.setFromSymbol(tokenInfo.getSymbol());
+            swapCoreInfo.setToSymbol(tokenInfo.getSymbol());
+            swapCoreInfo.setFromValue(value);
+            swapCoreInfo.setToValue(value);
         } else {
+            // if swap
             String swapContractAddress = transactionReceipt.getTo();
             Log logFrom = null;
             Log logTo = null;
