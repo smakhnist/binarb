@@ -39,6 +39,7 @@ import org.springframework.web.socket.WebSocketSession;
 @RequiredArgsConstructor
 @Slf4j
 public class DexRTServiceImpl implements DexRTService{
+    private static final int DEX_PRICES_MAX_DIFF_SECONDS = 10;
     @Value("${dexrt.websocket.endpoint}")
     private String DEXRT_WEBSOCKET_ENDPOINT;
 
@@ -84,8 +85,11 @@ public class DexRTServiceImpl implements DexRTService{
                         DexOfferRT dexOfferRT = (DexOfferRT) rtMessage;
 
                         lastPricesMap.put(dexOfferRT.getPair(), dexOfferRT);
+                        long diffSeconds = (NtpDateProvider.getAsLong() - dexOfferRT.getTime()) / 1000;
 
-                        updateListener.onPriceUpdate(dexOfferRT.getPair(), dexOfferRT);
+                        if (diffSeconds < DEX_PRICES_MAX_DIFF_SECONDS) {
+                            updateListener.onPriceUpdate(dexOfferRT.getPair(), dexOfferRT);
+                        }
                     } else {
                         log.error("Unexpected message from DexRT {}", payload);
                     }
