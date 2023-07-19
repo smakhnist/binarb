@@ -32,6 +32,7 @@ import org.springframework.util.CollectionUtils;
 @RequiredArgsConstructor
 @Slf4j
 public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
+    private static final int DEX_PRICES_MAX_DIFF_SECONDS = 10;
 
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
@@ -95,14 +96,18 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void feedEvent(Instrument instrument, PriceRecord priceRecord) {
-        ThreadPoolExecutor executor = instrumentToExecutor.get(instrument.getPair());
-        executor.execute(() -> {
-            try {
-                feedListener.onPriceRecord(instrument, priceRecord);
-            } catch (Exception e) {
-                log.error("Failed process price", e);
-            }
-        });
+        long diffSeconds = (NtpDateProvider.getAsLong() - priceRecord.getDexOfferDate().getTime()) / 1000;
+        healthMonitor.getDexRTPricesDiffSeconds().add(diffSeconds);
+        if (diffSeconds < DEX_PRICES_MAX_DIFF_SECONDS) {
+            ThreadPoolExecutor executor = instrumentToExecutor.get(instrument.getPair());
+            executor.execute(() -> {
+                try {
+                    feedListener.onPriceRecord(instrument, priceRecord);
+                } catch (Exception e) {
+                    log.error("Failed process price", e);
+                }
+            });
+        }
     }
 
     private void onDexPriceUpdate(String pair, DexOfferRT priceResponse) {
