@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.web3j.abi.EventEncoder;
 import org.web3j.abi.EventValues;
+import org.web3j.abi.datatypes.Address;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.methods.response.EthGetTransactionReceipt;
 import org.web3j.protocol.core.methods.response.EthTransaction;
@@ -21,6 +22,7 @@ import org.web3j.protocol.core.methods.response.Log;
 import org.web3j.protocol.core.methods.response.Transaction;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
 import org.web3j.tx.Contract;
+import org.web3j.utils.Numeric;
 
 import javax.annotation.PostConstruct;
 import java.io.IOException;
@@ -93,9 +95,48 @@ public class DefaultBlockchainTransactionInfoService implements BlockchainTransa
             swapCoreInfo.setToSymbol(tokenInfo.getSymbol());
             swapCoreInfo.setFromValue(value);
             swapCoreInfo.setToValue(value);
+        } else if (transferLogs.size() == 1) {
+            // if transfer coin
+            Log eventLog = transferLogs.get(0);
+            TokenInfo tokenInfo = tokenInfoService.getTokenInfo(eventLog.getAddress());
+            EventValues eventValues = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, eventLog);
+            double value = BlockchainUtils.fromWei((BigInteger) eventValues.getNonIndexedValues().get(0).getValue(), tokenInfo.getDecimals());
+
+            swapCoreInfo.setFromSymbol(tokenInfo.getSymbol());
+            swapCoreInfo.setToSymbol(tokenInfo.getSymbol());
+            swapCoreInfo.setFromValue(value);
+            swapCoreInfo.setToValue(value);
         } else {
-            Log logFrom = transferLogs.get(0);
-            Log logTo = transferLogs.get(transferLogs.size() - 1);
+            // if swap
+            String swapContractAddress = transactionReceipt.getTo();
+            Log logFrom = null;
+            Log logTo = null;
+
+            for (int i = 0; i < transferLogs.size(); i++) {
+                Log eventLog = transferLogs.get(i);
+                Address address = new Address(eventLog.getTopics().get(1));
+                if (address.toString().equalsIgnoreCase(swapContractAddress)) {
+                    logFrom = eventLog;
+                    break;
+                }
+            }
+            if (logFrom == null) {
+                throw new RuntimeException("Failed to find logFrom");
+            }
+
+            for (int i = transferLogs.size() - 1; i >= 0; i--) {
+                Log eventLog = transferLogs.get(i);
+                Address address = new Address(eventLog.getTopics().get(2));
+                if (address.toString().equalsIgnoreCase(swapContractAddress)) {
+                    logTo = eventLog;
+                    break;
+                }
+
+            }
+
+            if (logTo == null) {
+                throw new RuntimeException("Failed to find logTo");
+            }
 
             EventValues eventValuesFrom = Contract.staticExtractEventParameters(CoinAbi.TRANSFER_EVENT, logFrom);
             TokenInfo coinFrom = tokenInfoService.getTokenInfo(logFrom.getAddress());

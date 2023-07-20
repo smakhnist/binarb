@@ -55,6 +55,9 @@ public class BinarbEngine {
     @ReloadableValue("${binarb.trading.maxSimultaneousTransactionsPerCoreCurrency}")
     private Integer MAX_SIMULTANEOUS_TRANSACTIONS_PER_CORE_CURRENCY;
 
+    @ReloadableValue("${binarb.trading.maxPositionsInSameBlock}")
+    private Integer MAX_POSITIONS_IN_SAME_BLOCK;
+
     @ReloadableValue("${binarb.max.error.positions}")
     private int MAX_ERROR_POSITIONS_BY_INSTR;
 
@@ -116,7 +119,8 @@ public class BinarbEngine {
 
                     synchronized (activePositions) {
                         if (checkMaxSimultaneousTransactionsPerCoreCurrency(instrument)
-                                && checkNoBaseCurrencyInSameBlock(instrument, priceRecord)) {
+                                && checkNoBaseCurrencyInSameBlock(instrument, priceRecord)
+                                && checkMaxPositionsInSameBlock(priceRecord)) {
                             SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, checkEntryPositionResponse);
                             activePositions.put(instrument.getPair(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
                         }
@@ -193,6 +197,28 @@ public class BinarbEngine {
             }
         }
         return true;
+    }
+
+    private boolean checkMaxPositionsInSameBlock(PriceRecord priceRecord) {
+        if (MAX_POSITIONS_IN_SAME_BLOCK != null) {
+            Long priceBlock = priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber();
+            int positions = 0;
+            for (Map.Entry<String, ActivePositionInfo> entry : activePositions.entrySet()) {
+                ActivePositionInfo activePositionInfo = entry.getValue();
+                if (priceBlock.equals(activePositionInfo.entryBlockNumber)) {
+                    positions++;
+                }
+            }
+            if  (positions < MAX_POSITIONS_IN_SAME_BLOCK) {
+                return true;
+            } else {
+                log.info("There are already {} simultaneous positions in current block", positions);
+                return false;
+            }
+        } else {
+            return true;
+        }
+
     }
 
     private boolean checkMaxSimultaneousTransactionsPerCoreCurrency(Instrument instrument) {

@@ -1,15 +1,15 @@
 package com.aa.binarb.service.dex;
 
 import com.aa.binarb.domain.DexInfo;
+import com.aa.binarb.domain.DexPair;
 import com.aa.binarb.junit.OffSpringBootTest;
 import com.aa.binarb.service.blockchain.BlockchainUtils;
 import com.aa.binarb.service.blockchain.abi.SwapContractAbi;
-import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.dexrt.api.DexPathItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.util.ObjectUtils;
 import org.web3j.crypto.Credentials;
 import org.web3j.crypto.RawTransaction;
 import org.web3j.protocol.Web3j;
@@ -17,8 +17,8 @@ import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.methods.response.EthSendTransaction;
 import org.web3j.tx.RawTransactionManager;
 import org.web3j.tx.gas.StaticGasProvider;
+import org.web3j.utils.Numeric;
 
-import java.lang.reflect.Array;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -74,7 +74,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testWithdraw() throws Exception {
-        String data = getSwapContractAbi().withdraw("0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56", BlockchainUtils.toWei(200, 18)).encodeFunctionCall();
+        String data = getSwapContractAbi().withdraw("0x55d398326f99059ff775485246999027b3197955", BlockchainUtils.toWei(1, 18)).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
@@ -82,7 +82,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testWithdrawAll() throws Exception {
-        String data = getSwapContractAbi().withdrawAll("0x0000000000004946c0e9F43F4Dee607b0eF1fA1c").encodeFunctionCall();
+        String data = getSwapContractAbi().withdrawAll("0x55d398326f99059fF775485246999027B3197955").encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
@@ -99,21 +99,33 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testSwap() throws Exception {
-        List<String> path = Arrays.asList("0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", "0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56");
-        DexInfo dexInfo = DexInfo.PANCAKESWAP;
-        List<String> pairs = new ArrayList<>();
 
-        List<BigInteger> fees = new ArrayList<>();
-        List<BigInteger> feesBase = new ArrayList<>();
+        List<DexPathItem> dexpathItems = new ArrayList<>();
+        dexpathItems.add(new DexPathItem(new DexPair("USDTBNB", DexInfo.PANCAKESWAP), "0x55d398326f99059fF775485246999027B3197955", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", Arrays.asList("0x55d398326f99059fF775485246999027B3197955", "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"), Arrays.asList(500, 500)));
 
-        for (int i = 0; i < path.size() - 1; i++) {
-            pairs.add(BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo));
-            fees.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeValue()));
-            feesBase.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeBase()));
+        List<String> pools = new ArrayList<>();
+        List<String> path = new ArrayList<>();
+        List<Integer> fees = new ArrayList<>();
+
+        path.add(dexpathItems.get(0).getTokensPath().get(0));
+
+        for (DexPathItem dexPathItem : dexpathItems) {
+            for (int i = 0; i < dexPathItem.getTokensPath().size() - 1; i++) {
+                String poolTokenId = BlockchainUtils.computePoolAddress(dexPathItem.getTokensPath().get(i), dexPathItem.getTokensPath().get(i + 1), dexPathItem.getFees().get(i), dexPathItem.getDexPair().getDex());
+                pools.add(poolTokenId);
+                path.add(dexPathItem.getTokensPath().get(i + 1));
+                fees.add(dexPathItem.getFees().get(i));
+
+            }
         }
 
-        String data = getSwapContractAbi().s(BlockchainUtils.toWei(0.001, 18),
-                BlockchainUtils.toWei(0.2, 18), path, pairs, fees, feesBase).encodeFunctionCall();
+        String packedPath = BlockchainUtils.buildPackedPath(fees, path);
+
+        BigInteger amountIn = BlockchainUtils.toWei(0.05, 18);
+        BigInteger amountOutMin = BlockchainUtils.toWei(0.00002, 18);
+
+        String data = getSwapContractAbi().s1(amountIn,
+                amountOutMin, pools, Numeric.hexStringToByteArray(packedPath)).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
@@ -121,46 +133,71 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testSwapWithChi() throws Exception {
-        List<String> path = Arrays.asList("0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", "0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56");
-        DexInfo dexInfo = DexInfo.PANCAKESWAP;
-        List<String> pairs = new ArrayList<>();
+        List<DexPathItem> dexpathItems = new ArrayList<>();
+        dexpathItems.add(new DexPathItem(new DexPair("USDTBNB", DexInfo.PANCAKESWAP), "0x55d398326f99059fF775485246999027B3197955", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", Arrays.asList("0x55d398326f99059fF775485246999027B3197955", "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"), Arrays.asList(500, 500)));
 
-        List<BigInteger> fees = new ArrayList<>();
-        List<BigInteger> feesBase = new ArrayList<>();
+        List<String> pools = new ArrayList<>();
+        List<String> path = new ArrayList<>();
+        List<Integer> fees = new ArrayList<>();
 
-        for (int i = 0; i < path.size() - 1; i++) {
-            pairs.add(BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfo));
-            fees.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeValue()));
-            feesBase.add(BigInteger.valueOf(dexInfo.getDexInfoDefaultCommissions().getDexFeeBase()));
+        path.add(dexpathItems.get(0).getTokensPath().get(0));
+
+        for (DexPathItem dexPathItem : dexpathItems) {
+            for (int i = 0; i < dexPathItem.getTokensPath().size() - 1; i++) {
+                String poolTokenId = BlockchainUtils.computePoolAddress(dexPathItem.getTokensPath().get(i), dexPathItem.getTokensPath().get(i + 1), dexPathItem.getFees().get(i), dexPathItem.getDexPair().getDex());
+                pools.add(poolTokenId);
+                path.add(dexPathItem.getTokensPath().get(i + 1));
+                fees.add(dexPathItem.getFees().get(i));
+
+            }
         }
 
-        String data = getSwapContractAbi().sCH(BlockchainUtils.toWei(0.001, 18),
-                BlockchainUtils.toWei(0.2, 18), path, pairs, fees, feesBase).encodeFunctionCall();
+        String packedPath = BlockchainUtils.buildPackedPath(fees, path);
+
+        BigInteger amountIn = BlockchainUtils.toWei(0.05, 18);
+        BigInteger amountOutMin = BlockchainUtils.toWei(0.00002, 18);
+
+        String data = getSwapContractAbi().s2(amountIn,
+                amountOutMin, pools, Numeric.hexStringToByteArray(packedPath)).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
-
+//
     @Test
     @Disabled
     public void testSwapMultiDex() throws Exception {
-        // BNB - BUSD - BNB (PANCAKE - APESWAP)
-        List<String> path = Arrays.asList("0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", "0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c");
-        List<DexInfo> dexInfos = Arrays.asList(DexInfo.PANCAKESWAP, DexInfo.APESWAP);
-        List<String> pairs = new ArrayList<>();
+        // USDT - BTC - BNB - USDT (PANCAKE - UNISWAP)
+        List<DexPathItem> dexpathItems = new ArrayList<>();
+        dexpathItems.add(new DexPathItem(new DexPair("USDTBNB", DexInfo.PANCAKESWAP), "0x55d398326f99059fF775485246999027B3197955", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", Arrays.asList("0x55d398326f99059fF775485246999027B3197955", "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"), Arrays.asList(500, 500)));
 
-        List<BigInteger> fees = new ArrayList<>();
-        List<BigInteger> feesBase = new ArrayList<>();
+        dexpathItems.add(new DexPathItem(new DexPair("BNBUSDT", DexInfo.UNISWAP), "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", "0x55d398326f99059fF775485246999027B3197955", Arrays.asList("0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", "0x55d398326f99059fF775485246999027B3197955"), Arrays.asList(500)));
 
-        for (int i = 0; i < path.size() - 1; i++) {
-            pairs.add(BlockchainUtils.pairFor(path.get(i), path.get(i + 1), dexInfos.get(i)));
-            fees.add(BigInteger.valueOf(dexInfos.get(i).getDexInfoDefaultCommissions().getDexFeeValue()));
-            feesBase.add(BigInteger.valueOf(dexInfos.get(i).getDexInfoDefaultCommissions().getDexFeeValue()));
+        List<String> pools = new ArrayList<>();
+        List<String> path = new ArrayList<>();
+        List<Integer> fees = new ArrayList<>();
+
+        path.add(dexpathItems.get(0).getTokensPath().get(0));
+
+        for (DexPathItem dexPathItem : dexpathItems) {
+            for (int i = 0; i < dexPathItem.getTokensPath().size() - 1; i++) {
+                String poolTokenId = BlockchainUtils.computePoolAddress(dexPathItem.getTokensPath().get(i), dexPathItem.getTokensPath().get(i + 1), dexPathItem.getFees().get(i), dexPathItem.getDexPair().getDex());
+                pools.add(poolTokenId);
+                path.add(dexPathItem.getTokensPath().get(i + 1));
+                fees.add(dexPathItem.getFees().get(i));
+
+            }
         }
 
-        String data = getSwapContractAbi().sCH(BlockchainUtils.toWei(0.001, 18),
-                BlockchainUtils.toWei(0.0008, 18), path, pairs, fees, feesBase).encodeFunctionCall();
+        String packedPath = BlockchainUtils.buildPackedPath(fees, path);
+
+        BigInteger amountIn = BlockchainUtils.toWei(0.05, 18);
+        BigInteger amountOutMin = BlockchainUtils.toWei(0.00002, 18);
+
+        String data = getSwapContractAbi().s2(amountIn,
+                amountOutMin, pools, Numeric.hexStringToByteArray(packedPath)).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
+
     }
 
 

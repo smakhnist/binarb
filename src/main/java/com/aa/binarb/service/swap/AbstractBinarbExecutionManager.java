@@ -37,6 +37,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
+    @ReloadableValue("${binarb.trading.tradesize.multipler}")
+    protected Double TRADESIZE_MULTIPLIER;
 
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
@@ -76,7 +78,8 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
                                         PositionStatusChangeListener positionStatusChangeListener) {
         String coinFrom = instrument.getQuoteCurrency();
         Double sizeMultiplier = checkEntryPositionResponse.getMultiplier();
-        double tradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount();
+        double tradesizeMultiplier = TRADESIZE_MULTIPLIER != null ? TRADESIZE_MULTIPLIER : 1;
+        double tradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount() * tradesizeMultiplier;
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();

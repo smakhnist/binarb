@@ -52,6 +52,8 @@ public class BalanceManager {
 
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     protected Map<String, Number> TRADESIZE;
+    @ReloadableValue("${binarb.trading.tradesize.multipler}")
+    protected Double TRADESIZE_MULTIPLIER;
 
     @Value("${blockchain.info.node.url}")
     private String NODE_URL;
@@ -108,9 +110,11 @@ public class BalanceManager {
                     continue;
                 }
 
+                double tradesizeMultiplier = TRADESIZE_MULTIPLIER != null ? TRADESIZE_MULTIPLIER : 1;
+
                 balancesCache.add(Balance.builder()
                         .balance(getTokenBalance(tokenId))
-                        .requiredBalance(TRADESIZE.get(name).doubleValue())
+                        .requiredBalance(TRADESIZE.get(name).doubleValue() * tradesizeMultiplier)
                         .name(name)
                         .build());
             }

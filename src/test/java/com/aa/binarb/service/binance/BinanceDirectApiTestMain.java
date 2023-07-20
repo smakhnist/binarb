@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Disabled
 public class BinanceDirectApiTestMain extends OnSpringBootTest {
@@ -88,8 +89,8 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Disabled
     public void testCrossMarginInfo() {
         List<CrossMarginDataObject>  crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
-
-        System.out.println(crossMarginDataObjects);
+        List<CrossMarginDataObject> filtered = crossMarginDataObjects.stream().filter(crossMarginDataObject -> crossMarginDataObject.getCoin().equalsIgnoreCase("IOT")).collect(Collectors.toList());
+        System.out.println(filtered);
 
     }
 

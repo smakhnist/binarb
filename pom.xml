@@ -17,8 +17,8 @@
         <aa-loggly.version>0.0.1</aa-loggly.version>
         <aa-ntp.version>0.0.1</aa-ntp.version>
         <guava.version>31.0.1-jre</guava.version>
-        <web3j.version>4.9.1</web3j.version>
-        <okhttp3.web3j.version>4.9.1</okhttp3.web3j.version>
+        <web3j.version>4.9.8</web3j.version>
+        <okhttp3.web3j.version>4.11.0</okhttp3.web3j.version>
         <resilience4j.version>1.7.1</resilience4j.version>
         <resilience4j.version>1.7.1</resilience4j.version>
     </properties>
@@ -164,13 +164,20 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <forceJavacCompilerUse>true</forceJavacCompilerUse>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
     <repositories>
         <repository> <!-- aa-loggly dependency -->
-            <id>aa-artifactory</id>
-            <url>https://appliedalpha.jfrog.io/artifactory/default-maven-virtual</url>
+            <id>reposilite-repository-releases</id>
+            <url>https://maven.appliedalpha.com/releases</url>
         </repository>
     </repositories>
 

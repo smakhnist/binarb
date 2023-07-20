@@ -81,7 +81,7 @@ public class TokenInfoService {
             Map<DexInfo, BigInteger> allowances = new HashMap<>();
             for (DexInfo dexInfo : DexInfo.values()) {
                 try {
-                    BigInteger allowance = coinAbi.allowance(credentials.getAddress(), dexInfo.getContractTokenId()).send();
+                    BigInteger allowance = coinAbi.allowance(credentials.getAddress(), dexInfo.getFactoryTokenId()).send();
                     allowances.put(dexInfo, allowance);
                 } catch (Exception e) {
                     log.error("Failed to get allowances", e);
