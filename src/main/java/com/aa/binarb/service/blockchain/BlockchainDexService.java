@@ -14,11 +14,13 @@ import java.util.concurrent.atomic.AtomicLong;
 import com.aa.binarb.component.RestCaller;
 import com.aa.binarb.configuration.ConfigurationConstants;
 import com.aa.binarb.domain.DexInfo;
+import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.abi.SwapContractAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
+import com.aa.binarb.service.blockchain.transaction.BlockchainTransactionInfoService;
 import com.aa.binarb.util.ThreadUtil;
 import com.aa.dexrt.api.DexPathItem;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -47,6 +49,7 @@ import org.web3j.utils.Numeric;
 @RequiredArgsConstructor
 @Slf4j
 public class BlockchainDexService {
+    private final BlockchainTransactionInfoService blockchainTransactionInfoService;
     private Web3j web3j;
     private Credentials credentials;
     private StaticGasProvider staticGasProvider;
@@ -58,7 +61,7 @@ public class BlockchainDexService {
     private final Map<String, RawTransactionManager> additionalNodes = new HashMap<>();
     private final Map<String, ThreadPoolExecutor> additionalNodesExecutors = new HashMap<>();
     private final ExecutorService transactionsExecutor = Executors.newSingleThreadExecutor();
-
+    private final ExecutorService gasIncreaserExecutor = Executors.newSingleThreadExecutor();
     private CoinAbiProvider coinAbiProvider;
     private final AtomicLong nonce = new AtomicLong();
 
@@ -71,6 +74,15 @@ public class BlockchainDexService {
 
     @Value("#{${blockchain.additional.swap.nodes:{}}}")
     private List<Map<String, String>> ADDITIONAL_NODES_URL;
+
+    @ReloadableValue("${blockchain.trading.increase.gas.ms}")
+    private Long INCREASE_GAS_MS;
+
+    @ReloadableValue("${blockchain.trading.increase.gas.repeat.ms}")
+    private Long INCREASE_GAS_REPEAT_MS;
+
+    @Value("${blockchain.trading.increase.gas.max.transactions.parse.ms:15000}")
+    private Long INCREASE_GAS_MAX_TRANSACTIONS_PARSE_MS;
 
     @Value("${blockchain.trading.node.authorization.login}")
     private String NODE_AUTHORIZATION_LOGIN;
@@ -182,6 +194,11 @@ public class BlockchainDexService {
     private SwapResponse callSwap(String tokenFrom, String tokenTo, double amountIn, Double minAmountOut, double gasPrice,
                                   List<String> path, List<String> pools, List<Integer> fees) {
 
+        // in tests with small amounts, minAmountOut can be less than zero
+        if (minAmountOut < 0) {
+            minAmountOut = 0.0;
+        }
+
         SwapResponse swapResponse = new SwapResponse();
         swapResponse.setRequestTime(NtpDateProvider.getAsDate());
 
@@ -267,11 +284,70 @@ public class BlockchainDexService {
         }
 
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
-            return ethSendTransaction.getTransactionHash();
+            return increaseGasIfNeed(ethSendTransaction.getTransactionHash(), rawTransaction, gasPrice);
         }else {
             nonce = decrementNonce();
             log.info("Nonce decremented due to undefined tx hash. Nonce is {} now", nonce);
             throw new RuntimeException(String.format("Error send transaction (%s) : %s", rawTransaction, ethSendTransaction.getError().getMessage()));
+        }
+    }
+
+    private String increaseGasIfNeed(String originalTransactionHash, RawTransaction rawTransaction, double gasPrice) {
+        if (INCREASE_GAS_MS != null && INCREASE_GAS_MS > 0) {
+            List<Future<EthSendTransaction>> futures = new ArrayList<>();
+            log.info("Start increase gas");
+            double currentGasPrice = gasPrice;
+            long endTime = System.currentTimeMillis() + INCREASE_GAS_MS;
+            while (System.currentTimeMillis() <= endTime) {
+                // We must increase the gas by at least 10 percent of the previous transaction
+                currentGasPrice += currentGasPrice * 0.11;
+                RawTransaction newRawTransaction = RawTransaction.createTransaction(rawTransaction.getNonce(), formatGasPrice(currentGasPrice), rawTransaction.getGasLimit(), rawTransaction.getTo(), rawTransaction.getValue(), rawTransaction.getData());
+
+                    Future<EthSendTransaction> future = gasIncreaserExecutor.submit(() -> {
+                        try {
+                            return manager.signAndSend(newRawTransaction);
+                        } catch (Exception e) {
+                            log.error("Error when send increase gas transaction", e);
+                            return null;
+                        }
+                    });
+
+                    futures.add(future);
+
+                    sendToAdditionalNodes(newRawTransaction);
+
+                log.info("Send increase transaction with gas {}", currentGasPrice);
+
+                ThreadUtil.safeSleep(INCREASE_GAS_REPEAT_MS);
+            }
+
+            List<String> hashes = new ArrayList<>();
+            hashes.add(originalTransactionHash);
+
+            for (Future<EthSendTransaction> future : futures) {
+                try {
+                    EthSendTransaction ethSendTransaction = future.get();
+                    hashes.add(ethSendTransaction.getTransactionHash());
+                } catch (Exception e) {
+                    // Nothing
+                }
+            }
+
+            String resultHash = null;
+            long maxWaitingTime = System.currentTimeMillis() + INCREASE_GAS_MAX_TRANSACTIONS_PARSE_MS;
+            while (System.currentTimeMillis() < maxWaitingTime) {
+                for (String hash : hashes) {
+                    TransactionReceiptResponse transactionReceiptResponse = blockchainTransactionInfoService.getTransactionReceiptResponse(hash);
+
+                    if (transactionReceiptResponse != null && transactionReceiptResponse.getTransactionReceipt() != null) {
+                        resultHash = transactionReceiptResponse.getTransactionReceipt().getTransactionHash();
+                        break;
+                    }
+                }
+            }
+            return resultHash;
+        } else {
+            return originalTransactionHash;
         }
     }
 
