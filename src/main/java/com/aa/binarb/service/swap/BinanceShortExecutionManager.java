@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
-import com.aa.binarb.service.instruments.BinanceInstrumentsInfoService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.binarb.domain.Instrument;
@@ -38,7 +37,7 @@ import org.springframework.util.CollectionUtils;
 @Conditional(StrategyType.BINANCE_SHORT_CONDITION.class)
 @Slf4j
 public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager {
-    private final BinanceMarginOrdersManager binanceMarginOrdersManager;
+    private final BinanceLongShortOrdersManager binanceLongShortOrdersManager;
 
     @ReloadableValue("${binarb.trading.max.holding.seconds}")
     private Integer MAX_HOLDING_SECONDS;
@@ -52,9 +51,9 @@ public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager
     private final Map<String, Double> trailingPriceMap = new HashMap<>();
 
     public BinanceShortExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                       HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceMarginOrdersManager binanceMarginOrdersManager) {
+                                       HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceLongShortOrdersManager binanceLongShortOrdersManager) {
         super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
-        this.binanceMarginOrdersManager = binanceMarginOrdersManager;
+        this.binanceLongShortOrdersManager = binanceLongShortOrdersManager;
     }
 
     @Override
@@ -145,7 +144,7 @@ public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager
         swapPositionRepository.save(swapPosition);
         log.info("Open position for {} with size: {}", instrument.getPair(), tradeSize);
 
-        SwapTransaction swapTransaction = binanceMarginOrdersManager.openPosition(swapPosition,
+        SwapTransaction swapTransaction = binanceLongShortOrdersManager.openPosition(swapPosition,
                 entryPriceRecord.getBenchmarkQuote().getBid(), instrument,
                 tradeSize, OrderSide.SELL,
                 new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_OPEN_DONE, PositionStatus.BINANCE_OPEN_FAILED));
@@ -166,7 +165,7 @@ public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager
         swapPositionRepository.save(position);
         SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
 
-        binanceMarginOrdersManager.closePosition(position, exitPriceRecord.getBenchmarkQuote().getAsk(), instrument.getPair(), entryTransaction.getActualAmountOut(),  OrderSide.BUY,
+        binanceLongShortOrdersManager.closePosition(position, exitPriceRecord.getBenchmarkQuote().getAsk(), instrument.getPair(), entryTransaction.getActualAmountOut(),  OrderSide.BUY,
                 new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_CLOSE_DONE, PositionStatus.BINANCE_CLOSE_FAILED));
     }
 

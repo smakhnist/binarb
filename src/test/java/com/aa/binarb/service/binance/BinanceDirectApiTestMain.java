@@ -89,7 +89,7 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Disabled
     public void testCrossMarginInfo() {
         List<CrossMarginDataObject>  crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
-        List<CrossMarginDataObject> filtered = crossMarginDataObjects.stream().filter(crossMarginDataObject -> crossMarginDataObject.getCoin().equalsIgnoreCase("IOT")).collect(Collectors.toList());
+        List<CrossMarginDataObject> filtered = crossMarginDataObjects.stream().filter(crossMarginDataObject -> crossMarginDataObject.getCoin().equalsIgnoreCase("CAKE")).collect(Collectors.toList());
         System.out.println(filtered);
 
     }

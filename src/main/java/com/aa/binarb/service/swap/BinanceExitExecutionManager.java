@@ -52,9 +52,6 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
     @ReloadableValue("${binarb.transactions.swap.gas.price}")
     private Double SWAP_GAS_PRICE;
 
-    @ReloadableValue("${binarb.transactions.swap.gas.price.dex.liquidity}")
-    protected Double SWAP_GAS_PRICE_ON_DEX_LIQUIDITY;
-
     @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
     protected double MULTIDEX_AFTER_PROFIT_PERCENT;
 
@@ -131,7 +128,7 @@ public class BinanceExitExecutionManager extends AbstractBinarbExecutionManager 
                     .entryDexes(targetProfit.getEntryDexes())
                     .multiplier(multiplier)
                     .multidex(targetProfit.isMultidex())
-                    .gasPrice(priceRecord.getIsPrimaryUpdate() ? SWAP_GAS_PRICE_ON_DEX_LIQUIDITY : SWAP_GAS_PRICE)
+                    .gasPrice(SWAP_GAS_PRICE)
                     .slippage(targetProfit.getTargetProfitPercent() - MIN_DESIRED_PROFIT_PERCENT)
                     .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
                     .build();
