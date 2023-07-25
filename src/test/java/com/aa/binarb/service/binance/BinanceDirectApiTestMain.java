@@ -8,6 +8,7 @@ import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
+import com.aa.binarb.service.binance.dto.MarginTransferType;
 import com.aa.binarb.service.binance.dto.OrderType;
 import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.binance.dto.TimeInForceType;
@@ -44,6 +45,35 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
         System.out.println(marginOrder);
 
     }
+
+    @Test
+    @Disabled
+    public void testLoan() {
+        long resp = binanceDirectApiService.loan("CAKE", 0.1);
+        System.out.println(resp);
+    }
+
+    @Test
+    @Disabled
+    public void testRepay() {
+        long resp = binanceDirectApiService.repay("CAKE", 0.1);
+        System.out.println(resp);
+    }
+
+    @Test
+    @Disabled
+    public void testTransferFromMargin() {
+        long resp = binanceDirectApiService.marginTransferCoin("BUSD", 44.098, MarginTransferType.FROM_MARGIN_TO_MAIN);
+        System.out.println(resp);
+    }
+
+    @Test
+    @Disabled
+    public void testTransferToMargin() {
+        long resp = binanceDirectApiService.marginTransferCoin("CAKE", 10.045706211, MarginTransferType.FROM_MAIN_TO_MARGIN);
+        System.out.println(resp);
+    }
+
 
     @Test
     @Disabled

@@ -9,6 +9,7 @@ import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
+import com.aa.binarb.service.binance.dto.MarginTransferType;
 import com.aa.binarb.service.binance.dto.OrderType;
 import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.binance.dto.TimeInForceType;
@@ -155,12 +156,28 @@ public class BinanceDirectApiService {
                 "amount", amount,
                 "timestamp", NtpDateProvider.getAsLong()));
 
-        final String url = ENDPOINT + "/sapi/v1/margin/loan";
+        final String url = ENDPOINT + "/sapi/v1/margin/repay";
 
         signParams(parameters);
         Map<String, Long> response = restCaller.callForObject(url, HttpMethod.POST, headers, parameters, Map.class);
 
         return response.get("tranId");
+    }
+
+    public long marginTransferCoin(String coin, double amount, MarginTransferType marginTransferType) {
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "asset", coin,
+                "amount", amount,
+                "type", marginTransferType.getNum(),
+                "timestamp", NtpDateProvider.getAsLong()));
+
+        final String url = ENDPOINT + "/sapi/v1/margin/transfer";
+
+        signParams(parameters);
+        Map<String, Long> response = restCaller.callForObject(url, HttpMethod.POST, headers, parameters, Map.class);
+
+        return response.get("tranId");
+
     }
 
     public MarginOrderResponse marginOrder(String pair, OrderSide side, OrderType orderType, Double quantity, Double quoteOrderQty ,

@@ -14,10 +14,12 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.binance.BinanceDepositService;
 import com.aa.binarb.service.binance.BinanceWithdrawalService;
+import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
+import com.aa.binarb.service.instruments.BinanceInstrumentsInfoService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.ApplicationContextProvider;
@@ -52,13 +54,13 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
     @ReloadableValue("${binarb.transactions.swap.gas.price}")
     private Double SWAP_GAS_PRICE;
 
-    private final BinanceExchangeManager binanceExchangeManager;
+    private final BinanceMarginOrdersManager binanceMarginOrdersManager;
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceMarginExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
                                              HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService, BinanceMarginOrdersManager binanceMarginOrdersManager) {
         super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
-        this.binanceExchangeManager = binanceExchangeManager;
+        this.binanceMarginOrdersManager = binanceMarginOrdersManager;
     }
 
     @PostConstruct
@@ -139,14 +141,8 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
         pureExecutionPool.execute(new Runnable() {
             @Override
             public void run() {
-                try {
-                    binanceExchangeManager.fireBinanceExitTransaction(position, instrument);
-                } catch (Throwable e) {
-                    log.error("Error in fireBinanceExitTransaction:",  e);
-                    position.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
-                } finally {
-                    swapPositionRepository.save(position);
-                }
+                binanceMarginOrdersManager.fireBinanceMarginExitTransaction(position, instrument);
+                swapPositionRepository.save(position);
             }
         });
     }
@@ -186,7 +182,7 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
             PositionStatus positionStatus = swapPosition.getPositionStatus();
             SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
             if (positionStatus == PositionStatus.SWAP_PERFORMED) {
-
+                log.info("Swap done, start loan");
                 swapPosition.setPositionStatus(PositionStatus.BINANCE_LOAN_INIT);
                 swapPositionRepository.save(swapPosition);
 
@@ -202,6 +198,7 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
 
             } else if (positionStatus == PositionStatus.BINANCE_EXCHANGE_DONE) {
                 // deposit
+                log.info("Exchange done, start deposit");
                 SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
                 swapPosition.setTotalEntryFeeUsd(entryTransaction.getSwapCoreInfo().getFeeUsd());
                 swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_INIT);
@@ -224,6 +221,24 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
                 swapPositionRepository.save(swapPosition);
             }
             else if (positionStatus == PositionStatus.BINANCE_DEPOSIT_DONE) {
+                log.info("Deposit done, start transfer to margin");
+
+                swapPosition.setPositionStatus(PositionStatus.BINANCE_TRANSFER_TO_MARGIN_INIT);
+                swapPositionRepository.save(swapPosition);
+
+                SwapTransaction swapTransaction = swapTransactionRepository.getById(swapPosition.getBinanceDepositTransactionId());
+                BinanceMarginOrdersManager binanceMarginOrdersManager = ApplicationContextProvider.get().getBean(BinanceMarginOrdersManager.class);
+
+                InstrumentService instrumentService = ApplicationContextProvider.get().getBean(InstrumentService.class);
+                Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
+
+                binanceMarginOrdersManager.transferToMargin(swapPosition, instrument, swapTransaction.getRequestedAmountIn());
+
+                swapPositionRepository.save(swapPosition);
+
+            }
+            else if (positionStatus == PositionStatus.BINANCE_TRANSFER_TO_MARGIN_DONE) {
+                log.info("Transfer to margin done, start repay");
                 SwapTransaction binanceDepositTransaction = swapTransactionRepository.getById(swapPosition.getBinanceDepositTransactionId());
                 swapPosition.setTotalEntryFeeUsd(swapPosition.getTotalEntryFeeUsd() + binanceDepositTransaction.getSwapCoreInfo().getFeeUsd());
 
@@ -237,15 +252,42 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
                 InstrumentService instrumentService = ApplicationContextProvider.get().getBean(InstrumentService.class);
                 Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
 
-                binanceMarginOrdersManager.repayCoin(swapPosition, instrument, swapTransaction.getActualAmountOut());
+                binanceMarginOrdersManager.repayCoin(swapPosition, instrument, swapTransaction.getActualAmountOut(), false);
+
+                swapPositionRepository.save(swapPosition);
             }
             else if (positionStatus == PositionStatus.BINANCE_REPAY_DONE) {
+                log.info("Repay done, start transfer from margin");
+                swapPosition.setPositionStatus(PositionStatus.BINANCE_TRANSFER_FROM_MARGIN_INIT);
+                swapPositionRepository.save(swapPosition);
+
+                BinanceInstrumentsInfoService binanceInstrumentsInfoService = ApplicationContextProvider.get().getBean(BinanceInstrumentsInfoService.class);
+                String coin = InstrumentUtil.getBaseCurrency(swapPosition.getInstrument());
+                CrossMarginDataObject crossMarginDataObject = binanceInstrumentsInfoService.getMarginCoinInfo(coin);
+
+                SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
+                double loanFee = entryTransaction.getActualAmountOut() * crossMarginDataObject.getDailyInterest() / 24;
+                swapPosition.setTotalExitFeeUsd(swapPosition.getTotalExitFeeUsd() + loanFee);
+
+                SwapTransaction swapTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
+                BinanceMarginOrdersManager binanceMarginOrdersManager = ApplicationContextProvider.get().getBean(BinanceMarginOrdersManager.class);
+
+                InstrumentService instrumentService = ApplicationContextProvider.get().getBean(InstrumentService.class);
+                Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
+
+                binanceMarginOrdersManager.transferFromMargin(swapPosition, instrument, swapTransaction.getActualAmountOut());
+
+                swapPositionRepository.save(swapPosition);
+            }
+
+            else if (positionStatus == PositionStatus.BINANCE_TRANSFER_FROM_MARGIN_DONE) {
                 PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);
                 swapPositionRepository.save(swapPosition);
 
                 submitWithdrawalRequest(swapPosition, swapPositionRepository);
             }
             else if (positionStatus == PositionStatus.BINANCE_WITHDRAW_DONE) {
+                log.info("Withdraw done");
                 Double quoteCurrencyPriceForPair = PositionPnlCalculatorUtil.getQuoteCurrencyPriceForPair(swapPosition.getInstrument());
                 SwapTransaction withdrawTransaction = swapTransactionRepository.getById(swapPosition.getBinanceWithdrawTransactionId());
                 double withdrawalFee = quoteCurrencyPriceForPair != null ? withdrawTransaction.getBinanceWithdrawHistoryObject().getTransactionFee() * quoteCurrencyPriceForPair : 0.0;
