@@ -59,4 +59,10 @@ public class PositionPnlCalculatorUtil {
         QuoteCurrencyHelper quoteCurrencyHelper = ApplicationContextProvider.get().getBean(QuoteCurrencyHelper.class);
         return quoteCurrencyHelper.getQuoteCurrencyPrice(quoteCurrency);
     }
+
+    public static Double getBaseCurrencyPriceForPair(String pair) {
+        String baseCurrency = InstrumentUtil.getBaseCurrency(pair);
+        QuoteCurrencyHelper quoteCurrencyHelper = ApplicationContextProvider.get().getBean(QuoteCurrencyHelper.class);
+        return quoteCurrencyHelper.getQuoteCurrencyPrice(baseCurrency);
+    }
 }

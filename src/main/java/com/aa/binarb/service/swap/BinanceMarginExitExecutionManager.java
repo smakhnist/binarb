@@ -47,12 +47,7 @@ import java.util.stream.Collectors;
 @Service
 @Conditional(StrategyType.BINANCE_MARGIN_EXIT_CONDITION.class)
 @Slf4j
-public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionManager {
-    @Value("${binarb.exchange.thread.pool.size}")
-    private int THREAD_POOL_SIZE;
-
-    @ReloadableValue("${binarb.transactions.swap.gas.price}")
-    private Double SWAP_GAS_PRICE;
+public class BinanceMarginExitExecutionManager extends AbstractBinanceExitExecutionManager {
 
     private final BinanceMarginOrdersManager binanceMarginOrdersManager;
     private ThreadPoolExecutor pureExecutionPool;
@@ -69,57 +64,6 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
     }
 
     @Override
-    public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        // todo we need more elegant way to avoid XXXBNB pairs for contract swap
-        if (instrument.getQuoteCurrency().equals("BNB")) {
-            return CheckEntryPositionResponse.noEntry(0.0);
-        }
-
-        if (priceRecord.getPrimaryDexOfferRT() == null ||
-                CollectionUtils.isEmpty(priceRecord.getPrimaryDexOfferRT().getAskLevels()) ||
-                priceRecord.getBenchmarkQuote() == null) {
-            return CheckEntryPositionResponse.noEntry(0.0);
-        }
-
-        DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
-        DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
-        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getAskLevels(), benchmarkQuote, instrument, false, null);
-
-        Assert.notNull(targetProfit, "targetProfit is null");
-
-        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
-        if (targetProfit.getTargetProfitPercent() >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
-            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfit.getTargetProfitPercent(), instrument.getPair());
-
-            // check expected return in USD
-            if (MIN_DESIRED_USD_PNL != null) {
-                if (targetProfit.getBestLevelUsdPnL() < MIN_DESIRED_USD_PNL) {
-                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), targetProfit.getBestLevel());
-                    return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
-                }
-            }
-
-            double multiplier = targetProfit.getBestLevel().getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
-
-            return CheckEntryPositionResponse.builder()
-                    .response(true)
-                    .projectedGrossPnlUsd(targetProfit.getBestLevelUsdPnL())
-                    .bestDexEntryLevel(targetProfit.getBestLevel())
-                    .expectedGrossPnlPercent(targetProfit.getTargetProfitPercent())
-                    .inOutSpreadPercent(targetProfit.getInOutSpreadPercent())
-                    .entryDexes(targetProfit.getEntryDexes())
-                    .multiplier(multiplier)
-                    .multidex(targetProfit.isMultidex())
-                    .gasPrice(SWAP_GAS_PRICE)
-                    .slippage(targetProfit.getTargetProfitPercent() - MIN_DESIRED_PROFIT_PERCENT)
-                    .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
-                    .build();
-        } else {
-            return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
-        }
-    }
-
-    @Override
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
         return position.getPositionStatus() == PositionStatus.BINANCE_LOAN_DONE;
     }
@@ -127,7 +71,7 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
     @Override
     public SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord,
                                      CheckEntryPositionResponse checkEntryPositionResponse) {
-        return super.openPosition(instrument, entryPriceRecord, checkEntryPositionResponse, StrategyType.BINANCE_MARGIN_EXIT, new BinanceExitPositionStatusChangeListener());
+        return super.openPosition(instrument, entryPriceRecord, checkEntryPositionResponse, StrategyType.BINANCE_MARGIN_EXIT, new BinanceMarginExitPositionStatusChangeListener());
     }
 
     @Override
@@ -147,34 +91,7 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
         });
     }
 
-    private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, DexOfferLevel> offerLevels,
-                                                             DatabankQuote benchmarkQuote, Instrument instrument,
-                                                             boolean multidex, Double straightTargetProfitPercent) {
-        DexOfferLevel bestLevel = null;
-        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
-        for (Map.Entry<Double, DexOfferLevel> entryLevel : offerLevels.entrySet()){
-            DexOfferLevel level = entryLevel.getValue();
-            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getPrice());
-            if (val > bestLevelPnl){
-                bestLevelPnl = val;
-                bestLevel = level;
-            }
-        }
-
-        if (bestLevel != null) {
-            double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getPrice()) / benchmarkQuote.getBid();
-            double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
-            Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercent - straightTargetProfitPercent : null;
-
-            List<String> dexes = null;
-            dexes = bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList());
-
-            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
-        }
-        return null;
-    }
-
-    private static class BinanceExitPositionStatusChangeListener implements PositionStatusChangeListener {
+    private static class BinanceMarginExitPositionStatusChangeListener implements PositionStatusChangeListener {
         private static final long serialVersionUID = 5407613927128154587L;
 
         @Override
@@ -267,7 +184,9 @@ public class BinanceMarginExitExecutionManager extends AbstractBinarbExecutionMa
 
                 SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
                 double loanFee = entryTransaction.getActualAmountOut() * crossMarginDataObject.getDailyInterest() / 24;
-                swapPosition.setTotalExitFeeUsd(swapPosition.getTotalExitFeeUsd() + loanFee);
+                Double baseCurrencyPriceForPair = PositionPnlCalculatorUtil.getBaseCurrencyPriceForPair(swapPosition.getInstrument());
+                double loanFeeUsd = baseCurrencyPriceForPair != null ? loanFee * baseCurrencyPriceForPair : 0;
+                swapPosition.setTotalExitFeeUsd(swapPosition.getTotalExitFeeUsd() + loanFeeUsd);
 
                 SwapTransaction swapTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
                 BinanceMarginOrdersManager binanceMarginOrdersManager = ApplicationContextProvider.get().getBean(BinanceMarginOrdersManager.class);

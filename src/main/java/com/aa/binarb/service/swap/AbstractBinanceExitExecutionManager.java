@@ -1,0 +1,140 @@
+package com.aa.binarb.service.swap;
+
+import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.PriceRecord;
+import com.aa.binarb.domain.SwapPosition;
+import com.aa.binarb.repository.SwapPositionRepository;
+import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.databank.dto.DatabankQuote;
+import com.aa.binarb.service.dexrt.DexRTMultidexService;
+import com.aa.binarb.service.dexrt.DexRTService;
+import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.spring.property.ReloadableValue;
+import com.aa.dexrt.api.DexOfferLevel;
+import com.aa.dexrt.api.DexOfferRT;
+import com.aa.dexrt.api.MultiDexResponseOffers;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.Assert;
+import org.springframework.util.CollectionUtils;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+
+@Slf4j
+public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarbExecutionManager{
+    @Value("${binarb.exchange.thread.pool.size}")
+    protected int THREAD_POOL_SIZE;
+    @ReloadableValue("${binarb.transactions.swap.gas.price}")
+    private Double SWAP_GAS_PRICE;
+
+    @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
+    protected double MULTIDEX_AFTER_PROFIT_PERCENT;
+
+    public AbstractBinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper, HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
+    }
+
+    @Override
+    public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
+        // todo we need more elegant way to avoid XXXBNB pairs for contract swap
+        if (instrument.getQuoteCurrency().equals("BNB")) {
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
+
+        if (priceRecord.getPrimaryDexOfferRT() == null ||
+                CollectionUtils.isEmpty(priceRecord.getPrimaryDexOfferRT().getAskLevels()) ||
+                priceRecord.getBenchmarkQuote() == null) {
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
+
+        DatabankQuote benchmarkQuote = priceRecord.getBenchmarkQuote();
+        DexOfferRT dexOfferRT = priceRecord.getPrimaryDexOfferRT();
+        TargetProfitSpreadResponse targetProfit = getTargetProfitSpread(dexOfferRT.getAskLevels(), benchmarkQuote, instrument, false, null);
+
+        Assert.notNull(targetProfit, "targetProfit is null");
+
+        if (targetProfit.getTargetProfitPercent() >= MULTIDEX_AFTER_PROFIT_PERCENT) {
+            MultiDexResponseOffers multiDexOfferLevels = dexRTMultidexService.getOffers(instrument, targetProfit.getBestLevel().getAmount(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
+            if (multiDexOfferLevels != null && !CollectionUtils.isEmpty(multiDexOfferLevels.getAskLevels())) {
+                TargetProfitSpreadResponse multiDexTargetProfit = getTargetProfitSpread(multiDexOfferLevels.getAskLevels(), benchmarkQuote, instrument, true, targetProfit.getTargetProfitPercent());
+                if (multiDexTargetProfit != null) {
+                    if (multiDexTargetProfit.getTargetProfitPercent() > targetProfit.getTargetProfitPercent()) {
+                        targetProfit = multiDexTargetProfit;
+                    }
+                }
+            }
+        }
+
+        // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
+        if (targetProfit.getTargetProfitPercent() >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
+            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfit.getTargetProfitPercent(), instrument.getPair());
+
+            // check expected return in USD
+            if (MIN_DESIRED_USD_PNL != null) {
+                if (targetProfit.getBestLevelUsdPnL() < MIN_DESIRED_USD_PNL) {
+                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), targetProfit.getBestLevel());
+                    return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
+                }
+            }
+
+            double multiplier = targetProfit.getBestLevel().getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+
+            return CheckEntryPositionResponse.builder()
+                    .response(true)
+                    .projectedGrossPnlUsd(targetProfit.getBestLevelUsdPnL())
+                    .bestDexEntryLevel(targetProfit.getBestLevel())
+                    .expectedGrossPnlPercent(targetProfit.getTargetProfitPercent())
+                    .inOutSpreadPercent(targetProfit.getInOutSpreadPercent())
+                    .entryDexes(targetProfit.getEntryDexes())
+                    .multiplier(multiplier)
+                    .multidex(targetProfit.isMultidex())
+                    .gasPrice(SWAP_GAS_PRICE)
+                    .slippage(targetProfit.getTargetProfitPercent() - MIN_DESIRED_PROFIT_PERCENT)
+                    .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
+                    .build();
+        } else {
+            return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
+        }
+    }
+
+    private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, DexOfferLevel> offerLevels,
+                                                             DatabankQuote benchmarkQuote, Instrument instrument,
+                                                             boolean multidex, Double straightTargetProfitPercent) {
+        DexOfferLevel bestLevel = null;
+        double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        for (Map.Entry<Double, DexOfferLevel> entryLevel : offerLevels.entrySet()){
+            DexOfferLevel level = entryLevel.getValue();
+            double val = level.getAmount() * (benchmarkQuote.getBid() - level.getPrice());
+            if (val > bestLevelPnl){
+                bestLevelPnl = val;
+                bestLevel = level;
+            }
+        }
+
+        if (bestLevel != null) {
+            double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getPrice()) / benchmarkQuote.getBid();
+            double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
+            Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercent - straightTargetProfitPercent : null;
+
+            List<String> dexes = null;
+            dexes = bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList());
+
+            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
+        }
+        return null;
+    }
+
+    @Override
+    public abstract boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord);
+
+    @Override
+    public abstract SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, CheckEntryPositionResponse checkEntryPositionResponse);
+
+    @Override
+    public abstract void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument);
+}
