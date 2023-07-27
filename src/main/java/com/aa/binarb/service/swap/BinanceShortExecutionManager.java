@@ -173,22 +173,28 @@ public class BinanceShortExecutionManager extends AbstractBinarbExecutionManager
                                                              DatabankQuote benchmarkQuote, Instrument instrument) {
         DexOfferLevel bestLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        double bestMultiplier = 0;
         for (Map.Entry<Double, DexOfferLevel> entryLevel : offerLevels.entrySet()){
             DexOfferLevel level = entryLevel.getValue();
             double val = level.getAmount() * (benchmarkQuote.getBid() - level.getPrice());
             if (val > bestLevelPnl){
                 bestLevelPnl = val;
                 bestLevel = level;
+                bestMultiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
             }
         }
 
         if (bestLevel != null) {
+            if (bestMultiplier == CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL) {
+                log.info("Skip the trade because control multiplier has the best pnl");
+                return null;
+            }
             double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getPrice()) / benchmarkQuote.getBid();
             double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
 
             List<String> dexes = bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList());
 
-            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, false, 0.0, dexes);
+            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestMultiplier, bestLevelUsdPnl, false, 0.0, dexes);
         }
         return null;
     }

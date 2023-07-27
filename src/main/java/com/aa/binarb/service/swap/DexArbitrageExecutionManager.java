@@ -86,6 +86,10 @@ public class DexArbitrageExecutionManager extends AbstractBinarbExecutionManager
 
             if (bestSpread != null) {
                 double multiplier = bestAmount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
+                if (multiplier == CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL) {
+                    log.info("Skip the trade because control multiplier has the best pnl");
+                    return CheckEntryPositionResponse.noEntry(bestSpread);
+                }
 
                 if (bestSpread >= MIN_SPREAD * multiplier) {
                     DexArbResponseOffers dexArbResponseOffers = dexRTDexArbService.getOffers(instrument, bestAmount, priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());

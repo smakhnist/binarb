@@ -24,6 +24,7 @@ import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -33,13 +34,12 @@ import org.springframework.util.CollectionUtils;
 @Slf4j
 public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private static final int DEX_PRICES_MAX_DIFF_SECONDS = 10;
-
     @ReloadableValue("#{${binarb.trading.tradesize}}")
-    protected Map<String, Number> TRADESIZE;
-
+    private Map<String, Number> TRADESIZE;
     @ReloadableValue("#{${binarb.amount.multipliers}}")
     private List<Number> AMOUNT_MULTIPLIERS;
-
+    @ReloadableValue("${binarb.trading.control.tradesize.multiplier.for.skip.signal}")
+    private Double CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL;
     @ReloadableValue("${binarb.price.record.pool.size}")
     private int PRICE_RECORD_POOL_SIZE;
 
@@ -121,9 +121,17 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
 
     @Override
     public void start(List<Instrument> instrumentsList) {
-        List<Double> actualAmountMultipliers = CollectionUtils.isEmpty(AMOUNT_MULTIPLIERS) ?
+        List<Double> actualAmountMultipliers = new ArrayList<>();
+        if (CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL != null) {
+            if (CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL <= 1) {
+                throw new IllegalArgumentException(String.format("CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL must be grather than 1. Current value:%s", CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL));
+            }
+            actualAmountMultipliers.add(CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL);
+        }
+
+        actualAmountMultipliers.addAll(CollectionUtils.isEmpty(AMOUNT_MULTIPLIERS) ?
                 new ArrayList<>(List.of(1.0)) :
-                AMOUNT_MULTIPLIERS.stream().map(Number::doubleValue).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
+                AMOUNT_MULTIPLIERS.stream().map(Number::doubleValue).sorted(Comparator.reverseOrder()).collect(Collectors.toList()));
 
         for (Instrument instr : instrumentsList) {
             instruments.put(instr.getPair(), instr);

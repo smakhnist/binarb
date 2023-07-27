@@ -61,8 +61,6 @@ public class SwapPosition {
     private Double minDesiredProfitPercent;
     private Double entrySlippagePercent;
     private Double entryProjectedGrossPnlUsd;
-    private Double entryExtraGasPrice;
-
     private Double exitSlippagePercent;
 
     private Double quoteCurrencyUsd;

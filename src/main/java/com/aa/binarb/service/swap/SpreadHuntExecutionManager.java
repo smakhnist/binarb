@@ -210,6 +210,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
         DexOfferLevel bestAskLevel = null;
         DexOfferLevel bestBidLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        double bestMultiplier = 0;
         for (Map.Entry<Double, DexOfferLevel> entryLevel :askLevels.entrySet()){
             double amount = entryLevel.getKey();
             DexOfferLevel askLevel = entryLevel.getValue();
@@ -220,10 +221,15 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
                 bestLevelPnl = val;
                 bestAskLevel = askLevel;
                 bestBidLevel = bidLevel;
+                bestMultiplier = amount / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
             }
         }
 
         if (bestAskLevel != null) {
+            if (bestMultiplier == CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL) {
+                log.info("Skip the trade because control multiplier has the best pnl");
+                return null;
+            }
             // skip negative spread
             double inOutSpreadPercent = Math.max(100.0 * (bestAskLevel.getPrice() - bestBidLevel.getPrice()) / bestAskLevel.getPrice(), 0);
 
@@ -234,7 +240,7 @@ public class SpreadHuntExecutionManager extends AbstractBinarbExecutionManager {
 
             List<String> dexes = bestAskLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList());
 
-            return new TargetProfitSpreadResponse(targetProfitPercentConsiderSpread, inOutSpreadPercent, bestAskLevel, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
+            return new TargetProfitSpreadResponse(targetProfitPercentConsiderSpread, inOutSpreadPercent, bestAskLevel, bestMultiplier, bestLevelUsdPnl, multidex, diffBetweenStraightAndMultidex, dexes);
         }
         return null;
     }

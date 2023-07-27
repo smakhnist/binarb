@@ -12,6 +12,7 @@ public class TargetProfitSpreadResponse {
     double targetProfitPercent;
     double inOutSpreadPercent;
     DexOfferLevel bestLevel;
+    double bestMultiplier;
     double bestLevelUsdPnL;
     boolean multidex;
     Double diffBetweenStraightAndMultidex;
