@@ -1,27 +1,40 @@
 package com.aa.binarb.service.swap;
 
 import com.aa.binarb.domain.Instrument;
+import com.aa.binarb.domain.InstrumentUtil;
+import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
+import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionType;
+import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
+import com.aa.binarb.service.binance.BinanceWithdrawalService;
+import com.aa.binarb.service.blockchain.BlockchainDexService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.blockchain.dto.DepositContractResponse;
+import com.aa.binarb.service.blockchain.dto.TransferResponse;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
+import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.dexrt.api.DexOfferRT;
 import com.aa.dexrt.api.MultiDexResponseOffers;
+import com.aa.ira.notifier.TelegramSender;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 
@@ -143,4 +156,89 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
 
     @Override
     public abstract void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument);
+
+    protected static void submitWithdrawalRequest(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
+        SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
+        SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
+        BinanceWithdrawalService binanceWithdrawalService = ApplicationContextProvider.get().getBean(BinanceWithdrawalService.class);
+        double amountOut = exitTransaction.getActualAmountOut();
+        String quoteCurrency = InstrumentUtil.getQuoteCurrency(swapPosition.getInstrument());
+
+        swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_INIT);
+        swapPositionRepository.save(swapPosition);
+
+        try {
+            log.info("Binance withdrawal for {} of size {} is about to submit", quoteCurrency, amountOut);
+            String withdrawId = UUID.randomUUID().toString();
+            SwapTransaction swapTransaction = binanceWithdrawalService.withdraw(swapPosition, withdrawId, quoteCurrency, amountOut, new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_WITHDRAW_DONE, PositionStatus.BINANCE_WITHDRAW_FAILED));
+            swapTransactionRepository.save(swapTransaction);
+            swapPosition.setBinanceWithdrawTransactionId(swapTransaction.getId());
+            swapPositionRepository.save(swapPosition);
+            log.info("Binance withdrawalInitId {} for {} of size {} has been submitted", withdrawId, quoteCurrency, amountOut);
+        } catch (Exception e) {
+            log.error("Error in Binance withdrawal call for {}", quoteCurrency, e);
+            swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
+            swapPositionRepository.save(swapPosition);
+            sendTG(String.format("Withdrawal failed for %s", swapPosition.getInstrument()));
+        }
+    }
+
+    protected static void handleWithdraw(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository) {
+        Double quoteCurrencyPriceForPair = PositionPnlCalculatorUtil.getQuoteCurrencyPriceForPair(swapPosition.getInstrument());
+        SwapTransaction withdrawTransaction = swapTransactionRepository.getById(swapPosition.getBinanceWithdrawTransactionId());
+        double withdrawalFee = quoteCurrencyPriceForPair != null ? withdrawTransaction.getBinanceWithdrawHistoryObject().getTransactionFee() * quoteCurrencyPriceForPair : 0.0;
+        swapPosition.setTotalExitFeeUsd(swapPosition.getTotalExitFeeUsd() + withdrawalFee);
+
+
+        if (withdrawTransaction.getTransactionType() == TransactionType.BINANCE_BNB_WITHDRAW) {
+            swapPosition.setPositionStatus(PositionStatus.DEPOSIT_BNB_INIT);
+            swapPositionRepository.save(swapPosition);
+            depositBnbToContract(swapPosition, swapPositionRepository);
+
+        } else {
+            swapPosition.setPositionStatus(PositionStatus.FINISHED);
+            swapPositionRepository.save(swapPosition);
+        }
+        sendTG(String.format("Withdraw complete for %s", swapPosition.getInstrument()));
+    }
+
+    protected static void handleDepositBnbToContract(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository) {
+        SwapTransaction depositContractTransaction = swapTransactionRepository.getById(swapPosition.getDepositContractTransactionId());
+        swapPosition.setTotalEntryFeeUsd(swapPosition.getTotalEntryFeeUsd() + depositContractTransaction.getSwapCoreInfo().getFeeUsd());
+        swapPositionRepository.save(swapPosition);
+        swapPosition.setPositionStatus(PositionStatus.FINISHED);
+        swapPositionRepository.save(swapPosition);
+        sendTG(String.format("Deposit to contract complete for %s", swapPosition.getInstrument()));
+    }
+
+    protected static void depositBnbToContract(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
+        SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
+        SwapTransaction withdrawTransaction = swapTransactionRepository.getById(swapPosition.getBinanceWithdrawTransactionId());
+        double amount = withdrawTransaction.getActualAmountOut();
+        BlockchainDexService blockchainDexService = ApplicationContextProvider.get().getBean(BlockchainDexService.class);
+
+        SwapTransaction swapTransaction = new SwapTransaction(amount, amount, TransactionType.DEPOSIT_CONTRACT, withdrawTransaction.getInstrumentName());
+        swapTransaction.setPositionId(swapPosition.getId());
+
+        swapTransaction.setTransactionFinishedHandler(new ChangePositionStatusTransactionHandler(PositionStatus.DEPOSIT_BNB_DONE, PositionStatus.DEPOSIT_BNB_FAILED));
+
+        DepositContractResponse depositContractResponse = blockchainDexService.depositContract(amount);
+        swapTransaction.setInitiateDepositContractResponse(depositContractResponse);
+
+        swapTransactionRepository.save(swapTransaction);
+
+        swapPosition.setDepositContractTransactionId(swapTransaction.getId());
+
+    }
+
+
+    protected static void sendTG(String message) {
+        String telegramChannel = ApplicationContextProvider.get().getEnvironment().getProperty("binarb.telegram.receiver.channel");
+        if (StringUtils.isNotEmpty(telegramChannel)) {
+            TelegramSender telegramSender = ApplicationContextProvider.get().getBean(TelegramSender.class);
+            telegramSender.sendMessageAsync(telegramChannel, message);
+        } else {
+            log.warn("Telegram channel for notifications isn't defined");
+        }
+    }
 }

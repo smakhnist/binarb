@@ -7,6 +7,7 @@ import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
@@ -206,15 +207,10 @@ public class BinanceMarginExitExecutionManager extends AbstractBinanceExitExecut
                 submitWithdrawalRequest(swapPosition, swapPositionRepository);
             }
             else if (positionStatus == PositionStatus.BINANCE_WITHDRAW_DONE) {
-                log.info("Withdraw done");
-                Double quoteCurrencyPriceForPair = PositionPnlCalculatorUtil.getQuoteCurrencyPriceForPair(swapPosition.getInstrument());
-                SwapTransaction withdrawTransaction = swapTransactionRepository.getById(swapPosition.getBinanceWithdrawTransactionId());
-                double withdrawalFee = quoteCurrencyPriceForPair != null ? withdrawTransaction.getBinanceWithdrawHistoryObject().getTransactionFee() * quoteCurrencyPriceForPair : 0.0;
-                swapPosition.setTotalExitFeeUsd(swapPosition.getTotalExitFeeUsd() + withdrawalFee);
-
-                swapPosition.setPositionStatus(PositionStatus.FINISHED);
-                swapPositionRepository.save(swapPosition);
-                sendTG(String.format("Withdraw complete for %s", swapPosition.getInstrument()));
+                handleWithdraw(swapPosition, swapPositionRepository, swapTransactionRepository);
+            }
+            else if (positionStatus == PositionStatus.DEPOSIT_BNB_DONE) {
+                handleDepositBnbToContract(swapPosition, swapPositionRepository, swapTransactionRepository);
             }
         }
 
@@ -225,32 +221,6 @@ public class BinanceMarginExitExecutionManager extends AbstractBinanceExitExecut
                 telegramSender.sendMessageAsync(telegramChannel, message);
             } else {
                 log.warn("Telegram channel for notifications isn't defined");
-            }
-        }
-
-        private void submitWithdrawalRequest(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
-            SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
-            SwapTransaction exitTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
-            BinanceWithdrawalService binanceWithdrawalService = ApplicationContextProvider.get().getBean(BinanceWithdrawalService.class);
-            double amountOut = exitTransaction.getActualAmountOut();
-            String quoteCurrency = InstrumentUtil.getQuoteCurrency(swapPosition.getInstrument());
-
-            swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_INIT);
-            swapPositionRepository.save(swapPosition);
-
-            try {
-                log.info("Binance withdrawal for {} of size {} is about to submit", quoteCurrency, amountOut);
-                String withdrawId = UUID.randomUUID().toString();
-                SwapTransaction swapTransaction = binanceWithdrawalService.withdraw(swapPosition, withdrawId, quoteCurrency, amountOut, new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_WITHDRAW_DONE, PositionStatus.BINANCE_WITHDRAW_FAILED));
-                swapTransactionRepository.save(swapTransaction);
-                swapPosition.setBinanceWithdrawTransactionId(swapTransaction.getId());
-                swapPositionRepository.save(swapPosition);
-                log.info("Binance withdrawalInitId {} for {} of size {} has been submitted", withdrawId, quoteCurrency, amountOut);
-            } catch (Exception e) {
-                log.error("Error in Binance withdrawal call for {}", quoteCurrency, e);
-                swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
-                swapPositionRepository.save(swapPosition);
-                sendTG(String.format("Withdrawal failed for %s", swapPosition.getInstrument()));
             }
         }
     }

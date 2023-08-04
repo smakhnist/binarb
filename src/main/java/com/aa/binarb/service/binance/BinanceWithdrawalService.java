@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.web3j.crypto.Credentials;
 
 import javax.annotation.PostConstruct;
 import java.util.HashMap;
@@ -48,11 +49,18 @@ public class BinanceWithdrawalService {
     private final Map<String, SwapTransaction> withdrawTransactionsMap = new HashMap<>();
     private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
 
-    @Value("${binance.withdraw.wallet}")
-    private String withdrawWallet;
+    @Value("${blockchain.contract.address}")
+    private String CONTRACT_ADDRESS;
+    @Value("${blockchain.node.wallet.private.key}")
+    private String WALLET_PRIVATE_KEY;
+
+    private String walletAddress;
 
     @PostConstruct
-    private void schedule() {
+    private void postContstruct() {
+        Credentials credentials = Credentials.create(WALLET_PRIVATE_KEY);
+        walletAddress = credentials.getAddress();
+
         scheduledExecutorService.scheduleAtFixedRate(() -> {
             for (Iterator<Map.Entry<String, SwapTransaction>> iterator = withdrawTransactionsMap.entrySet().iterator(); iterator.hasNext(); ) {
                 Map.Entry<String, SwapTransaction> entry = iterator.next();
@@ -86,13 +94,27 @@ public class BinanceWithdrawalService {
         }, 0, WITHDRAW_STATUS_UPDATE_DELAY_SECONDS, TimeUnit.SECONDS);
     }
 
+    public void wrapBnb() {
+
+    }
+
     public SwapTransaction withdraw(SwapPosition swapPosition, String withdrawOrderId, String coin, double amount, TransactionFinishedHandler transactionFinishedHandler) {
         NetworkInformationObject coinNetworkInformationObject  = binanceInstrumentsInfoService.getCoinInfo(coin);
         double adjustedAmount = DecimalUtil.floor(amount, coinNetworkInformationObject.getWithdrawIntegerMultiple());
 
+        String withdrawWallet;
+        TransactionType transactionType;
+        if (coin.equalsIgnoreCase("BNB")) {
+            // we must deposit BNB to contract through contract function by calling it from the wallet
+            withdrawWallet = walletAddress;
+            transactionType = TransactionType.BINANCE_BNB_WITHDRAW;
+        } else {
+            transactionType = TransactionType.BINANCE_WITHDRAW;
+            withdrawWallet = CONTRACT_ADDRESS;
+        }
         waitForBalance(adjustedAmount, coin);
         binanceDirectApiService.requestWithdraw(withdrawOrderId, coin, withdrawWallet, adjustedAmount);
-        SwapTransaction swapTransaction = new SwapTransaction(amount,amount, TransactionType.BINANCE_WITHDRAW,
+        SwapTransaction swapTransaction = new SwapTransaction(amount,amount, transactionType,
                 swapPosition.getInstrument());
         swapTransaction.setTransactionFinishedHandler(transactionFinishedHandler);
         swapTransaction.setPositionId(swapPosition.getId());

@@ -17,6 +17,7 @@ import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.abi.SwapContractAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
+import com.aa.binarb.service.blockchain.dto.DepositContractResponse;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
@@ -93,7 +94,7 @@ public class BlockchainDexService {
     @Value("${blockchain.node.wallet.private.key}")
     private String WALLET_PRIVATE_KEY;
 
-    @Value("${blockchain.node.contract.address}")
+    @Value("${blockchain.contract.address}")
     private String CONTRACT_ADDRESS;
 
     @ReloadableValue("${blockchain.node.contract.use.chi}")
@@ -104,9 +105,6 @@ public class BlockchainDexService {
 
     @ReloadableValue("${binarb.transactions.gas.price}")
     private Integer GAS_PRICE;
-
-    @ReloadableValue("${binarb.transactions.deadline.seconds}")
-    private Integer DEADLINE_SECONDS;
 
     // after reloadable values inited
     @EventListener
@@ -255,6 +253,17 @@ public class BlockchainDexService {
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE, false);
 
         return new TransferResponse(txHash);
+    }
+
+    public DepositContractResponse depositContract(double amount) {
+        TokenInfo tokenInfo = tokenInfoService.getTokenInfo(ConfigurationConstants.BNB_ADDRESS);
+        BigInteger amountWei = BlockchainUtils.toWei(amount, tokenInfo.getDecimals());
+        SwapContractAbi swapContractAbi = getSwapContractAbi();
+
+        String data = swapContractAbi.deposit(amountWei).encodeFunctionCall();
+        String txHash = sendTransaction(CONTRACT_ADDRESS, data, amountWei, GAS_PRICE, false);
+
+        return new DepositContractResponse(txHash);
     }
 
     private String sendTransaction(String to, String data, BigInteger value, double gasPrice, boolean sendToAdditionalNodes) {

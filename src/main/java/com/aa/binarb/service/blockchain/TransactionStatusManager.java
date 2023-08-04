@@ -130,6 +130,7 @@ public class TransactionStatusManager {
                 return amountOut / amountIn;
             case BINANCE_TRANSFER:
             case BINANCE_WITHDRAW:
+            case DEPOSIT_CONTRACT:
                 return null;
             default:
                 log.error("Unexpected transactionType {}", transactionType);

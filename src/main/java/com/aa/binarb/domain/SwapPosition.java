@@ -37,6 +37,7 @@ public class SwapPosition {
     // for Binance exit manager
     private String binanceDepositTransactionId;
     private String binanceWithdrawTransactionId;
+    private String depositContractTransactionId;
 
     private double totalEntryFeeUsd = 0.0;
     private double totalExitFeeUsd = 0.0;

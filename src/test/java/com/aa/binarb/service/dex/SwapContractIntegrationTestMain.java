@@ -39,7 +39,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Value("${blockchain.node.wallet.private.key}")
     private String WALLET_PRIVATE_KEY;
 
-    @Value("${blockchain.node.contract.address}")
+    @Value("${blockchain.contract.address}")
     private String CONTRACT_ADDRESS;
 
     @Value("${binarb.transactions.gas.limit}")
@@ -82,7 +82,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testWithdrawAll() throws Exception {
-        String data = getSwapContractAbi().withdrawAll("0x0000000000004946c0e9F43F4Dee607b0eF1fA1c").encodeFunctionCall();
+        String data = getSwapContractAbi().withdrawAll("0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c").encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
@@ -94,6 +94,17 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
+
+
+    @Test
+    @Disabled
+    public void testDeposit() throws Exception  {
+        BigInteger amountWei =  BlockchainUtils.toWei(0.001, 18);
+        String data = getSwapContractAbi().deposit(amountWei).encodeFunctionCall();
+        String txHash = sendTransaction(CONTRACT_ADDRESS, data, amountWei, GAS_PRICE);
+        System.out.println(txHash);
+    }
+
 
 
     @Test
@@ -197,9 +208,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
                 amountOutMin, pools, Numeric.hexStringToByteArray(packedPath)).encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
-
     }
-
 
 
     private String sendTransaction(String to, String data, BigInteger value, int gasPrice) throws Exception{
