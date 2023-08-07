@@ -32,6 +32,11 @@ public class GasEstimator {
         return quoteCurrencyHelper.getQuoteCurrencyPrice("BNB") * gasBnb;
     }
 
+    public double estimateGasGwei(List<DexPathItem> path, double usd) {
+        double usdPerGwei = estimateGasUsd(path, 1);
+        return usd / usdPerGwei;
+    }
+
     public double estimateRejectGas(double gwei) {
         double gasBnb = REJECT_GAS * gwei * BNB_GAS_SIZE;
         return quoteCurrencyHelper.getQuoteCurrencyPrice("BNB") * gasBnb;

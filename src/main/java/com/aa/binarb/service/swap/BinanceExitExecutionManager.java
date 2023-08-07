@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.domain.transaction.TransactionType;
+import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexOfferLevel;
@@ -60,8 +61,8 @@ public class BinanceExitExecutionManager extends AbstractBinanceExitExecutionMan
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                       HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
+                                       HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService, GasEstimator gasEstimator) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService, gasEstimator);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 

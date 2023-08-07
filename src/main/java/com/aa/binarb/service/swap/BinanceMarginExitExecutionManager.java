@@ -17,6 +17,7 @@ import com.aa.binarb.service.binance.BinanceDepositService;
 import com.aa.binarb.service.binance.BinanceWithdrawalService;
 import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
@@ -54,8 +55,8 @@ public class BinanceMarginExitExecutionManager extends AbstractBinanceExitExecut
     private ThreadPoolExecutor pureExecutionPool;
 
     public BinanceMarginExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                             HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService, BinanceMarginOrdersManager binanceMarginOrdersManager) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
+                                             HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceExchangeManager binanceExchangeManager, InstrumentService instrumentService, BinanceMarginOrdersManager binanceMarginOrdersManager, GasEstimator gasEstimator) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService, gasEstimator);
         this.binanceMarginOrdersManager = binanceMarginOrdersManager;
     }
 

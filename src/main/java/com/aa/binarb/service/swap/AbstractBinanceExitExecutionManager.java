@@ -14,6 +14,7 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.binance.BinanceWithdrawalService;
 import com.aa.binarb.service.blockchain.BlockchainDexService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
+import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.blockchain.dto.DepositContractResponse;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
@@ -44,12 +45,18 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
     protected int THREAD_POOL_SIZE;
     @ReloadableValue("${binarb.transactions.swap.gas.price}")
     private Double SWAP_GAS_PRICE;
+    @ReloadableValue("${binarb.transactions.swap.gas.based.on.estimated.pnl.percent}")
+    private Double SWAP_GAS_PRICE_PERCENT;
+
+    private GasEstimator gasEstimator;
+
 
     @ReloadableValue("${binarb.trading.use.multidex.after.profit.percent}")
     protected double MULTIDEX_AFTER_PROFIT_PERCENT;
 
-    public AbstractBinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper, HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService) {
+    public AbstractBinanceExitExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper, HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, GasEstimator gasEstimator) {
         super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
+        this.gasEstimator = gasEstimator;
     }
 
     @Override
@@ -97,6 +104,14 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
 
             double multiplier = targetProfit.getBestLevel().getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
 
+            double gasPrice;
+            if (SWAP_GAS_PRICE_PERCENT != null && SWAP_GAS_PRICE_PERCENT > 0.0) {
+                double gasUsd = targetProfit.getBestLevelUsdPnL() * SWAP_GAS_PRICE_PERCENT;
+                gasPrice = gasEstimator.estimateGasUsd(targetProfit.bestLevel.getPath(), gasUsd);
+            } else {
+                gasPrice = SWAP_GAS_PRICE;
+            }
+
             return CheckEntryPositionResponse.builder()
                     .response(true)
                     .projectedGrossPnlUsd(targetProfit.getBestLevelUsdPnL())
@@ -106,7 +121,7 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
                     .entryDexes(targetProfit.getEntryDexes())
                     .multiplier(multiplier)
                     .multidex(targetProfit.isMultidex())
-                    .gasPrice(SWAP_GAS_PRICE)
+                    .gasPrice(gasPrice)
                     .slippage(targetProfit.getTargetProfitPercent() - MIN_DESIRED_PROFIT_PERCENT)
                     .diffBetweenStraigtAndMultidex(targetProfit.getDiffBetweenStraightAndMultidex())
                     .build();
