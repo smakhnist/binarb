@@ -107,7 +107,9 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
             double gasPrice;
             if (SWAP_GAS_PRICE_PERCENT != null && SWAP_GAS_PRICE_PERCENT > 0.0) {
                 double gasUsd = targetProfit.getBestLevelUsdPnL() * SWAP_GAS_PRICE_PERCENT;
-                gasPrice = gasEstimator.estimateGasUsd(targetProfit.bestLevel.getPath(), gasUsd);
+                gasPrice = gasEstimator.estimateGasGwei(targetProfit.bestLevel.getPath(), gasUsd);
+                // for small amounts
+                gasPrice = Math.max(gasPrice, 3);
             } else {
                 gasPrice = SWAP_GAS_PRICE;
             }
