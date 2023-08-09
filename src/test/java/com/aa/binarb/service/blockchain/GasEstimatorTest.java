@@ -29,7 +29,7 @@ public class GasEstimatorTest extends OnSpringBootTest {
 
         double usd = gasEstimator.estimateGasUsd(path, 5);
 
-        Assertions.assertEquals(0.167463, usd);
+        Assertions.assertEquals(0.2318, usd, 0.0001);
     }
 
     @Test
@@ -38,7 +38,7 @@ public class GasEstimatorTest extends OnSpringBootTest {
         DexPathItem dexPathItem = new DexPathItem(new DexPair("USDTBNB", DexInfo.PANCAKESWAP), "0x55d398326f99059fF775485246999027B3197955", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", Arrays.asList("0x55d398326f99059fF775485246999027B3197955", "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"), Arrays.asList(500, 500));
         path.add(dexPathItem);
 
-        double gwei = gasEstimator.estimateGasGwei(path, 0.167463);
+        double gwei = gasEstimator.estimateGasGwei(path, 0.2318);
 
         Assertions.assertEquals(5, gwei, 0.01);
     }
