@@ -101,7 +101,7 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
             // check expected return in USD
             if (MIN_DESIRED_USD_PNL != null) {
                 if (targetProfit.getBestLevelUsdPnL() < MIN_DESIRED_USD_PNL) {
-                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), targetProfit.getBestLevel());
+                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), targetProfit.getBestLevelUsdPnL());
                     return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
                 }
             }
