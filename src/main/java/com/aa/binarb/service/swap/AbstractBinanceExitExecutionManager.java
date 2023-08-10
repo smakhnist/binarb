@@ -79,7 +79,6 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
         Assert.notNull(targetProfit, "targetProfit is null");
 
         if (CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL != null && targetProfit.getBestMultiplier() == CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL) {
-            log.info("Skip the trade because control multiplier has the best pnl");
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
