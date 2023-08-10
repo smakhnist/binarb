@@ -78,6 +78,11 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
 
         Assert.notNull(targetProfit, "targetProfit is null");
 
+        if (CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL != null && targetProfit.getBestMultiplier() == CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL) {
+            log.info("Skip the trade because control multiplier has the best pnl");
+            return CheckEntryPositionResponse.noEntry(0.0);
+        }
+
         if (targetProfit.getTargetProfitPercent() >= MULTIDEX_AFTER_PROFIT_PERCENT) {
             MultiDexResponseOffers multiDexOfferLevels = dexRTMultidexService.getOffers(instrument, targetProfit.getBestLevel().getAmount(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber());
             if (multiDexOfferLevels != null && !CollectionUtils.isEmpty(multiDexOfferLevels.getAskLevels())) {
@@ -150,10 +155,6 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
         }
 
         if (bestLevel != null) {
-            if (CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL != null && bestMultiplier == CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL) {
-                log.info("Skip the trade because control multiplier has the best pnl");
-                return null;
-            }
             double targetProfitPercent = 100.0 * (benchmarkQuote.getBid() - bestLevel.getPrice()) / benchmarkQuote.getBid();
             double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
             Double diffBetweenStraightAndMultidex = straightTargetProfitPercent != null ? targetProfitPercent - straightTargetProfitPercent : null;
