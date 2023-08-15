@@ -163,9 +163,6 @@ public class BlockchainDexService {
 
         tokensPath.add(path.get(0).getTokensPath().get(0));
 
-        String tokenFrom = path.get(0).getTokenFrom();
-        String tokenTo = path.get(path.size() - 1).getTokenTo();
-
         for (DexPathItem dexPathItem : path) {
             for (int i = 0; i < dexPathItem.getTokensPath().size() - 1; i++) {
                 int fee = dexPathItem.getFees().get(i);
@@ -175,6 +172,10 @@ public class BlockchainDexService {
                 fees.add(fee);
             }
         }
+
+        String tokenFrom = tokensPath.get(0);
+        String tokenTo = tokensPath.get(tokensPath.size() - 1);
+
         return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, tokensPath, pools, fees);
     }
 
