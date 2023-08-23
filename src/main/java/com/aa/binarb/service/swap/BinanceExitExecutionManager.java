@@ -1,48 +1,33 @@
 package com.aa.binarb.service.swap;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
-import com.aa.binarb.domain.transaction.TransactionType;
+import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.spring.property.ReloadableValue;
-import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PositionStatusChangeListener;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.binance.BinanceDepositService;
-import com.aa.binarb.service.binance.BinanceWithdrawalService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
-import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.util.ThreadUtil;
-import com.aa.dexrt.api.DexOfferRT;
-import com.aa.dexrt.api.MultiDexResponseOffers;
-import com.aa.ira.notifier.TelegramSender;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
-import org.springframework.util.Assert;
-import org.springframework.util.CollectionUtils;
 
 @Service
 @Conditional(StrategyType.BINANCE_EXIT_CONDITION.class)
@@ -73,7 +58,7 @@ public class BinanceExitExecutionManager extends AbstractBinanceExitExecutionMan
 
     @Override
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
-        return position.getPositionStatus() == PositionStatus.BINANCE_DEPOSIT_DONE;
+        return position.getBinanceExchangeStatus() == BinanceExchangeStatus.CLOSE_DONE;
     }
 
     @Override
@@ -84,11 +69,11 @@ public class BinanceExitExecutionManager extends AbstractBinanceExitExecutionMan
 
     @Override
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
-        if (position.getPositionStatus() != PositionStatus.BINANCE_DEPOSIT_DONE &&
-                position.getPositionStatus() != PositionStatus.BINANCE_EXCHANGE_FAILED) {
+        if (position.getBinanceExchangeStatus() != BinanceExchangeStatus.DEPOSIT_DONE &&
+                position.getBinanceExchangeStatus() != BinanceExchangeStatus.EXCHANGE_FAILED) {
             throw new IllegalStateException("You're trying to close position for which did not complete the deposit on binance and not exchange failed");
         }
-        position.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_INIT);
+        position.setBinanceExchangeStatus(BinanceExchangeStatus.EXCHANGE_INIT);
         swapPositionRepository.save(position);
 
         pureExecutionPool.execute(new Runnable() {
@@ -98,7 +83,7 @@ public class BinanceExitExecutionManager extends AbstractBinanceExitExecutionMan
                     binanceExchangeManager.fireBinanceExitTransaction(position, instrument);
                 } catch (Throwable e) {
                     log.error("Error in fireBinanceExitTransaction:",  e);
-                    position.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
+                    position.setBinanceExchangeStatus(BinanceExchangeStatus.EXCHANGE_FAILED);
                 } finally {
                     swapPositionRepository.save(position);
                 }
@@ -111,11 +96,12 @@ public class BinanceExitExecutionManager extends AbstractBinanceExitExecutionMan
         @Override
         public void onStatusChange(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
             PositionStatus positionStatus = swapPosition.getPositionStatus();
+            BinanceExchangeStatus binanceExchangeStatus = swapPosition.getBinanceExchangeStatus();
             SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
             if (positionStatus == PositionStatus.SWAP_PERFORMED) {
                 SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
                 swapPosition.setTotalEntryFeeUsd(entryTransaction.getSwapCoreInfo().getFeeUsd());
-                swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_INIT);
+                swapPosition.setBinanceExchangeStatus(BinanceExchangeStatus.DEPOSIT_INIT);
                 swapPositionRepository.save(swapPosition);
 
                 double transferAmount = entryTransaction.getActualAmountOut();
@@ -130,23 +116,23 @@ public class BinanceExitExecutionManager extends AbstractBinanceExitExecutionMan
 
                 swapPositionRepository.save(swapPosition);
             }
-            else if (positionStatus == PositionStatus.BINANCE_DEPOSIT_DONE) {
+            else if (binanceExchangeStatus == BinanceExchangeStatus.DEPOSIT_DONE) {
                 SwapTransaction binanceDepositTransaction = swapTransactionRepository.getById(swapPosition.getBinanceDepositTransactionId());
                 swapPosition.setTotalEntryFeeUsd(swapPosition.getTotalEntryFeeUsd() + binanceDepositTransaction.getSwapCoreInfo().getFeeUsd());
                 swapPositionRepository.save(swapPosition);
                 sendTG(String.format("Deposit complete for %s", swapPosition.getInstrument()));
             }
-            else if (positionStatus == PositionStatus.BINANCE_EXCHANGE_DONE) {
+            else if (binanceExchangeStatus == BinanceExchangeStatus.EXCHANGE_DONE) {
                 PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);
                 swapPosition.setTotalExitFeeUsd(PositionPnlCalculatorUtil.calculateBinanceCexFeeUsd(swapPosition, 0.075));
                 swapPositionRepository.save(swapPosition);
 
                 submitWithdrawalRequest(swapPosition, swapPositionRepository);
             }
-            else if (positionStatus == PositionStatus.BINANCE_WITHDRAW_DONE) {
+            else if (binanceExchangeStatus == BinanceExchangeStatus.WITHDRAW_DONE) {
                 handleWithdraw(swapPosition, swapPositionRepository, swapTransactionRepository);
             }
-            else if (positionStatus == PositionStatus.DEPOSIT_BNB_DONE) {
+            else if (binanceExchangeStatus == BinanceExchangeStatus.DEPOSIT_BNB_DONE) {
                 handleDepositBnbToContract(swapPosition, swapPositionRepository, swapTransactionRepository);
             }
         }

@@ -1,5 +1,6 @@
 package com.aa.binarb.service.binance;
 
+import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
@@ -58,7 +59,7 @@ public class BinanceDepositService {
                             if (depositStatus.equals(DepositStatus.SUCCESS)) {
                                 iterator.remove();
                                 SwapPosition swapPosition = positions.remove(swapTransaction.getPositionId());
-                                swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_DONE);
+                                swapPosition.setBinanceExchangeStatus(BinanceExchangeStatus.DEPOSIT_DONE);
                             }
                         } catch (ObjectNotFoundException e) {
                             // nothing. It's ok
@@ -70,7 +71,7 @@ public class BinanceDepositService {
                     if (swapTransaction.getStatus().isError()) {
                         iterator.remove();
                         SwapPosition swapPosition = positions.remove(swapTransaction.getPositionId());
-                        swapPosition.setPositionStatus(PositionStatus.BINANCE_DEPOSIT_FAILED);
+                        swapPosition.setBinanceExchangeStatus(BinanceExchangeStatus.DEPOSIT_FAILED);
                     }
                 }
             } catch (Exception e) {

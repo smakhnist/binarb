@@ -1,5 +1,6 @@
 package com.aa.binarb.service.swap;
 
+import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
@@ -73,7 +74,7 @@ public class BinanceExchangeManager {
         } catch (Exception e) {
             binanceExitOrderTransaction.setStatus(TransactionStatus.INTERNAL_ERROR);
             binanceExitOrderTransaction.setErrorReason(e.getMessage());
-            swapPosition.setPositionStatus(PositionStatus.BINANCE_EXCHANGE_FAILED);
+            swapPosition.setBinanceExchangeStatus(BinanceExchangeStatus.EXCHANGE_FAILED);
         } finally {
             swapTransactionRepository.save(binanceExitOrderTransaction);
         }
@@ -96,8 +97,8 @@ public class BinanceExchangeManager {
         swapTransaction.setStatus(transactionStatus);
         swapTransactionRepository.save(swapTransaction);
 
-        PositionStatus newPositionStatus = (transactionStatus == TransactionStatus.FINISHED) ? PositionStatus.BINANCE_EXCHANGE_DONE : PositionStatus.BINANCE_EXCHANGE_FAILED;
-        swapPosition.setPositionStatus(newPositionStatus);
+        BinanceExchangeStatus newPositionStatus = (transactionStatus == TransactionStatus.FINISHED) ? BinanceExchangeStatus.EXCHANGE_DONE : BinanceExchangeStatus.EXCHANGE_FAILED;
+        swapPosition.setBinanceExchangeStatus(newPositionStatus);
         swapPositionRepository.save(swapPosition);
     }
 }

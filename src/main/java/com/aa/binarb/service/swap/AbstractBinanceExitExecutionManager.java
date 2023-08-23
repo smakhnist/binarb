@@ -1,5 +1,6 @@
 package com.aa.binarb.service.swap;
 
+import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
@@ -7,7 +8,7 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionType;
-import com.aa.binarb.domain.transaction.handler.ChangePositionStatusTransactionHandler;
+import com.aa.binarb.domain.transaction.handler.ChangeBinanceExchangeStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.audit.AuditService;
@@ -16,7 +17,6 @@ import com.aa.binarb.service.blockchain.BlockchainDexService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.blockchain.dto.DepositContractResponse;
-import com.aa.binarb.service.blockchain.dto.TransferResponse;
 import com.aa.binarb.service.databank.dto.DatabankQuote;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
 import com.aa.binarb.service.dexrt.DexRTService;
@@ -182,20 +182,20 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
         double amountOut = exitTransaction.getActualAmountOut();
         String quoteCurrency = InstrumentUtil.getQuoteCurrency(swapPosition.getInstrument());
 
-        swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_INIT);
+        swapPosition.setBinanceExchangeStatus(BinanceExchangeStatus.WITHDRAW_INIT);
         swapPositionRepository.save(swapPosition);
 
         try {
             log.info("Binance withdrawal for {} of size {} is about to submit", quoteCurrency, amountOut);
             String withdrawId = UUID.randomUUID().toString();
-            SwapTransaction swapTransaction = binanceWithdrawalService.withdraw(swapPosition, withdrawId, quoteCurrency, amountOut, new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_WITHDRAW_DONE, PositionStatus.BINANCE_WITHDRAW_FAILED));
+            SwapTransaction swapTransaction = binanceWithdrawalService.withdraw(swapPosition, withdrawId, quoteCurrency, amountOut, new ChangeBinanceExchangeStatusTransactionHandler(BinanceExchangeStatus.WITHDRAW_DONE, BinanceExchangeStatus.WITHDRAW_FAILED));
             swapTransactionRepository.save(swapTransaction);
             swapPosition.setBinanceWithdrawTransactionId(swapTransaction.getId());
             swapPositionRepository.save(swapPosition);
             log.info("Binance withdrawalInitId {} for {} of size {} has been submitted", withdrawId, quoteCurrency, amountOut);
         } catch (Exception e) {
             log.error("Error in Binance withdrawal call for {}", quoteCurrency, e);
-            swapPosition.setPositionStatus(PositionStatus.BINANCE_WITHDRAW_FAILED);
+            swapPosition.setBinanceExchangeStatus(BinanceExchangeStatus.WITHDRAW_FAILED);
             swapPositionRepository.save(swapPosition);
             sendTG(String.format("Withdrawal failed for %s", swapPosition.getInstrument()));
         }
@@ -209,7 +209,7 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
 
 
         if (withdrawTransaction.getTransactionType() == TransactionType.BINANCE_BNB_WITHDRAW) {
-            swapPosition.setPositionStatus(PositionStatus.DEPOSIT_BNB_INIT);
+            swapPosition.setBinanceExchangeStatus(BinanceExchangeStatus.DEPOSIT_BNB_INIT);
             swapPositionRepository.save(swapPosition);
             depositBnbToContract(swapPosition, swapPositionRepository);
 
@@ -238,7 +238,7 @@ public abstract class AbstractBinanceExitExecutionManager extends AbstractBinarb
         SwapTransaction swapTransaction = new SwapTransaction(amount, amount, TransactionType.DEPOSIT_CONTRACT, withdrawTransaction.getInstrumentName());
         swapTransaction.setPositionId(swapPosition.getId());
 
-        swapTransaction.setTransactionFinishedHandler(new ChangePositionStatusTransactionHandler(PositionStatus.DEPOSIT_BNB_DONE, PositionStatus.DEPOSIT_BNB_FAILED));
+        swapTransaction.setTransactionFinishedHandler(new ChangeBinanceExchangeStatusTransactionHandler(BinanceExchangeStatus.DEPOSIT_BNB_DONE, BinanceExchangeStatus.DEPOSIT_BNB_FAILED));
 
         DepositContractResponse depositContractResponse = blockchainDexService.depositContract(amount);
         swapTransaction.setInitiateDepositContractResponse(depositContractResponse);
