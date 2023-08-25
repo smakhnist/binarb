@@ -40,7 +40,11 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Test
     @Disabled
     public void testMarginOrder() {
-        MarginOrderResponse marginOrder = binanceDirectApiService.marginOrder("MATICBUSD", OrderSide.BUY, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+        long startTime = System.currentTimeMillis();
+        MarginOrderResponse marginOrder = binanceDirectApiService.marginOrder("MATICBUSD", OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+        long totalTime = System.currentTimeMillis() - startTime;
+
+        System.out.println(String.format("Time ms:%s, time: %s", totalTime, (totalTime / 1000)));
 
         System.out.println(marginOrder);
 

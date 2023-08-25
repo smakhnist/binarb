@@ -15,6 +15,10 @@ public enum BinanceExchangeStatus {
     EXCHANGE_FAILED,
     EXCHANGE_DONE,
 
+    REVERSE_POSITION_INIT,
+    REVERSE_POSITION_FAILED,
+    REVERSE_POSITION_DONE,
+
     TRANSFER_TO_MARGIN_INIT,
     TRANSFER_TO_MARGIN_FAILED,
     TRANSFER_TO_MARGIN_DONE,
@@ -43,9 +47,8 @@ public enum BinanceExchangeStatus {
     DEPOSIT_BNB_FAILED,
     DEPOSIT_BNB_DONE;
 
-    public static final List<BinanceExchangeStatus> ERROR_STATUSES = Arrays.asList(DEPOSIT_FAILED, EXCHANGE_FAILED, OPEN_FAILED);
 
-    public boolean isError() {
-        return ERROR_STATUSES.contains(this);
-    }
+    // With these statuses, we can move a position to errors or closed and open new positions
+    public static final List<BinanceExchangeStatus> INACTIVE_STATUSES = Arrays.asList(OPEN_DONE, OPEN_FAILED, EXCHANGE_DONE, REVERSE_POSITION_DONE, WITHDRAW_DONE, null);
+
 }

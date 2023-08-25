@@ -129,10 +129,10 @@ public class BinanceExitExecutionManager extends AbstractBinanceExitExecutionMan
 
                 submitWithdrawalRequest(swapPosition, swapPositionRepository);
             }
-            else if (binanceExchangeStatus == BinanceExchangeStatus.WITHDRAW_DONE) {
+            else if (binanceExchangeStatus == BinanceExchangeStatus.WITHDRAW_DONE && positionStatus != PositionStatus.FINISHED) {
                 handleWithdraw(swapPosition, swapPositionRepository, swapTransactionRepository);
             }
-            else if (binanceExchangeStatus == BinanceExchangeStatus.DEPOSIT_BNB_DONE) {
+            else if (binanceExchangeStatus == BinanceExchangeStatus.DEPOSIT_BNB_DONE && positionStatus != PositionStatus.FINISHED) {
                 handleDepositBnbToContract(swapPosition, swapPositionRepository, swapTransactionRepository);
             }
         }

@@ -14,9 +14,7 @@ public enum PositionStatus {
 
     FINISHED;
 
-    public static final List<PositionStatus> ERROR_STATUSES = Arrays.asList(SWAP_ERROR, REVERSE_SWAP_ERROR);
+    // With these statuses, we can move a position to errors or closed and open new positions
+    public static final List<PositionStatus> INACTIVE_STATUSES = Arrays.asList(SWAP_ERROR, FINISHED);
 
-    public boolean isError() {
-        return ERROR_STATUSES.contains(this);
-    }
 }

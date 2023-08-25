@@ -154,7 +154,7 @@ public class BinarbEngine {
         } else {
             SwapPosition swapPosition = swapPositionOptional.get();
 
-            if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR || swapPosition.getBinanceExchangeStatus() == BinanceExchangeStatus.OPEN_FAILED) {
+            if (!isActivePosition(swapPosition)) {
                 removeActivePosition(pair);
 
                 errorPositions.putIfAbsent(pair, new ArrayList<>());
@@ -163,6 +163,17 @@ public class BinarbEngine {
                 removeActivePosition(pair);
             }
         }
+    }
+
+    private boolean isActivePosition(SwapPosition swapPosition) {
+        PositionStatus positionStatus = swapPosition.getPositionStatus();
+        BinanceExchangeStatus binanceExchangeStatus = swapPosition.getBinanceExchangeStatus();
+
+        boolean commonActivePosition = !PositionStatus.INACTIVE_STATUSES.contains(positionStatus);
+
+        boolean binanceActivePosition = !BinanceExchangeStatus.INACTIVE_STATUSES.contains(binanceExchangeStatus);
+
+        return commonActivePosition || binanceActivePosition;
     }
 
     private void removeActivePosition(String pair) {

@@ -2,18 +2,12 @@ package com.aa.binarb.service.swap;
 
 import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.domain.Instrument;
-import com.aa.binarb.domain.InstrumentUtil;
-import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
-import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
-import com.aa.binarb.domain.transaction.TransactionType;
-import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.binance.OrderStatus;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
-import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.ExchangeInfoSymbolObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
 import com.aa.binarb.service.binance.dto.MarginTransferType;
@@ -23,7 +17,6 @@ import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.instruments.BinanceInstrumentsInfoService;
 import com.aa.binarb.util.DecimalUtil;
-import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.pure.execution.api.OrderSide;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +28,6 @@ import org.springframework.stereotype.Service;
 public class BinanceMarginOrdersManager {
     private final BinanceDirectApiService binanceDirectApiService;
     private final SwapTransactionRepository swapTransactionRepository;
-    private final SwapPositionRepository swapPositionRepository;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
 
@@ -94,36 +86,49 @@ public class BinanceMarginOrdersManager {
     }
 
 
-    public void fireBinanceMarginExitTransaction(SwapPosition position, Instrument instrument) {
-
-        SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
-        double quantity = DecimalUtil.floor(entryTransaction.getActualAmountOut(), instrument.getBinanceExchangeStepSize());
-
-        SwapTransaction binanceExitOrderTransaction = new SwapTransaction(quantity,null, TransactionType.BINANCE_CEX_EXECUTION,
-                position.getInstrument());
-        binanceExitOrderTransaction.setPositionId(position.getId());
-        swapTransactionRepository.save(binanceExitOrderTransaction);
-        position.setExitTransactionId(binanceExitOrderTransaction.getId());
+    public void binanceMarginSwap(SwapPosition position, SwapTransaction swapTransaction, Instrument instrument, double quantity) {
         MarginOrderResponse marginOrderResponse = null;
-
         try {
             log.info("Send order for {} with qty: {}", instrument.getPair(), quantity);
-            marginOrderResponse = binanceDirectApiService.marginOrder(instrument.getPair(), OrderSide.SELL, OrderType.MARKET, quantity, null, SideEffectType.NO_SIDE_EFFECT);
-            binanceExitOrderTransaction.setActualAmountOut(marginOrderResponse.getCummulativeQuoteQty());
-            binanceExitOrderTransaction.setExecutionPrice(marginOrderResponse.getPrice());
-            setStatusAndSave(binanceExitOrderTransaction, TransactionStatus.FINISHED);
+            marginOrderResponse = binanceDirectApiService.marginOrder(instrument.getPair(), OrderSide.SELL, OrderType.MARKET, quantity, null, SideEffectType.MARGIN_BUY);
+            swapTransaction.setActualAmountOut(marginOrderResponse.getCummulativeQuoteQty());
+            swapTransaction.setExecutionPrice(marginOrderResponse.getPrice());
         } catch (Exception e) {
-            binanceExitOrderTransaction.setErrorReason(e.getMessage());
+            swapTransaction.setErrorReason(e.getMessage());
             log.error("Exception in open margin order", e);
         }
 
         if (marginOrderResponse == null || !marginOrderResponse.getStatus().equals(OrderStatus.FILLED)) {
-            setStatusAndSave(binanceExitOrderTransaction, TransactionStatus.ERROR);
-            log.info("Order is not filled, attempt to repay loan");
-            repayCoin(position, instrument, entryTransaction.getActualAmountOut(), true);
+            setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
             position.setBinanceExchangeStatus(BinanceExchangeStatus.EXCHANGE_FAILED);
+            log.info("Order is not filled");
         } else {
+            SwapCoreInfo swapCoreInfo = new SwapCoreInfo();
+            swapCoreInfo.setFeeUsd(calculateExchangeCommissionsUsd(marginOrderResponse));
+            swapTransaction.setSwapCoreInfo(swapCoreInfo);
+            setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
+
             position.setBinanceExchangeStatus(BinanceExchangeStatus.EXCHANGE_DONE);
+        }
+    }
+
+    public void binanceMarginRevertPosition(SwapPosition position, SwapTransaction swapTransaction, Instrument instrument) {
+        MarginOrderResponse marginOrderResponse = null;
+        try {
+            log.info("Send order for {} with qty: {}", instrument.getPair(), swapTransaction.getActualAmountOut());
+            marginOrderResponse = binanceDirectApiService.marginOrder(instrument.getPair(), OrderSide.BUY, OrderType.MARKET, null, swapTransaction.getActualAmountOut(), SideEffectType.AUTO_REPAY);
+
+        } catch (Exception e) {
+            log.error("Exception in open reverse margin order", e);
+        }
+
+        if (marginOrderResponse == null || !marginOrderResponse.getStatus().equals(OrderStatus.FILLED)) {
+            position.setBinanceExchangeStatus(BinanceExchangeStatus.REVERSE_POSITION_FAILED);
+            log.info("Reverse order is not filled");
+        } else {
+            swapTransaction.getSwapCoreInfo().setFeeUsd(swapTransaction.getSwapCoreInfo().getFeeUsd() + calculateExchangeCommissionsUsd(marginOrderResponse));
+
+            position.setBinanceExchangeStatus(BinanceExchangeStatus.REVERSE_POSITION_DONE);
         }
     }
 
@@ -138,13 +143,5 @@ public class BinanceMarginOrdersManager {
             totalUsdCommissions += orderFill.getCommission() * quoteCurrencyHelper.getQuoteCurrencyPrice(orderFill.getCommissionAsset());
         }
         return totalUsdCommissions;
-    }
-
-    private double calculateInterestFeeUsd(String pair, MarginOrderResponse marginOrderResponse) {
-        String coin = InstrumentUtil.getBaseCurrency(pair);
-        String quote = InstrumentUtil.getQuoteCurrency(pair);
-        CrossMarginDataObject crossMarginDataObject = binanceInstrumentsInfoService.getMarginCoinInfo(coin);
-        double fee = (marginOrderResponse.getCummulativeQuoteQty() / 100) * crossMarginDataObject.getDailyInterest();
-        return fee * quoteCurrencyHelper.getQuoteCurrencyPrice(quote);
     }
 }

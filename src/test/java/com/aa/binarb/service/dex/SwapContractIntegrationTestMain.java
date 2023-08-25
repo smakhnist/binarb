@@ -82,7 +82,7 @@ public class SwapContractIntegrationTestMain extends OffSpringBootTest {
     @Test
     @Disabled
     public void testWithdrawAll() throws Exception {
-        String data = getSwapContractAbi().withdrawAll("0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c").encodeFunctionCall();
+        String data = getSwapContractAbi().withdrawAll("0xbA2aE424d960c26247Dd6c32edC70B295c744C43").encodeFunctionCall();
         String txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, GAS_PRICE);
         System.out.println(txHash);
     }
