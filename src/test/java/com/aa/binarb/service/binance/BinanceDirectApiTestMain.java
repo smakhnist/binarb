@@ -10,6 +10,7 @@ import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
 import com.aa.binarb.service.binance.dto.MarginTransferType;
 import com.aa.binarb.service.binance.dto.OrderType;
+import com.aa.binarb.service.binance.dto.RepayRecords;
 import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.binance.dto.TimeInForceType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
@@ -60,8 +61,15 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Test
     @Disabled
     public void testRepay() {
-        long resp = binanceDirectApiService.repay("CAKE", 0.1);
+        long resp = binanceDirectApiService.repay("EDU", 5);
         System.out.println(resp);
+    }
+
+    @Test
+    @Disabled
+    public void testRepayRecords() {
+        RepayRecords repayRecords = binanceDirectApiService.repayRecords("EDU", 142563085860L);
+        System.out.println(repayRecords);
     }
 
     @Test

@@ -13,10 +13,13 @@ import com.aa.binarb.service.binance.dto.MarginOrderResponse;
 import com.aa.binarb.service.binance.dto.MarginTransferType;
 import com.aa.binarb.service.binance.dto.OrderFill;
 import com.aa.binarb.service.binance.dto.OrderType;
+import com.aa.binarb.service.binance.dto.RepayRecords;
+import com.aa.binarb.service.binance.dto.RepayStatus;
 import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.instruments.BinanceInstrumentsInfoService;
 import com.aa.binarb.util.DecimalUtil;
+import com.aa.binarb.util.ThreadUtil;
 import com.aa.ira.pure.execution.api.OrderSide;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +33,8 @@ public class BinanceMarginOrdersManager {
     private final SwapTransactionRepository swapTransactionRepository;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
+
+    private static final int GET_REPAY_STATUS_MAX_ATTEMPTS = 10;
 
     public void loanCoin(SwapPosition position, Instrument instrument, double quantity) {
         String loanCoin = instrument.getBaseCurrency();
@@ -48,9 +53,24 @@ public class BinanceMarginOrdersManager {
         double repayQuantity = DecimalUtil.floor(quantity, instrument.getBinanceExchangeStepSize());
         log.info("Repay {} {}", repayCoin, repayQuantity);
         try {
-            binanceDirectApiService.repay(repayCoin, repayQuantity);
+            long txId = binanceDirectApiService.repay(repayCoin, repayQuantity);
+
+            for (int i = 0; i < GET_REPAY_STATUS_MAX_ATTEMPTS; i++) {
+                RepayRecords repayRecords = binanceDirectApiService.repayRecords(repayCoin, txId);
+                RepayStatus repayStatus = repayRecords.getRows().get(0).getStatus();
+
+                if (repayStatus == RepayStatus.FAILED) {
+                    throw new RuntimeException(String.format("Repay status of %s failed", repayCoin));
+                } else if (repayStatus == RepayStatus.PENDING) {
+                    ThreadUtil.safeSleep(1000);
+                } else if (repayStatus == RepayStatus.CONFIRMED) {
+                    log.info("Repay confirmed");
+                    break;
+                }
+            }
             // if not repay after error
             if (!withoutChangeStatus) {
+                // wait for repay done.
                 position.setBinanceExchangeStatus(BinanceExchangeStatus.REPAY_DONE);
             }
         } catch (Exception e) {
