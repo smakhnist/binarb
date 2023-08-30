@@ -54,10 +54,10 @@ public class BinanceMarginOrdersManager {
         log.info("Repay {} {}", repayCoin, repayQuantity);
         try {
             long txId = binanceDirectApiService.repay(repayCoin, repayQuantity);
-
+            RepayStatus repayStatus = null;
             for (int i = 0; i < GET_REPAY_STATUS_MAX_ATTEMPTS; i++) {
                 RepayRecords repayRecords = binanceDirectApiService.repayRecords(repayCoin, txId);
-                RepayStatus repayStatus = repayRecords.getRows().get(0).getStatus();
+                repayStatus = repayRecords.getRows().get(0).getStatus();
 
                 if (repayStatus == RepayStatus.FAILED) {
                     throw new RuntimeException(String.format("Repay status of %s failed", repayCoin));
@@ -67,6 +67,10 @@ public class BinanceMarginOrdersManager {
                     log.info("Repay confirmed");
                     break;
                 }
+            }
+
+            if (repayStatus != RepayStatus.CONFIRMED) {
+                throw new RuntimeException(String.format("Repay status of %s is %s", repayCoin, repayStatus));
             }
             // if not repay after error
             if (!withoutChangeStatus) {
