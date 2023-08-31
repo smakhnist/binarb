@@ -311,6 +311,7 @@ public class BlockchainDexService {
             while (System.currentTimeMillis() <= endTime) {
                 // We must increase the gas by at least 10 percent of the previous transaction
                 currentGasPrice += currentGasPrice * 0.11;
+                log.info(String.format("Send with increased gas:%.5f", currentGasPrice));
                 RawTransaction newRawTransaction = RawTransaction.createTransaction(rawTransaction.getNonce(), formatGasPrice(currentGasPrice), rawTransaction.getGasLimit(), rawTransaction.getTo(), rawTransaction.getValue(), rawTransaction.getData());
 
                     Future<EthSendTransaction> future = gasIncreaserExecutor.submit(() -> {
