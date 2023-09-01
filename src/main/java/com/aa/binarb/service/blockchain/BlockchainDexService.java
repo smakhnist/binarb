@@ -267,7 +267,7 @@ public class BlockchainDexService {
         return new DepositContractResponse(txHash);
     }
 
-    private String sendTransaction(String to, String data, BigInteger value, double gasPrice, boolean sendToAdditionalNodes) {
+    private String sendTransaction(String to, String data, BigInteger value, double gasPrice, boolean swapTransaction) {
         long nonce = getNonceAndIncrement();
         log.info("Send transaction with nonce {}", nonce);
         RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), formatGasPrice(gasPrice), staticGasProvider.getGasLimit(), to, value, data);
@@ -281,7 +281,7 @@ public class BlockchainDexService {
             }
         });
 
-        if (sendToAdditionalNodes) {
+        if (swapTransaction) {
             sendToAdditionalNodes(rawTransaction);
         }
 
@@ -294,7 +294,7 @@ public class BlockchainDexService {
         }
 
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
-            return increaseGasIfNeed(ethSendTransaction.getTransactionHash(), rawTransaction, gasPrice);
+            return increaseGasIfNeed(ethSendTransaction.getTransactionHash(), rawTransaction, gasPrice, swapTransaction);
         }else {
             nonce = decrementNonce();
             log.info("Nonce decremented due to undefined tx hash. Nonce is {} now", nonce);
@@ -302,8 +302,8 @@ public class BlockchainDexService {
         }
     }
 
-    private String increaseGasIfNeed(String originalTransactionHash, RawTransaction rawTransaction, double gasPrice) {
-        if (INCREASE_GAS_MS != null && INCREASE_GAS_MS > 0) {
+    private String increaseGasIfNeed(String originalTransactionHash, RawTransaction rawTransaction, double gasPrice, boolean swapTransaction) {
+        if (swapTransaction && INCREASE_GAS_MS != null && INCREASE_GAS_MS > 0) {
             List<Future<EthSendTransaction>> futures = new ArrayList<>();
             log.info("Start increase gas");
             double currentGasPrice = gasPrice;
