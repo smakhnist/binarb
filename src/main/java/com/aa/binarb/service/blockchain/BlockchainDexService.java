@@ -17,6 +17,7 @@ import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.abi.SwapContractAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
+import com.aa.binarb.service.blockchain.dto.DepositContractResponse;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
@@ -93,7 +94,7 @@ public class BlockchainDexService {
     @Value("${blockchain.node.wallet.private.key}")
     private String WALLET_PRIVATE_KEY;
 
-    @Value("${blockchain.node.contract.address}")
+    @Value("${blockchain.contract.address}")
     private String CONTRACT_ADDRESS;
 
     @ReloadableValue("${blockchain.node.contract.use.chi}")
@@ -104,9 +105,6 @@ public class BlockchainDexService {
 
     @ReloadableValue("${binarb.transactions.gas.price}")
     private Integer GAS_PRICE;
-
-    @ReloadableValue("${binarb.transactions.deadline.seconds}")
-    private Integer DEADLINE_SECONDS;
 
     // after reloadable values inited
     @EventListener
@@ -165,9 +163,6 @@ public class BlockchainDexService {
 
         tokensPath.add(path.get(0).getTokensPath().get(0));
 
-        String tokenFrom = path.get(0).getTokenFrom();
-        String tokenTo = path.get(path.size() - 1).getTokenTo();
-
         for (DexPathItem dexPathItem : path) {
             for (int i = 0; i < dexPathItem.getTokensPath().size() - 1; i++) {
                 int fee = dexPathItem.getFees().get(i);
@@ -177,6 +172,10 @@ public class BlockchainDexService {
                 fees.add(fee);
             }
         }
+
+        String tokenFrom = tokensPath.get(0);
+        String tokenTo = tokensPath.get(tokensPath.size() - 1);
+
         return callSwap(tokenFrom, tokenTo, amountIn, minAmountOut, gasPrice, tokensPath, pools, fees);
     }
 
@@ -257,7 +256,18 @@ public class BlockchainDexService {
         return new TransferResponse(txHash);
     }
 
-    private String sendTransaction(String to, String data, BigInteger value, double gasPrice, boolean sendToAdditionalNodes) {
+    public DepositContractResponse depositContract(double amount) {
+        TokenInfo tokenInfo = tokenInfoService.getTokenInfo(ConfigurationConstants.BNB_ADDRESS);
+        BigInteger amountWei = BlockchainUtils.toWei(amount, tokenInfo.getDecimals());
+        SwapContractAbi swapContractAbi = getSwapContractAbi();
+
+        String data = swapContractAbi.deposit(amountWei).encodeFunctionCall();
+        String txHash = sendTransaction(CONTRACT_ADDRESS, data, amountWei, GAS_PRICE, false);
+
+        return new DepositContractResponse(txHash);
+    }
+
+    private String sendTransaction(String to, String data, BigInteger value, double gasPrice, boolean swapTransaction) {
         long nonce = getNonceAndIncrement();
         log.info("Send transaction with nonce {}", nonce);
         RawTransaction rawTransaction = RawTransaction.createTransaction(BigInteger.valueOf(nonce), formatGasPrice(gasPrice), staticGasProvider.getGasLimit(), to, value, data);
@@ -271,7 +281,7 @@ public class BlockchainDexService {
             }
         });
 
-        if (sendToAdditionalNodes) {
+        if (swapTransaction) {
             sendToAdditionalNodes(rawTransaction);
         }
 
@@ -284,7 +294,7 @@ public class BlockchainDexService {
         }
 
         if (!ObjectUtils.isEmpty(ethSendTransaction.getTransactionHash())) {
-            return increaseGasIfNeed(ethSendTransaction.getTransactionHash(), rawTransaction, gasPrice);
+            return increaseGasIfNeed(ethSendTransaction.getTransactionHash(), rawTransaction, gasPrice, swapTransaction);
         }else {
             nonce = decrementNonce();
             log.info("Nonce decremented due to undefined tx hash. Nonce is {} now", nonce);
@@ -292,8 +302,8 @@ public class BlockchainDexService {
         }
     }
 
-    private String increaseGasIfNeed(String originalTransactionHash, RawTransaction rawTransaction, double gasPrice) {
-        if (INCREASE_GAS_MS != null && INCREASE_GAS_MS > 0) {
+    private String increaseGasIfNeed(String originalTransactionHash, RawTransaction rawTransaction, double gasPrice, boolean swapTransaction) {
+        if (swapTransaction && INCREASE_GAS_MS != null && INCREASE_GAS_MS > 0) {
             List<Future<EthSendTransaction>> futures = new ArrayList<>();
             log.info("Start increase gas");
             double currentGasPrice = gasPrice;
@@ -301,6 +311,7 @@ public class BlockchainDexService {
             while (System.currentTimeMillis() <= endTime) {
                 // We must increase the gas by at least 10 percent of the previous transaction
                 currentGasPrice += currentGasPrice * 0.11;
+                log.info(String.format("Send with increased gas:%.5f", currentGasPrice));
                 RawTransaction newRawTransaction = RawTransaction.createTransaction(rawTransaction.getNonce(), formatGasPrice(currentGasPrice), rawTransaction.getGasLimit(), rawTransaction.getTo(), rawTransaction.getValue(), rawTransaction.getData());
 
                     Future<EthSendTransaction> future = gasIncreaserExecutor.submit(() -> {

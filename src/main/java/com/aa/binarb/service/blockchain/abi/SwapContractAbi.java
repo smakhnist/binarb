@@ -28,6 +28,8 @@ import org.web3j.tx.gas.ContractGasProvider;
 public class SwapContractAbi extends Contract {
     public static final String BINARY = "Bin file was not provided";
 
+    public static final String FUNC_DEPOSIT = "deposit";
+
     public static final String FUNC_PANCAKEV3SWAPCALLBACK = "pancakeV3SwapCallback";
 
     public static final String FUNC_S1 = "s1";
@@ -58,6 +60,14 @@ public class SwapContractAbi extends Contract {
 
     protected SwapContractAbi(String contractAddress, Web3j web3j, TransactionManager transactionManager, ContractGasProvider contractGasProvider) {
         super(BINARY, contractAddress, web3j, transactionManager, contractGasProvider);
+    }
+
+    public RemoteFunctionCall<TransactionReceipt> deposit(BigInteger weiValue) {
+        final Function function = new Function(
+                FUNC_DEPOSIT, 
+                Arrays.<Type>asList(), 
+                Collections.<TypeReference<?>>emptyList());
+        return executeRemoteCallTransaction(function, weiValue);
     }
 
     public RemoteFunctionCall<TransactionReceipt> pancakeV3SwapCallback(BigInteger amount0Delta, BigInteger amount1Delta, byte[] _data) {

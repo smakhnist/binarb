@@ -67,7 +67,7 @@ public class BalanceManager {
     @Value("${blockchain.node.wallet.private.key}")
     private String WALLET_PRIVATE_KEY;
 
-    @Value("${blockchain.node.contract.address}")
+    @Value("${blockchain.contract.address}")
     private String CONTRACT_ADDRESS;
 
     @ReloadableValue("${blockchain.node.contract.use.chi}")

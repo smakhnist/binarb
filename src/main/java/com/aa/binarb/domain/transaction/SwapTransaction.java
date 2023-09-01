@@ -1,6 +1,7 @@
 package com.aa.binarb.domain.transaction;
 
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
+import com.aa.binarb.service.blockchain.dto.DepositContractResponse;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TransferResponse;
@@ -59,7 +60,8 @@ public class SwapTransaction {
     private SwapCoreInfo swapCoreInfo;
 
     private SwapResponse initiateSwapResponse;
-    private TransferResponse initiateTransferResponse; // for TransactionType.TRANSFER
+    private TransferResponse initiateTransferResponse; // for TransactionType.BINANCE_TRANSFER
+    private DepositContractResponse initiateDepositContractResponse; // for TransactionType.DEPOSIT_CONTRACT
 
     // for BINANCE_CEX_EXECUTION
     private ExchangeRequest binanceExchangeRequest;

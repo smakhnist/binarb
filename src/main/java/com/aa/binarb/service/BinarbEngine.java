@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
+import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
@@ -153,7 +154,7 @@ public class BinarbEngine {
         } else {
             SwapPosition swapPosition = swapPositionOptional.get();
 
-            if (swapPosition.getPositionStatus() == PositionStatus.SWAP_ERROR || swapPosition.getPositionStatus() == PositionStatus.BINANCE_OPEN_FAILED) {
+            if (!isActivePosition(swapPosition)) {
                 removeActivePosition(pair);
 
                 errorPositions.putIfAbsent(pair, new ArrayList<>());
@@ -162,6 +163,17 @@ public class BinarbEngine {
                 removeActivePosition(pair);
             }
         }
+    }
+
+    private boolean isActivePosition(SwapPosition swapPosition) {
+        PositionStatus positionStatus = swapPosition.getPositionStatus();
+        BinanceExchangeStatus binanceExchangeStatus = swapPosition.getBinanceExchangeStatus();
+
+        boolean commonActivePosition = !PositionStatus.INACTIVE_STATUSES.contains(positionStatus);
+
+        boolean binanceActivePosition = !BinanceExchangeStatus.INACTIVE_STATUSES.contains(binanceExchangeStatus);
+
+        return commonActivePosition || binanceActivePosition;
     }
 
     private void removeActivePosition(String pair) {

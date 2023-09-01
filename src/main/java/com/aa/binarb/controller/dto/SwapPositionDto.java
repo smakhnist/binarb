@@ -1,5 +1,6 @@
 package com.aa.binarb.controller.dto;
 
+import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
@@ -19,6 +20,7 @@ public class SwapPositionDto {
     private Date createdDate;
 
     private PositionStatus positionStatus;
+    private BinanceExchangeStatus binanceExchangeStatus;
 
     private SwapTransactionDto entryTransaction;
     private SwapTransactionDto exitTransaction;

@@ -12,5 +12,7 @@ import java.util.List;
 public class ExchangeInfoSymbolObject {
     String symbol;
     Boolean isMarginTradingAllowed;
+    int baseAssetPrecision;
+    int quoteAssetPrecision;
     List<OrderType> orderTypes;
 }

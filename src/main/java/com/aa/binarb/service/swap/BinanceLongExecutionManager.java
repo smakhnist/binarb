@@ -5,8 +5,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.aa.binarb.domain.BinanceExchangeStatus;
+import com.aa.binarb.domain.transaction.handler.ChangeBinanceExchangeStatusTransactionHandler;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
-import com.aa.binarb.service.instruments.BinanceInstrumentsInfoService;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexOfferLevel;
 import com.aa.binarb.domain.Instrument;
@@ -38,13 +39,13 @@ import org.springframework.util.CollectionUtils;
 @Conditional(StrategyType.BINANCE_LONG_CONDITION.class)
 @Slf4j
 public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager {
-    private final BinanceMarginOrdersManager binanceMarginOrdersManager;
+    private final BinanceLongShortOrdersManager binanceLongShortOrdersManager;
 
     @ReloadableValue("${binarb.trading.max.holding.seconds}")
     private Integer MAX_HOLDING_SECONDS;
 
     @ReloadableValue("${binarb.binance.trading.multiplier}")
-    private Double BINANCE_TRADING_MULTIPLIER;
+    private Double TRADING_MULTIPLIER;
 
     @ReloadableValue("${binarb.binance.trading.trailing.stop.percent}")
     private Double TRAILING_STOP_PERCENT;
@@ -52,9 +53,9 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
     private final Map<String, Double> trailingPriceMap = new HashMap<>();
 
     public BinanceLongExecutionManager(SwapPositionRepository swapPositionRepository, SwapTransactionRepository swapTransactionRepository, BlockchainSwapService blockchainSwapService, QuoteCurrencyHelper quoteCurrencyHelper,
-                                        HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceMarginOrdersManager binanceMarginOrdersManager) {
+                                        HealthMonitor healthMonitor, DexRTMultidexService dexRTMultidexService, AuditService auditService, DexRTService dexRTService, BinanceLongShortOrdersManager binanceLongShortOrdersManager) {
         super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, auditService, dexRTService);
-        this.binanceMarginOrdersManager = binanceMarginOrdersManager;
+        this.binanceLongShortOrdersManager = binanceLongShortOrdersManager;
     }
 
     @Override
@@ -100,7 +101,7 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
     @Override
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
         long positionSeconds = (System.currentTimeMillis() - position.getCreatedDate().getTime()) / 1000;
-        if (position.getPositionStatus() == PositionStatus.BINANCE_OPEN_DONE && positionSeconds >= MAX_HOLDING_SECONDS) {
+        if (position.getBinanceExchangeStatus() == BinanceExchangeStatus.OPEN_DONE && positionSeconds >= MAX_HOLDING_SECONDS) {
             return true;
         }
 
@@ -120,7 +121,7 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
                                      CheckEntryPositionResponse checkEntryPositionResponse) {
 
         Double sizeMultiplier = checkEntryPositionResponse.getMultiplier();
-        double tradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount() * BINANCE_TRADING_MULTIPLIER;
+        double tradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount() * TRADING_MULTIPLIER;
 
         SwapPosition swapPosition = new SwapPosition();
         swapPosition.setCreatedDate(NtpDateProvider.getAsDate());
@@ -130,7 +131,7 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
         swapPosition.setSize(tradeSize);
         swapPosition.setSetupMultiplier(sizeMultiplier);
         swapPosition.setStatusChangeListener(new BinanceShortPositionStatusChangeListener());
-        swapPosition.setPositionStatus(PositionStatus.BINANCE_OPEN_INIT);
+        swapPosition.setBinanceExchangeStatus(BinanceExchangeStatus.OPEN_INIT);
         swapPosition.setEntryDiffBetweenStraigtAndMultidex(checkEntryPositionResponse.getDiffBetweenStraigtAndMultidex());
         swapPosition.setEntryDexes(checkEntryPositionResponse.getEntryDexes());
         swapPosition.setStrategyType(StrategyType.BINANCE_LONG);
@@ -145,10 +146,10 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
         swapPositionRepository.save(swapPosition);
         log.info("Open position for {} with size: {}", instrument.getPair(), tradeSize);
 
-        SwapTransaction swapTransaction = binanceMarginOrdersManager.openPosition(swapPosition,
+        SwapTransaction swapTransaction = binanceLongShortOrdersManager.openPosition(swapPosition,
                 entryPriceRecord.getBenchmarkQuote().getAsk(), instrument,
                 tradeSize, OrderSide.BUY,
-                new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_OPEN_DONE, PositionStatus.BINANCE_OPEN_FAILED));
+                new ChangeBinanceExchangeStatusTransactionHandler(BinanceExchangeStatus.OPEN_DONE, BinanceExchangeStatus.OPEN_FAILED));
 
         trailingPriceMap.put(instrument.getPair(), swapTransaction.getExecutionPrice());
 
@@ -157,39 +158,45 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
 
     @Override
     public void closePosition(SwapPosition position, PriceRecord exitPriceRecord, Instrument instrument) {
-        if (position.getPositionStatus() != PositionStatus.BINANCE_OPEN_DONE &&
-                position.getPositionStatus() != PositionStatus.BINANCE_CLOSE_FAILED) {
+        if (position.getBinanceExchangeStatus() != BinanceExchangeStatus.OPEN_DONE &&
+                position.getBinanceExchangeStatus() != BinanceExchangeStatus.CLOSE_FAILED) {
             throw new IllegalStateException("You're trying to close position for which did not open margin order");
         }
 
-        position.setPositionStatus(PositionStatus.BINANCE_CLOSE_INIT);
+        position.setBinanceExchangeStatus(BinanceExchangeStatus.CLOSE_INIT);
         swapPositionRepository.save(position);
         SwapTransaction entryTransaction = swapTransactionRepository.getById(position.getEntryTransactionId());
 
-        binanceMarginOrdersManager.closePosition(position, exitPriceRecord.getBenchmarkQuote().getBid(), instrument.getPair(), entryTransaction.getActualAmountOut(),  OrderSide.SELL,
-                new ChangePositionStatusTransactionHandler(PositionStatus.BINANCE_CLOSE_DONE, PositionStatus.BINANCE_CLOSE_FAILED));
+        binanceLongShortOrdersManager.closePosition(position, exitPriceRecord.getBenchmarkQuote().getBid(), instrument.getPair(), entryTransaction.getActualAmountOut(),  OrderSide.SELL,
+                new ChangeBinanceExchangeStatusTransactionHandler(BinanceExchangeStatus.CLOSE_DONE, BinanceExchangeStatus.CLOSE_FAILED));
     }
 
     private TargetProfitSpreadResponse getTargetProfitSpread(Map<Double, DexOfferLevel> offerLevels,
                                                              DatabankQuote benchmarkQuote, Instrument instrument) {
         DexOfferLevel bestLevel = null;
         double bestLevelPnl = -Double.MAX_VALUE; // yes, not Double.MIN_VALUE
+        double bestMultiplier = 0;
         for (Map.Entry<Double, DexOfferLevel> entryLevel : offerLevels.entrySet()){
             DexOfferLevel level = entryLevel.getValue();
             double val = benchmarkQuote.getAsk() * (level.getAmount() - benchmarkQuote.getAsk());
             if (val > bestLevelPnl){
                 bestLevelPnl = val;
                 bestLevel = level;
+                bestMultiplier = bestLevel.getAmount() / TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue();
             }
         }
 
         if (bestLevel != null) {
+            if (bestMultiplier == CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL) {
+                log.info("Skip the trade because control multiplier has the best pnl");
+                return null;
+            }
             double targetProfitPercent = 100.0 * (bestLevel.getPrice() - benchmarkQuote.getAsk()) / bestLevel.getPrice();
             double bestLevelUsdPnl = bestLevel.getAmount() * getQuoteCurrencyPriceUsd(instrument) * targetProfitPercent / 100.0;
 
             List<String> dexes = bestLevel.getPath().stream().map(dexPathItem -> dexPathItem.getDexPair().getDex().name()).collect(Collectors.toList());
 
-            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestLevelUsdPnl, false, 0.0, dexes);
+            return new TargetProfitSpreadResponse(targetProfitPercent, 0.0, bestLevel, bestMultiplier, bestLevelUsdPnl, false, 0.0, dexes);
         }
         return null;
     }
@@ -199,15 +206,15 @@ public class BinanceLongExecutionManager extends AbstractBinarbExecutionManager 
 
         @Override
         public void onStatusChange(SwapPosition swapPosition, SwapPositionRepository swapPositionRepository) {
-            PositionStatus positionStatus = swapPosition.getPositionStatus();
+            BinanceExchangeStatus exchangeStatus = swapPosition.getBinanceExchangeStatus();
             SwapTransactionRepository swapTransactionRepository = ApplicationContextProvider.get().getBean(SwapTransactionRepository.class);
-            if (positionStatus == PositionStatus.BINANCE_OPEN_DONE) {
+            if (exchangeStatus == BinanceExchangeStatus.OPEN_DONE) {
                 SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getEntryTransactionId());
                 swapPosition.setTotalEntryFeeUsd(entryTransaction.getSwapCoreInfo().getFeeUsd());
                 swapPositionRepository.save(swapPosition);
             }
 
-            if (positionStatus == PositionStatus.BINANCE_CLOSE_DONE) {
+            if (exchangeStatus == BinanceExchangeStatus.CLOSE_DONE) {
                 SwapTransaction entryTransaction = swapTransactionRepository.getById(swapPosition.getExitTransactionId());
                 swapPosition.setTotalEntryFeeUsd(swapPosition.getTotalEntryFeeUsd() + entryTransaction.getSwapCoreInfo().getFeeUsd());
                 PositionPnlCalculatorUtil.calculateAndSetPnlAndPnlUsd(swapPosition);

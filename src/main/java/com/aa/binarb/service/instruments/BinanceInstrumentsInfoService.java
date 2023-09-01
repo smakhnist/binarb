@@ -28,12 +28,13 @@ public class BinanceInstrumentsInfoService {
     private final Map<String, NetworkInformationObject> coinInfoMap = new HashMap<>();
     private final List<String> marginablePairs = new ArrayList<>();
     private final Map<String, CrossMarginDataObject> crossMarginMap = new HashMap<>();
+    private final Map<String, ExchangeInfoSymbolObject> exchangeInfo = new HashMap<>();
 
     @PostConstruct
     private void postConstruct() {
         StrategyType strategyType = StrategyType.getStrategyType(environment);
 
-        if (strategyType.equals(StrategyType.BINANCE_EXIT)) {
+        if (strategyType.equals(StrategyType.BINANCE_EXIT) || strategyType.equals(StrategyType.BINANCE_MARGIN_EXIT)) {
             for (AllCoinsInformationObject allCoinsInformationObject : binanceDirectApiService.getCoins()) {
                 for (NetworkInformationObject networkInformationObject : allCoinsInformationObject.getNetworkList()) {
                     if (networkInformationObject.getNetwork().equalsIgnoreCase(NETWORK)) {
@@ -43,12 +44,19 @@ public class BinanceInstrumentsInfoService {
             }
         }
 
-        if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG)) {
+        if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG) || strategyType.equals(StrategyType.BINANCE_MARGIN_EXIT)) {
             List<CrossMarginDataObject> crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
 
             for (CrossMarginDataObject crossMarginDataObject : crossMarginDataObjects) {
                 crossMarginMap.put(crossMarginDataObject.getCoin(), crossMarginDataObject);
                 marginablePairs.addAll(crossMarginDataObject.getMarginablePairs());
+            }
+        }
+
+        if (strategyType.equals(StrategyType.BINANCE_MARGIN_EXIT)) {
+            ExchangeInfoObject exchangeInfoObject = binanceDirectApiService.getExchangeInfo();
+            for (ExchangeInfoSymbolObject exchangeInfoSymbolObject : exchangeInfoObject.getSymbols()) {
+                exchangeInfo.put(exchangeInfoSymbolObject.getSymbol(), exchangeInfoSymbolObject);
             }
         }
     }
@@ -63,6 +71,10 @@ public class BinanceInstrumentsInfoService {
 
     public CrossMarginDataObject getMarginCoinInfo(String coin) {
         return crossMarginMap.get(coin);
+    }
+
+    public ExchangeInfoSymbolObject getExchangeInfoSymbolObject(String pair) {
+        return exchangeInfo.get(pair);
     }
 
 }

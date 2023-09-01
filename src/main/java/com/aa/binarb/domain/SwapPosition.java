@@ -3,7 +3,6 @@ package com.aa.binarb.domain;
 
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.StrategyType;
-import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -31,12 +30,15 @@ public class SwapPosition {
     @NotNull
     private PositionStatus positionStatus;
 
+    private BinanceExchangeStatus binanceExchangeStatus;
+
     private String entryTransactionId;
     private String exitTransactionId;
 
     // for Binance exit manager
     private String binanceDepositTransactionId;
     private String binanceWithdrawTransactionId;
+    private String depositContractTransactionId;
 
     private double totalEntryFeeUsd = 0.0;
     private double totalExitFeeUsd = 0.0;
@@ -61,8 +63,6 @@ public class SwapPosition {
     private Double minDesiredProfitPercent;
     private Double entrySlippagePercent;
     private Double entryProjectedGrossPnlUsd;
-    private Double entryExtraGasPrice;
-
     private Double exitSlippagePercent;
 
     private Double quoteCurrencyUsd;
@@ -83,11 +83,19 @@ public class SwapPosition {
 
     public void setPositionStatus(PositionStatus positionStatus) {
         this.positionStatus = positionStatus;
-        if (statusChangeListener != null){
+        callStatusChangeListener();
+    }
+    public void setBinanceExchangeStatus(BinanceExchangeStatus binanceExchangeStatus) {
+        this.binanceExchangeStatus = binanceExchangeStatus;
+        callStatusChangeListener();
+    }
+
+    private synchronized void callStatusChangeListener() {
+        if (statusChangeListener != null) {
             try {
                 statusChangeListener.onStatusChange(this, ApplicationContextProvider.get().getBean(SwapPositionRepository.class));
-            } catch (Exception e){
-                log.error("Error in PositionStatusChangeListener.onStatusChange:",  e);
+            } catch (Exception e) {
+                log.error("Error in PositionStatusChangeListener.onStatusChange:", e);
                 throw e;
             }
         }

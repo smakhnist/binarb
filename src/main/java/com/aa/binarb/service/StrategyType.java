@@ -11,6 +11,7 @@ import java.util.Objects;
 public enum StrategyType {
     SPREAD_HUNT,
     BINANCE_EXIT,
+    BINANCE_MARGIN_EXIT,
     BINANCE_SHORT,
     BINANCE_LONG,
     PRICE_RECORDER,
@@ -30,6 +31,13 @@ public enum StrategyType {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             return getStrategyType(context) == BINANCE_EXIT;
+        }
+    }
+
+    public static class BINANCE_MARGIN_EXIT_CONDITION implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            return getStrategyType(context) == BINANCE_MARGIN_EXIT;
         }
     }
 

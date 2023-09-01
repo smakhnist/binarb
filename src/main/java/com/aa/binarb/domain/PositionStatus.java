@@ -12,32 +12,9 @@ public enum PositionStatus {
     REVERSE_SWAP_ERROR,
     REVERSE_SWAP_PERFORMED,
 
-    // for BINANCE
-    BINANCE_DEPOSIT_INIT,
-    BINANCE_DEPOSIT_FAILED,
-    BINANCE_DEPOSIT_DONE,
-
-    BINANCE_EXCHANGE_INIT,
-    BINANCE_EXCHANGE_FAILED,
-    BINANCE_EXCHANGE_DONE,
-
-    BINANCE_WITHDRAW_INIT,
-    BINANCE_WITHDRAW_FAILED,
-    BINANCE_WITHDRAW_DONE,
-
-    BINANCE_OPEN_INIT,
-    BINANCE_OPEN_FAILED,
-    BINANCE_OPEN_DONE,
-
-    BINANCE_CLOSE_INIT,
-    BINANCE_CLOSE_FAILED,
-    BINANCE_CLOSE_DONE,
-
     FINISHED;
 
-    public static final List<PositionStatus> ERROR_STATUSES = Arrays.asList(SWAP_ERROR, REVERSE_SWAP_ERROR, BINANCE_DEPOSIT_FAILED, BINANCE_EXCHANGE_FAILED, BINANCE_OPEN_FAILED);
+    // With these statuses, we can move a position to errors or closed and open new positions
+    public static final List<PositionStatus> INACTIVE_STATUSES = Arrays.asList(SWAP_ERROR, FINISHED);
 
-    public boolean isError() {
-        return ERROR_STATUSES.contains(this);
-    }
 }

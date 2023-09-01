@@ -8,7 +8,9 @@ import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
+import com.aa.binarb.service.binance.dto.MarginTransferType;
 import com.aa.binarb.service.binance.dto.OrderType;
+import com.aa.binarb.service.binance.dto.RepayRecords;
 import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.binance.dto.TimeInForceType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
@@ -39,11 +41,51 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Test
     @Disabled
     public void testMarginOrder() {
-        MarginOrderResponse marginOrder = binanceDirectApiService.marginOrder("MATICBUSD", OrderSide.BUY, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+        long startTime = System.currentTimeMillis();
+        MarginOrderResponse marginOrder = binanceDirectApiService.marginOrder("MATICBUSD", OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+        long totalTime = System.currentTimeMillis() - startTime;
+
+        System.out.println(String.format("Time ms:%s, time: %s", totalTime, (totalTime / 1000)));
 
         System.out.println(marginOrder);
 
     }
+
+    @Test
+    @Disabled
+    public void testLoan() {
+        long resp = binanceDirectApiService.loan("CAKE", 0.1);
+        System.out.println(resp);
+    }
+
+    @Test
+    @Disabled
+    public void testRepay() {
+        long resp = binanceDirectApiService.repay("EDU", 5);
+        System.out.println(resp);
+    }
+
+    @Test
+    @Disabled
+    public void testRepayRecords() {
+        RepayRecords repayRecords = binanceDirectApiService.repayRecords("EDU", 142563085860L);
+        System.out.println(repayRecords);
+    }
+
+    @Test
+    @Disabled
+    public void testTransferFromMargin() {
+        long resp = binanceDirectApiService.marginTransferCoin("BUSD", 44.098, MarginTransferType.FROM_MARGIN_TO_MAIN);
+        System.out.println(resp);
+    }
+
+    @Test
+    @Disabled
+    public void testTransferToMargin() {
+        long resp = binanceDirectApiService.marginTransferCoin("CAKE", 10.045706211, MarginTransferType.FROM_MAIN_TO_MARGIN);
+        System.out.println(resp);
+    }
+
 
     @Test
     @Disabled
@@ -89,7 +131,7 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Disabled
     public void testCrossMarginInfo() {
         List<CrossMarginDataObject>  crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
-        List<CrossMarginDataObject> filtered = crossMarginDataObjects.stream().filter(crossMarginDataObject -> crossMarginDataObject.getCoin().equalsIgnoreCase("IOT")).collect(Collectors.toList());
+        List<CrossMarginDataObject> filtered = crossMarginDataObjects.stream().filter(crossMarginDataObject -> crossMarginDataObject.getCoin().equalsIgnoreCase("CAKE")).collect(Collectors.toList());
         System.out.println(filtered);
 
     }

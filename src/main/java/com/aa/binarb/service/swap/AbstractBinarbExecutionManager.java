@@ -1,9 +1,7 @@
 package com.aa.binarb.service.swap;
 
-import java.util.HashMap;
-import java.util.List;
+
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -27,7 +25,6 @@ import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.binarb.util.StopWatch2;
 import com.aa.ira.common.ntp.NtpDateProvider;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -40,6 +37,9 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
     @ReloadableValue("${binarb.trading.tradesize.multipler}")
     protected Double TRADESIZE_MULTIPLIER;
 
+    @ReloadableValue("${binarb.trading.control.tradesize.multiplier.for.skip.signal}")
+    protected Double CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL;
+
     @ReloadableValue("${binarb.entry.min.desired.profit.percent}")
     protected double MIN_DESIRED_PROFIT_PERCENT;
 
@@ -48,12 +48,6 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
 
     @ReloadableValue("${binarb.trading.min.entry.slippage.percent}")
     protected Double MIN_ENTRY_SLIPPAGE_PERCENT; // minimal slippage for position entry
-
-    @ReloadableValue("${binarb.trading.entry.extra.gas.per.gross.pnl.dollar.point}")
-    protected Double EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT; // extra gas premium per each 1 USD of projected pnl gross
-
-    @ReloadableValue("#{${binarb.trading.entry.extra.gas.skip.list}}")
-    protected List<String> DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST;
 
     protected final SwapPositionRepository swapPositionRepository;
     protected final SwapTransactionRepository swapTransactionRepository;
@@ -110,17 +104,13 @@ public abstract class AbstractBinarbExecutionManager implements BinarbExecutionM
         double projectedGrossPnlUsd = checkEntryPositionResponse.getProjectedGrossPnlUsd();
         swapPosition.setEntryProjectedGrossPnlUsd(projectedGrossPnlUsd);
 
-        double extraGasPrice = (Optional.ofNullable(EXTRA_GAS_PER_GROSS_PNL_DOLLAR_POINT).orElse(0.0) * projectedGrossPnlUsd);
-        extraGasPrice = Optional.ofNullable(DO_NOT_ADD_EXTRA_GAS_PAIRS_LIST).orElse(List.of()).contains(instrument.getPair()) ? 0 : extraGasPrice;
-        swapPosition.setEntryExtraGasPrice(extraGasPrice);
-
         double askPriceEntryFloor = checkEntryPositionResponse.getBestDexEntryLevel().getPrice();
         double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, checkEntryPositionResponse.getSlippage());
         StopWatch2 stopWatch = new StopWatch2();
         swapPositionRepository.save(swapPosition);
         log.info("save SwapPosition {} millis", stopWatch.stop());
 
-        double gasPrice = checkEntryPositionResponse.getGasPrice() + extraGasPrice;
+        double gasPrice = checkEntryPositionResponse.getGasPrice();
 
         SwapTransaction entryTransaction = blockchainSwapService.swap(swapPosition.getId(),
                 entryTokenId,
