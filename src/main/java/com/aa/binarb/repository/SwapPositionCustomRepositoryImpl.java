@@ -14,9 +14,12 @@ import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+
+import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 
 @RequiredArgsConstructor
@@ -29,8 +32,8 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
         Criteria criteria = new Criteria();
         Aggregation aggregation = Aggregation.newAggregation(
                 Aggregation.match(criteria.andOperator(
-                                Criteria.where("positionStatus").nin(PositionStatus.INACTIVE_STATUSES),
-                                Criteria.where("binanceExchangeStatus").nin(BinanceExchangeStatus.INACTIVE_STATUSES)
+                                where("positionStatus").nin(PositionStatus.INACTIVE_STATUSES),
+                                where("binanceExchangeStatus").nin(BinanceExchangeStatus.INACTIVE_STATUSES)
                         )
                 ),
                 Aggregation.sort(Sort.by(Sort.Direction.DESC, "createdDate"))
@@ -41,7 +44,7 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
 
     @Override
     public Page<SwapPosition> getClosedPositions(Pageable pageable) {
-        Criteria criteria = Criteria.where("positionStatus").is(PositionStatus.FINISHED);
+        Criteria criteria = where("positionStatus").is(PositionStatus.FINISHED);
         Query countQuery = new Query();
         countQuery.addCriteria(criteria);
         long count = mongoTemplate.count(countQuery, SwapPosition.class);
@@ -61,9 +64,9 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
     @Override
     public Page<SwapPosition> getEntryErrorPositions(Pageable pageable) {
         Criteria criteriaAnd = new Criteria();
-        Criteria criteria = criteriaAnd.andOperator(Criteria.where("positionStatus").in(PositionStatus.INACTIVE_STATUSES),
-                Criteria.where("positionStatus").nin(PositionStatus.FINISHED),
-                Criteria.where("binanceExchangeStatus").in(BinanceExchangeStatus.INACTIVE_STATUSES));
+        Criteria criteria = criteriaAnd.andOperator(where("positionStatus").in(PositionStatus.INACTIVE_STATUSES),
+                where("positionStatus").nin(PositionStatus.FINISHED),
+                where("binanceExchangeStatus").in(BinanceExchangeStatus.INACTIVE_STATUSES));
         Query countQuery = new Query();
         countQuery.addCriteria(criteria);
         long count = mongoTemplate.count(countQuery, SwapPosition.class);
@@ -75,5 +78,23 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
 
         AggregationResults<SwapPosition> aggregate = mongoTemplate.aggregate(aggregation, SwapPosition.class, SwapPosition.class);
         return new PageImpl<>(aggregate.getMappedResults(), pageable, count);
+    }
+
+    @Override
+    public void updatePositionStatus(String id, PositionStatus positionStatus) {
+        Query query = new Query().addCriteria(where("_id").is(id));
+
+        Update update = new Update();
+        update.set("positionStatus", positionStatus);
+        mongoTemplate.update(SwapPosition.class).matching(query).apply(update).first();
+    }
+
+    @Override
+    public void updateBinanceExchangeStatus(String id, BinanceExchangeStatus binanceExchangeStatus) {
+        Query query = new Query().addCriteria(where("_id").is(id));
+
+        Update update = new Update();
+        update.set("binanceExchangeStatus", binanceExchangeStatus);
+        mongoTemplate.update(SwapPosition.class).matching(query).apply(update).first();
     }
 }

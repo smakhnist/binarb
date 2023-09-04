@@ -5,6 +5,7 @@ import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionStatus;
+import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.binance.OrderStatus;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
@@ -31,6 +32,7 @@ import org.springframework.stereotype.Service;
 public class BinanceMarginOrdersManager {
     private final BinanceDirectApiService binanceDirectApiService;
     private final SwapTransactionRepository swapTransactionRepository;
+    private final SwapPositionRepository swapPositionRepository;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final BinanceInstrumentsInfoService binanceInstrumentsInfoService;
 
@@ -41,10 +43,10 @@ public class BinanceMarginOrdersManager {
         double loanQuantity = DecimalUtil.floor(quantity, instrument.getBinanceExchangeStepSize());
         try {
             binanceDirectApiService.loan(loanCoin, loanQuantity);
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.LOAN_DONE);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.LOAN_DONE);
         } catch (Exception e) {
             log.error("Exception during loan coin", e);
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.LOAN_FAILED);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.LOAN_FAILED);
         }
     }
 
@@ -57,16 +59,16 @@ public class BinanceMarginOrdersManager {
             RepayStatus repayStatus = null;
             for (int i = 0; i < GET_REPAY_STATUS_MAX_ATTEMPTS; i++) {
                 RepayRecords repayRecords = binanceDirectApiService.repayRecords(repayCoin, txId);
-                repayStatus = repayRecords.getRows().get(0).getStatus();
-
-                if (repayStatus == RepayStatus.FAILED) {
-                    throw new RuntimeException(String.format("Repay status of %s failed", repayCoin));
-                } else if (repayStatus == RepayStatus.PENDING) {
-                    ThreadUtil.safeSleep(1000);
-                } else if (repayStatus == RepayStatus.CONFIRMED) {
-                    log.info("Repay confirmed");
-                    break;
+                if (repayRecords.getRows().size() > 0) {
+                    repayStatus = repayRecords.getRows().get(0).getStatus();
+                    if (repayStatus == RepayStatus.FAILED) {
+                        throw new RuntimeException(String.format("Repay status of %s failed", repayCoin));
+                    }  else if (repayStatus == RepayStatus.CONFIRMED) {
+                        log.info("Repay confirmed");
+                        break;
+                    }
                 }
+                ThreadUtil.safeSleep(1000);
             }
 
             if (repayStatus != RepayStatus.CONFIRMED) {
@@ -75,11 +77,11 @@ public class BinanceMarginOrdersManager {
             // if not repay after error
             if (!withoutChangeStatus) {
                 // wait for repay done.
-                position.setBinanceExchangeStatus(BinanceExchangeStatus.REPAY_DONE);
+                updateBinanceExchangeStatus(position, BinanceExchangeStatus.REPAY_DONE);
             }
         } catch (Exception e) {
             log.error("Exception during repay coin", e);
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.REPAY_FAILED);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.REPAY_FAILED);
         }
     }
 
@@ -89,10 +91,10 @@ public class BinanceMarginOrdersManager {
             String coin = instrument.getBaseCurrency();
             double adjustedQuantity = DecimalUtil.precise(quantity, exchangeInfoSymbolObject.getBaseAssetPrecision());
             binanceDirectApiService.marginTransferCoin(coin, adjustedQuantity, MarginTransferType.FROM_MAIN_TO_MARGIN);
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.TRANSFER_TO_MARGIN_DONE);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.TRANSFER_TO_MARGIN_DONE);
         } catch (Exception e) {
             log.error("Exception during transfer to margin", e);
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.TRANSFER_TO_MARGIN_FAILED);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.TRANSFER_TO_MARGIN_FAILED);
         }
     }
 
@@ -102,10 +104,10 @@ public class BinanceMarginOrdersManager {
             String coin = instrument.getQuoteCurrency();
             double adjustedQuantity = DecimalUtil.precise(quantity, exchangeInfoSymbolObject.getQuoteAssetPrecision());
             binanceDirectApiService.marginTransferCoin(coin, adjustedQuantity, MarginTransferType.FROM_MARGIN_TO_MAIN);
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.TRANSFER_FROM_MARGIN_DONE);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.TRANSFER_FROM_MARGIN_DONE);
         } catch (Exception e) {
             log.error("Exception during transfer from margin", e);
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.TRANSFER_FROM_MARGIN_FAILED);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.TRANSFER_FROM_MARGIN_FAILED);
         }
     }
 
@@ -124,15 +126,14 @@ public class BinanceMarginOrdersManager {
 
         if (marginOrderResponse == null || !marginOrderResponse.getStatus().equals(OrderStatus.FILLED)) {
             setStatusAndSave(swapTransaction, TransactionStatus.ERROR);
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.EXCHANGE_FAILED);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.EXCHANGE_FAILED);
             log.info("Order is not filled");
         } else {
             SwapCoreInfo swapCoreInfo = new SwapCoreInfo();
             swapCoreInfo.setFeeUsd(calculateExchangeCommissionsUsd(marginOrderResponse));
             swapTransaction.setSwapCoreInfo(swapCoreInfo);
             setStatusAndSave(swapTransaction, TransactionStatus.FINISHED);
-
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.EXCHANGE_DONE);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.EXCHANGE_DONE);
         }
     }
 
@@ -147,12 +148,11 @@ public class BinanceMarginOrdersManager {
         }
 
         if (marginOrderResponse == null || !marginOrderResponse.getStatus().equals(OrderStatus.FILLED)) {
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.REVERSE_POSITION_FAILED);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.REVERSE_POSITION_FAILED);
             log.info("Reverse order is not filled");
         } else {
             swapTransaction.getSwapCoreInfo().setFeeUsd(swapTransaction.getSwapCoreInfo().getFeeUsd() + calculateExchangeCommissionsUsd(marginOrderResponse));
-
-            position.setBinanceExchangeStatus(BinanceExchangeStatus.REVERSE_POSITION_DONE);
+            updateBinanceExchangeStatus(position, BinanceExchangeStatus.REVERSE_POSITION_DONE);
         }
     }
 
@@ -167,5 +167,10 @@ public class BinanceMarginOrdersManager {
             totalUsdCommissions += orderFill.getCommission() * quoteCurrencyHelper.getQuoteCurrencyPrice(orderFill.getCommissionAsset());
         }
         return totalUsdCommissions;
+    }
+
+    private void updateBinanceExchangeStatus(SwapPosition swapPosition, BinanceExchangeStatus binanceExchangeStatus) {
+        swapPositionRepository.updateBinanceExchangeStatus(swapPosition.getId(), binanceExchangeStatus);
+        swapPosition.setBinanceExchangeStatus(binanceExchangeStatus);
     }
 }

@@ -6,7 +6,9 @@ import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionFinishedHandler;
 import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.repository.SwapPositionRepository;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class ChangePositionStatusTransactionHandler implements TransactionFinishedHandler {
     private static final long serialVersionUID = -7515350592390383718L;
 
@@ -20,7 +22,8 @@ public class ChangePositionStatusTransactionHandler implements TransactionFinish
 
     public void onFinish(SwapPositionRepository swapPositionRepository, SwapTransaction swapTransaction) {
         SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
-        swapPosition.setPositionStatus(swapTransaction.getStatus() == TransactionStatus.FINISHED ? successStatus : failStatus);
-        swapPositionRepository.save(swapPosition);
+        PositionStatus newPositionStatus = swapTransaction.getStatus() == TransactionStatus.FINISHED ? successStatus : failStatus;
+        swapPositionRepository.updatePositionStatus(swapPosition.getId(), newPositionStatus);
+        swapPosition.setPositionStatus(newPositionStatus);
     }
 }

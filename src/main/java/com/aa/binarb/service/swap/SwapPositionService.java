@@ -28,7 +28,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SwapPositionService {
     private final SwapPositionRepository swapPositionRepository;
-    private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final SwapTransactionRepository swapTransactionRepository;
     private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordSupplier priceRecordSupplier;
@@ -36,7 +35,7 @@ public class SwapPositionService {
     private final InstrumentService instrumentService;
 
     public List<SwapPosition> getActivePositions() {
-        List<SwapPosition> activePositions = swapPositionCustomRepository.getActivePositions();
+        List<SwapPosition> activePositions = swapPositionRepository.getActivePositions();
 
         List<String> activePositionIds = activePositions.stream().map(SwapPosition::getId).collect(Collectors.toList());
         List<SwapTransaction> swapTransactions = swapTransactionRepository.findByPositionIdIn(activePositionIds);
@@ -91,11 +90,11 @@ public class SwapPositionService {
     }
 
     public Page<SwapPosition> getEntryErrorPositions(PageRequest pageRequest) {
-        return swapPositionCustomRepository.getEntryErrorPositions(pageRequest);
+        return swapPositionRepository.getEntryErrorPositions(pageRequest);
     }
 
     public Page<SwapPosition> getClosedPositions(PageRequest pageRequest) {
-        return swapPositionCustomRepository.getClosedPositions(pageRequest);
+        return swapPositionRepository.getClosedPositions(pageRequest);
     }
 
     public void deleteById(String positionId) {

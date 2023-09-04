@@ -1,5 +1,7 @@
 package com.aa.binarb.repository;
 
+import com.aa.binarb.domain.BinanceExchangeStatus;
+import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.SwapPosition;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,4 +14,8 @@ public interface SwapPositionCustomRepository {
     Page<SwapPosition> getClosedPositions(Pageable pageable);
 
     Page<SwapPosition> getEntryErrorPositions(Pageable pageable);
+
+    void updatePositionStatus(String id, PositionStatus positionStatus);
+
+    void updateBinanceExchangeStatus(String id, BinanceExchangeStatus binanceExchangeStatus);
 }

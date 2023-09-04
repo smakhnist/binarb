@@ -39,7 +39,6 @@ public class BinarbEngine {
     private final InstrumentService instrumentService;
     private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
-    private final SwapPositionCustomRepository swapPositionCustomRepository;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
     private final InstrumentsFilter instrumentsFilter;
@@ -70,7 +69,7 @@ public class BinarbEngine {
         List<Instrument> instruments = instrumentService.getInstruments();
         Set<String> pairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
 
-        List<SwapPosition> activePositionsList = swapPositionCustomRepository.getActivePositions();
+        List<SwapPosition> activePositionsList = swapPositionRepository.getActivePositions();
 
         for (SwapPosition swapPosition : activePositionsList) {
             if ( pairs.contains(swapPosition.getInstrument())) {
