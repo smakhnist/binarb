@@ -120,7 +120,9 @@ public class BinanceMarginExitExecutionManager extends AbstractBinanceExitExecut
         swapPosition.setEntryProjectedGrossPnlUsd(projectedGrossPnlUsd);
 
         double askPriceEntryFloor = checkEntryPositionResponse.getBestDexEntryLevel().getPrice();
-        double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, checkEntryPositionResponse.getSlippage());
+
+        // we set minimum slippage for margin exit strategy
+        double minAmountOut = calculateMinAmountOut(tradeSize, askPriceEntryFloor, true, MIN_ENTRY_SLIPPAGE_PERCENT);
         StopWatch2 stopWatch = new StopWatch2();
         swapPositionRepository.save(swapPosition);
         log.info("Save SwapPosition {} millis", stopWatch.stop());
