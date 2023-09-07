@@ -36,6 +36,10 @@ public class SwapContractAbi extends Contract {
 
     public static final String FUNC_S2 = "s2";
 
+    public static final String FUNC_S3 = "s3";
+
+    public static final String FUNC_S4 = "s4";
+
     public static final String FUNC_TRANSFER = "transfer";
 
     public static final String FUNC_UNISWAPV3SWAPCALLBACK = "uniswapV3SwapCallback";
@@ -102,6 +106,38 @@ public class SwapContractAbi extends Contract {
                         org.web3j.abi.datatypes.Address.class,
                         org.web3j.abi.Utils.typeMap(pools, org.web3j.abi.datatypes.Address.class)), 
                 new org.web3j.abi.datatypes.DynamicBytes(path)), 
+                Collections.<TypeReference<?>>emptyList());
+        return executeRemoteCallTransaction(function);
+    }
+
+    public RemoteFunctionCall<TransactionReceipt> s3(BigInteger amountIn, BigInteger amountOutMin, List<String> pools, byte[] path, List<BigInteger> priceTicks) {
+        final Function function = new Function(
+                FUNC_S3, 
+                Arrays.<Type>asList(new org.web3j.abi.datatypes.generated.Uint256(amountIn), 
+                new org.web3j.abi.datatypes.generated.Uint256(amountOutMin), 
+                new org.web3j.abi.datatypes.DynamicArray<org.web3j.abi.datatypes.Address>(
+                        org.web3j.abi.datatypes.Address.class,
+                        org.web3j.abi.Utils.typeMap(pools, org.web3j.abi.datatypes.Address.class)), 
+                new org.web3j.abi.datatypes.DynamicBytes(path), 
+                new org.web3j.abi.datatypes.DynamicArray<org.web3j.abi.datatypes.generated.Int24>(
+                        org.web3j.abi.datatypes.generated.Int24.class,
+                        org.web3j.abi.Utils.typeMap(priceTicks, org.web3j.abi.datatypes.generated.Int24.class))), 
+                Collections.<TypeReference<?>>emptyList());
+        return executeRemoteCallTransaction(function);
+    }
+
+    public RemoteFunctionCall<TransactionReceipt> s4(BigInteger amountIn, BigInteger amountOutMin, List<String> pools, byte[] path, List<BigInteger> priceTicks) {
+        final Function function = new Function(
+                FUNC_S4, 
+                Arrays.<Type>asList(new org.web3j.abi.datatypes.generated.Uint256(amountIn), 
+                new org.web3j.abi.datatypes.generated.Uint256(amountOutMin), 
+                new org.web3j.abi.datatypes.DynamicArray<org.web3j.abi.datatypes.Address>(
+                        org.web3j.abi.datatypes.Address.class,
+                        org.web3j.abi.Utils.typeMap(pools, org.web3j.abi.datatypes.Address.class)), 
+                new org.web3j.abi.datatypes.DynamicBytes(path), 
+                new org.web3j.abi.datatypes.DynamicArray<org.web3j.abi.datatypes.generated.Int24>(
+                        org.web3j.abi.datatypes.generated.Int24.class,
+                        org.web3j.abi.Utils.typeMap(priceTicks, org.web3j.abi.datatypes.generated.Int24.class))), 
                 Collections.<TypeReference<?>>emptyList());
         return executeRemoteCallTransaction(function);
     }

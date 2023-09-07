@@ -49,6 +49,6 @@ public enum BinanceExchangeStatus {
 
 
     // With these statuses, we can move a position to errors or closed and open new positions
-    public static final List<BinanceExchangeStatus> INACTIVE_STATUSES = Arrays.asList(OPEN_DONE, OPEN_FAILED, EXCHANGE_DONE, REVERSE_POSITION_DONE, WITHDRAW_DONE, null);
+    public static final List<BinanceExchangeStatus> INACTIVE_STATUSES = Arrays.asList(OPEN_DONE, OPEN_FAILED, EXCHANGE_DONE, REVERSE_POSITION_DONE, WITHDRAW_DONE, EXCHANGE_FAILED, null);
 
 }

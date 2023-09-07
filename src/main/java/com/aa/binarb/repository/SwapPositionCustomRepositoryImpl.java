@@ -31,7 +31,7 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
     public List<SwapPosition> getActivePositions() {
         Criteria criteria = new Criteria();
         Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(criteria.andOperator(
+                Aggregation.match(criteria.orOperator(
                                 where("positionStatus").nin(PositionStatus.INACTIVE_STATUSES),
                                 where("binanceExchangeStatus").nin(BinanceExchangeStatus.INACTIVE_STATUSES)
                         )

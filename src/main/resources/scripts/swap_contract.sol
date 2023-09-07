@@ -12,6 +12,27 @@ interface Chi {
     function freeUpTo(uint256 value) external;
 }
 
+    struct Slot0 {
+        // the current price
+        uint160 sqrtPriceX96;
+        // the current tick
+        int24 tick;
+        // the most-recently updated index of the observations array
+        uint16 observationIndex;
+        // the current maximum number of observations that are being stored
+        uint16 observationCardinality;
+        // the next maximum number of observations to store, triggered in observations.write
+        uint16 observationCardinalityNext;
+        // the current protocol fee for token0 and token1,
+        // 2 uint32 values store in a uint32 variable (fee/PROTOCOL_FEE_DENOMINATOR)
+        uint32 feeProtocol;
+        // whether the pool is locked
+        bool unlocked;
+    }
+
+interface POOL {
+    function slot0() external view  returns (Slot0 memory);
+}
 interface IERC20 {
     function transfer(address recipient, uint256 amount) external returns (bool);
     function approve(address spender, uint value) external returns (bool);
@@ -24,8 +45,13 @@ interface IERC20 {
     ) external returns (bool);
 }
 
+interface WRAPPER {
+    function deposit() external payable;
+}
+
 contract SwapContract {
     Chi constant private chi = Chi(0x0000000000004946c0e9F43F4Dee607b0eF1fA1c);
+    WRAPPER constant private wrapper = WRAPPER(0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c);
     uint256 private amountInCached = type(uint256).max;
     address private poolCached = address(0x0);
 
@@ -47,7 +73,7 @@ contract SwapContract {
 
         _;
 
-        uint256 gasSpent = 21000 + gasStart - gasleft() + 16 * msg.data.length;
+        uint256 gasSpent = 24000 + gasStart - gasleft() + 16 * msg.data.length;
         chi.freeUpTo((gasSpent + 14154) / 41947);
     }
 
@@ -199,6 +225,44 @@ contract SwapContract {
         require(amountIn >= amountOutMin, 'TL');
     }
 
+    function s3(uint amountIn,
+        uint amountOutMin, address[] calldata pools, bytes memory path, int24[] calldata priceTicks) external virtual onlyOwner discountCHI{
+
+        for (uint i; i < pools.length; i++) {
+            address pool = pools[i];
+            require(POOL(pool).slot0().tick == priceTicks[i], 'TIK');
+            amountIn = exactInputInternal(
+                amountIn,
+                pool,
+                SwapCallbackData({
+                    path: path.getFirstPool(), // only the first pool in the path is necessary
+                    payer: address(this)
+                })
+            );
+            path = path.skipToken();
+        }
+        require(amountIn >= amountOutMin, 'TL');
+    }
+
+    function s4(uint amountIn,
+        uint amountOutMin, address[] calldata pools, bytes memory path, int24[] calldata priceTicks) external virtual onlyOwner{
+
+        for (uint i; i < pools.length; i++) {
+            address pool = pools[i];
+            require(POOL(pool).slot0().tick == priceTicks[i], 'TIK');
+            amountIn = exactInputInternal(
+                amountIn,
+                pool,
+                SwapCallbackData({
+                    path: path.getFirstPool(), // only the first pool in the path is necessary
+                    payer: address(this)
+                })
+            );
+            path = path.skipToken();
+        }
+        require(amountIn >= amountOutMin, 'TL');
+    }
+
     function withdraw(address tokenid, uint256 amount) external onlyOwner{
         IERC20 tokenContract = IERC20(address(tokenid));
         tokenContract.transfer(msg.sender, amount);
@@ -213,6 +277,10 @@ contract SwapContract {
     function transfer(address tokenid, address recipient, uint256 amount) external onlyOwner{
         IERC20 tokenContract = IERC20(address(tokenid));
         tokenContract.transfer(recipient, amount);
+    }
+
+    function deposit() external payable {
+        wrapper.deposit{value:msg.value}();
     }
 
 

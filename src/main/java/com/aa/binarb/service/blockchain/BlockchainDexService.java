@@ -17,6 +17,7 @@ import com.aa.binarb.domain.DexInfo;
 import com.aa.binarb.domain.transaction.TransactionReceiptResponse;
 import com.aa.binarb.service.blockchain.abi.SwapContractAbi;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
+import com.aa.binarb.service.blockchain.abi.providers.PoolAbiProvider;
 import com.aa.binarb.service.blockchain.dto.DepositContractResponse;
 import com.aa.binarb.service.blockchain.dto.SwapResponse;
 import com.aa.binarb.service.blockchain.dto.TokenInfo;
@@ -40,6 +41,7 @@ import org.web3j.crypto.RawTransaction;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.methods.response.EthSendTransaction;
+import org.web3j.tuples.generated.Tuple7;
 import org.web3j.tx.RawTransactionManager;
 import org.web3j.tx.gas.StaticGasProvider;
 import org.web3j.utils.Numeric;
@@ -64,6 +66,7 @@ public class BlockchainDexService {
     private final ExecutorService transactionsExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService gasIncreaserExecutor = Executors.newSingleThreadExecutor();
     private CoinAbiProvider coinAbiProvider;
+    private PoolAbiProvider poolAbiProvider;
     private final AtomicLong nonce = new AtomicLong();
 
     private final int CHECK_NONCE_PERIOD = 60000;
@@ -100,6 +103,9 @@ public class BlockchainDexService {
     @ReloadableValue("${blockchain.node.contract.use.chi}")
     private boolean USE_CHI;
 
+    @ReloadableValue("${blockchain.node.contract.use.price.tick}")
+    private boolean USE_PRICE_TICK;
+
     @ReloadableValue("${binarb.transactions.gas.limit}")
     private Integer GAS_LIMIT;
 
@@ -115,6 +121,7 @@ public class BlockchainDexService {
         manager = new RawTransactionManager(web3j, credentials, 56);
         staticGasProvider = new StaticGasProvider(formatGasPrice(GAS_PRICE), BigInteger.valueOf(GAS_LIMIT));
         coinAbiProvider = new CoinAbiProvider(web3j, credentials, staticGasProvider);
+        poolAbiProvider = new PoolAbiProvider(web3j, credentials, staticGasProvider);
 
         for (Map<String, String> additionalNode : ADDITIONAL_NODES_URL) {
             String nodeUrl = additionalNode.get("url");
@@ -215,11 +222,29 @@ public class BlockchainDexService {
         String data;
 
         byte[] packedPathBytes = Numeric.hexStringToByteArray(BlockchainUtils.buildPackedPath(fees, path));
-
+        List<BigInteger> priceTicks = new ArrayList<>();
+        if (USE_PRICE_TICK) {
+            for (String pool : pools) {
+                try {
+                    Tuple7<BigInteger, BigInteger, BigInteger, BigInteger, BigInteger, BigInteger, Boolean> slot0 = poolAbiProvider.get(pool).slot0().send();
+                    priceTicks.add(slot0.component2());
+                } catch (Exception e) {
+                    throw new RuntimeException("Failed to get slot0 for pool " + pool, e);
+                }
+            }
+        }
         if (USE_CHI) {
-            data = swapContractAbi.s2(amountInWei, amountOutWei, pools, packedPathBytes).encodeFunctionCall();;
+            if (USE_PRICE_TICK) {
+                data = swapContractAbi.s3(amountInWei, amountOutWei, pools, packedPathBytes, priceTicks).encodeFunctionCall();
+            }else {
+                data = swapContractAbi.s2(amountInWei, amountOutWei, pools, packedPathBytes).encodeFunctionCall();
+            }
         } else {
-            data = swapContractAbi.s1(amountInWei, amountOutWei, pools, packedPathBytes).encodeFunctionCall();;
+            if (USE_PRICE_TICK) {
+                data = swapContractAbi.s4(amountInWei, amountOutWei, pools, packedPathBytes, priceTicks).encodeFunctionCall();
+            } else {
+                data = swapContractAbi.s1(amountInWei, amountOutWei, pools, packedPathBytes).encodeFunctionCall();
+            }
         }
 
         txHash = sendTransaction(CONTRACT_ADDRESS, data, BigInteger.ZERO, gasPrice, true);
