@@ -19,7 +19,6 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.instruments.InstrumentService;
-import com.aa.binarb.service.instruments.instrumentsFilter.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.StrategiesFactory;
@@ -123,9 +122,7 @@ public class BinarbEngine {
             for (BinarbStrategy binarbStrategy : binarbStrategies.values()) {
                 if (binarbStrategy.isAllowPair(instrument.getPair())) {
                     CheckEntryPositionResponse checkEntryPositionResponse = binarbStrategy.checkEntryPosition(priceRecord, instrument);
-                    if (bestEntryPositionResponse == null ||
-                            checkEntryPositionResponse.getProjectedGrossPnlUsd() > bestEntryPositionResponse.getProjectedGrossPnlUsd() ||
-                            (!bestEntryPositionResponse.isResponse() && checkEntryPositionResponse.isResponse())) {
+                    if (isResponseBetter(bestEntryPositionResponse, checkEntryPositionResponse)) {
                         bestEntryPositionResponse = checkEntryPositionResponse;
                         bestStrategy = binarbStrategy.getStrategyType();
                     }
@@ -184,6 +181,22 @@ public class BinarbEngine {
                 removeActivePosition(pair);
             }
         }
+    }
+
+    private boolean isResponseBetter(CheckEntryPositionResponse bestResponse, CheckEntryPositionResponse currentResponse) {
+        // currentResponse will be better:
+        // if bestResponse is null
+        // or if currentResponse have greater Usd Pnl
+        // or if bestResponse is not response, but current is response (not response - it means skip signal)
+        // or if bestResponse have PnlPercent is zero, but current is not (for showing pnlPercent in UI)
+
+        if (bestResponse == null) {
+            return true;
+        } else if (currentResponse.getProjectedGrossPnlUsd() > bestResponse.getProjectedGrossPnlUsd()) {
+            return true;
+        } else if (currentResponse.isResponse() && !bestResponse.isResponse()) {
+            return true;
+        } else return bestResponse.getExpectedGrossPnlPercent() == 0 && currentResponse.getExpectedGrossPnlPercent() != 0;
     }
 
     private boolean isActivePosition(SwapPosition swapPosition) {

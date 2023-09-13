@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,7 +18,7 @@ public class ReloadablePropertiesService {
     private final ReloadablePropertiesHolder reloadablePropertiesHolder;
 
     public List<ReloadableValueDto> getReloadableProperties() throws IllegalAccessException {
-        List<ReloadableValueDto> result = new ArrayList<>();
+        Map<String, ReloadableValueDto> result = new HashMap<>();
         for (Map.Entry<Object, List<ReloadableValueInfo>> entry : reloadablePropertiesHolder.getBeanToReloadableValuesMap().entrySet()) {
             Object bean = entry.getKey();
             List<ReloadableValueInfo> reloadableValueInfos = entry.getValue();
@@ -27,10 +28,10 @@ public class ReloadablePropertiesService {
                 Object value = field.get(bean);
                 String propertyKeyName = reloadableValueInfo.getPropertyKeyName();
                 boolean isMongo = propertyRepository.findOneByKey(propertyKeyName).isPresent();
-                result.add(new ReloadableValueDto(propertyKeyName, field.getType(), value, isMongo, bean.getClass().getName()));
+                result.putIfAbsent(propertyKeyName, new ReloadableValueDto(propertyKeyName, field.getType(), value, isMongo, bean.getClass().getName()));
             }
         }
-        return result;
+        return new ArrayList<>(result.values());
     }
 
     public void setValue(String key, String value) throws IllegalAccessException {
