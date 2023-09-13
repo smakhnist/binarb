@@ -9,12 +9,12 @@ import java.util.List;
 @AllArgsConstructor
 @Data
 public class TargetProfitSpreadResponse {
-    double targetProfitPercent;
-    double inOutSpreadPercent;
-    DexOfferLevel bestLevel;
-    double bestMultiplier;
-    double bestLevelUsdPnL;
-    boolean multidex;
-    Double diffBetweenStraightAndMultidex;
-    List<String> entryDexes;
+    public double targetProfitPercent;
+    public double inOutSpreadPercent;
+    public DexOfferLevel bestLevel;
+    public double bestMultiplier;
+    public double bestLevelUsdPnL;
+    public boolean multidex;
+    public Double diffBetweenStraightAndMultidex;
+    public List<String> entryDexes;
 }

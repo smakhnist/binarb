@@ -10,11 +10,10 @@ import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
 import com.aa.binarb.service.binance.dto.MarginTransferType;
+import com.aa.binarb.service.binance.dto.MaxBorrowable;
 import com.aa.binarb.service.binance.dto.OrderType;
 import com.aa.binarb.service.binance.dto.RepayRecords;
-import com.aa.binarb.service.binance.dto.RepayStatus;
 import com.aa.binarb.service.binance.dto.SideEffectType;
-import com.aa.binarb.service.binance.dto.TimeInForceType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
 import com.aa.ira.common.ntp.NtpDateProvider;
@@ -247,6 +246,16 @@ public class BinanceDirectApiService {
         else {
             throw new ObjectNotFoundException(String.format("DepositHistoryObject for tx %s is not found", transactionHash));
         }
+    }
+
+    public MaxBorrowable getMaxBorrowable(String coin) {
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "asset", coin,
+                "timestamp", NtpDateProvider.getAsLong()));
+
+        final String url = ENDPOINT + "/sapi/v1/margin/maxBorrowable";
+        signParams(parameters);
+        return restCaller.callForObject(url, HttpMethod.GET, headers, parameters, MaxBorrowable.class);
     }
 
     private void signParams(Map<String, Object> params) {

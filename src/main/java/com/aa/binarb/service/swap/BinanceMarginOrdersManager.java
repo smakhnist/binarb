@@ -12,6 +12,7 @@ import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.ExchangeInfoSymbolObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
 import com.aa.binarb.service.binance.dto.MarginTransferType;
+import com.aa.binarb.service.binance.dto.MaxBorrowable;
 import com.aa.binarb.service.binance.dto.OrderFill;
 import com.aa.binarb.service.binance.dto.OrderType;
 import com.aa.binarb.service.binance.dto.RepayRecords;
@@ -48,6 +49,15 @@ public class BinanceMarginOrdersManager {
             log.error("Exception during loan coin", e);
             updateBinanceExchangeStatus(position, BinanceExchangeStatus.LOAN_FAILED);
         }
+    }
+
+    public boolean isLoanableAmount(Instrument instrument, double amount) {
+        MaxBorrowable maxBorrowable = binanceDirectApiService.getMaxBorrowable(instrument.getBaseCurrency());
+        boolean allowLoan = amount <= maxBorrowable.getAmount();
+        if (!allowLoan) {
+            log.info("Not enough loanable amount {}, max amount is {}", amount, maxBorrowable.getAmount());
+        }
+        return allowLoan;
     }
 
     public void repayCoin(SwapPosition position, Instrument instrument, double quantity, boolean withoutChangeStatus) {

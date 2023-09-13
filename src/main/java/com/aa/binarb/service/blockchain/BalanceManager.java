@@ -7,9 +7,7 @@ import com.aa.binarb.service.binance.dto.AccountInformationObject;
 import com.aa.binarb.service.binance.dto.BinanceBalanceObject;
 import com.aa.binarb.service.blockchain.abi.providers.CoinAbiProvider;
 import com.aa.binarb.service.blockchain.dto.Balance;
-import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,7 +22,6 @@ import org.web3j.tx.gas.StaticGasProvider;
 import javax.annotation.PostConstruct;
 import java.math.BigInteger;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -45,7 +42,7 @@ public class BalanceManager {
     private final BinanceDirectApiService binanceDirectApiService;
     private final Environment environment;
 
-    private StrategyType strategyType;
+    private List<StrategyType> strategyTypes;
     private CoinAbiProvider coinAbiProvider;
     private Credentials credentials;
     private Web3j web3j;
@@ -81,7 +78,7 @@ public class BalanceManager {
         // for getting price we don't need gas
         StaticGasProvider staticGasProvider = new StaticGasProvider(BigInteger.valueOf(0), BigInteger.valueOf(0));
         coinAbiProvider = new CoinAbiProvider(web3j, credentials, staticGasProvider);
-        strategyType = StrategyType.getStrategyType(environment);
+        strategyTypes = StrategyType.getStrategyTypes(environment);
     }
 
     public List<Balance> getBalances() {
@@ -94,7 +91,7 @@ public class BalanceManager {
 
     private void updateBalancesCache() {
         balancesCache.clear();
-        if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG)) {
+        if (strategyTypes.contains(StrategyType.BINANCE_SHORT) || strategyTypes.contains(StrategyType.BINANCE_LONG)) {
             balancesCache.add(Balance.builder()
                     .balance(getBinanceBnbBalance())
                     .requiredBalance(REQUIRED_BINANCE_BNB_BALANCE)
@@ -106,7 +103,7 @@ public class BalanceManager {
             for (Map.Entry<String, String> coinEntry : ConfigurationConstants.QUOTE_CURRENCY_TOKENS.entrySet()) {
                 String name = coinEntry.getKey();
                 String tokenId = coinEntry.getValue();
-                if (name.equals("BNB") && strategyType.equals(StrategyType.BINANCE_EXIT)) {
+                if (name.equals("BNB") && strategyTypes.contains(StrategyType.BINANCE_EXIT)) {
                     continue;
                 }
 
@@ -133,7 +130,7 @@ public class BalanceManager {
                     .name("WALLET BNB")
                     .build());
 
-            if (strategyType.equals(StrategyType.BINANCE_EXIT)) {
+            if (strategyTypes.contains(StrategyType.BINANCE_EXIT)) {
                 balancesCache.add(Balance.builder()
                         .balance(getBinanceBnbBalance())
                         .requiredBalance(REQUIRED_BINANCE_BNB_BALANCE)

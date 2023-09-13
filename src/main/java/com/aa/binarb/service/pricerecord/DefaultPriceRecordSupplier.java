@@ -11,11 +11,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.aa.binarb.domain.Exchange;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
-import com.aa.binarb.service.databank.DatabankService;
-import com.aa.binarb.service.databank.dto.DatabankQuote;
+import com.aa.binarb.service.priceaggregator.PriceAggregatorService;
+import com.aa.binarb.service.priceaggregator.dto.PriceQuote;
 import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.property.ReloadableValue;
@@ -24,7 +25,6 @@ import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -43,12 +43,12 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     @ReloadableValue("${binarb.price.record.pool.size}")
     private int PRICE_RECORD_POOL_SIZE;
 
-    private final DatabankService databankService;
+    private final PriceAggregatorService priceAggregatorService;
     private final DexRTService dexRTService;
     private final HealthMonitor healthMonitor;
     private final Environment environment;
 
-    private StrategyType strategyType;
+    private List<StrategyType> strategyTypes;
 
     private final Map<String, Instrument> instruments = new HashMap<>();
     private final Map<String, List<Instrument>> pairToInstruments = new HashMap<>(); // pairName -> instruments from multiple DEXs
@@ -61,31 +61,32 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
 
     public PriceRecord buildPriceRecord(Instrument instrument) {
         DexOfferRT priceResponse = dexRTService.getLastPrice(instrument.getPair());
-        DatabankQuote databankQuote = databankService.lastQuote(instrument.getPair());
+        Map<Exchange, PriceQuote> databankQuotes = priceAggregatorService.lastQuotes(instrument.getPair());
 
-
-        return priceResponse != null ? buildPriceRecord(priceResponse, databankQuote, false) : null;
+        return priceResponse != null ? buildPriceRecord(priceResponse, databankQuotes, false) : null;
     }
 
-    private PriceRecord buildPriceRecord(DexOfferRT priceResponse, DatabankQuote databankQuote, boolean isPrimaryUpdate) {
+    private PriceRecord buildPriceRecord(DexOfferRT priceResponse, Map<Exchange, PriceQuote> databankQuotes, boolean isPrimaryUpdate) {
         return PriceRecord.builder()
                 .primaryDexOfferRT(priceResponse)
                 .isPrimaryUpdate(isPrimaryUpdate)
-                .benchmarkQuote(databankQuote)
+                .benchmarkQuotes(databankQuotes)
                 .createdDate(NtpDateProvider.getAsDate())
-                .benchmarkDate(databankQuote != null ? new Date(databankQuote.getTime()) : null)
+                .benchmarkDate(!CollectionUtils.isEmpty(databankQuotes) ? new Date(((PriceQuote)databankQuotes.values().toArray()[0]).getTime()) : null)
                 .dexOfferDate(new Date(priceResponse.getTime()))
                 .build();
     }
 
-    private void onDatabankPriceUpdate(String pair, DatabankQuote databankQuote) {
+    private void onPriceAggregatorServiceUpdate(String pair, Exchange exchange, PriceQuote databankQuote) {
         if (feedListener != null) {
             List<Instrument> instruments = pairToInstruments.get(pair);
             if (!CollectionUtils.isEmpty(instruments)) { // list can be null. check is mandatory.
                 for (Instrument instrument : instruments) {
                     DexOfferRT offerToPriceResponse = dexRTService.getLastPrice(instrument.getPair());
                     if (offerToPriceResponse != null) {
-                        PriceRecord priceRecord = buildPriceRecord(offerToPriceResponse, databankQuote, false);
+                        Map<Exchange, PriceQuote> databankQuotesMap = new HashMap<>();
+                        databankQuotesMap.put(exchange, databankQuote);
+                        PriceRecord priceRecord = buildPriceRecord(offerToPriceResponse, databankQuotesMap, false);
                         if (priceRecord != null) {
                             feedEvent(instrument, priceRecord);
                         }
@@ -113,8 +114,8 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private void onDexPriceUpdate(String pair, DexOfferRT priceResponse) {
         if (feedListener != null) {
             Instrument instrument = instruments.get(pair);
-            DatabankQuote databankQuote = databankService.lastQuote(pair);
-            PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuote, true);
+            Map<Exchange, PriceQuote> databankQuotes = priceAggregatorService.lastQuotes(pair);
+            PriceRecord priceRecord = buildPriceRecord(priceResponse, databankQuotes, true);
             feedEvent(instrument, priceRecord);
         }
     }
@@ -122,7 +123,7 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     @Override
     public void start(List<Instrument> instrumentsList) {
         List<Double> actualAmountMultipliers = new ArrayList<>();
-        if (CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL != null) {
+        if (CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL != null && CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL > 0) {
             if (CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL <= 1) {
                 throw new IllegalArgumentException(String.format("CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL must be grather than 1. Current value:%s", CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL));
             }
@@ -154,10 +155,10 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
             ++i;
         }
 
-        strategyType = StrategyType.getStrategyType(environment);
+        strategyTypes = StrategyType.getStrategyTypes(environment);
 
-        if (!strategyType.equals(StrategyType.DEX_ARBITRAGE)) {
-            databankService.subscribe(this::onDatabankPriceUpdate);
+        if (!(strategyTypes.contains(StrategyType.DEX_ARBITRAGE) && strategyTypes.size() == 1)) {
+            priceAggregatorService.subscribe(this::onPriceAggregatorServiceUpdate);
         }
         dexRTService.subscribe(actualAmountMultipliers, TRADESIZE, this::onDexPriceUpdate);
 
@@ -168,8 +169,8 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     public void stop() {
         isRunning.set(false);
         dexRTService.stop();
-        if (!strategyType.equals(StrategyType.DEX_ARBITRAGE)) {
-            databankService.stop();
+        if (!(strategyTypes.contains(StrategyType.DEX_ARBITRAGE) && strategyTypes.size() == 1)) {
+            priceAggregatorService.stop();
         }
         feedListener = null;
         instruments.clear();

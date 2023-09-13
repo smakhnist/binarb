@@ -2,7 +2,7 @@ package com.aa.binarb.service;
 
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,18 +17,20 @@ import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
-import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.service.instruments.InstrumentService;
-import com.aa.binarb.service.instruments.InstrumentsFilter;
+import com.aa.binarb.service.instruments.instrumentsFilter.InstrumentsFilter;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
 import com.aa.binarb.service.support.HealthMonitor;
-import com.aa.binarb.service.swap.BinarbExecutionManager;
+import com.aa.binarb.service.swap.StrategiesFactory;
+import com.aa.binarb.service.swap.strategies.BinarbStrategy;
 import com.aa.binarb.service.swap.CheckEntryPositionResponse;
 import com.aa.binarb.spring.property.ReloadableValue;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationContext;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -37,11 +39,12 @@ import org.springframework.util.CollectionUtils;
 @Slf4j
 public class BinarbEngine {
     private final InstrumentService instrumentService;
-    private final BinarbExecutionManager binarbExecutionManager;
     private final SwapPositionRepository swapPositionRepository;
     private final PriceRecordSupplier priceRecordSupplier;
     private final HealthMonitor healthMonitor;
-    private final InstrumentsFilter instrumentsFilter;
+    private final ApplicationContext context;
+    private final Environment environment;
+    private Map<StrategyType, BinarbStrategy> binarbStrategies;
 
     @AllArgsConstructor
     private static class ActivePositionInfo{
@@ -66,6 +69,11 @@ public class BinarbEngine {
 
     @PostConstruct
     private void init() {
+        this.binarbStrategies = new HashMap<>();
+        List<StrategyType> strategyTypes = StrategyType.getStrategyTypes(environment);
+        for (StrategyType strategyType : strategyTypes) {
+            binarbStrategies.put(strategyType, StrategiesFactory.getStrategy(context, strategyType));
+        }
         List<Instrument> instruments = instrumentService.getInstruments();
         Set<String> pairs = instruments.stream().map(Instrument::getPair).collect(Collectors.toSet());
 
@@ -103,30 +111,44 @@ public class BinarbEngine {
 
     private void processInstrument(Instrument instrument, PriceRecord priceRecord) {
         SwapPosition activeSwapPosition = getActivePosition(instrument.getPair());
-
         if (activeSwapPosition != null) {
-            if (binarbExecutionManager.checkClosePosition(activeSwapPosition, priceRecord)) {
+            BinarbStrategy binarbStrategy = binarbStrategies.get(activeSwapPosition.getStrategyType());
+            if (binarbStrategy.checkClosePosition(activeSwapPosition, priceRecord)) {
                 log.info("got close condition for {}", instrument.getPair());
-                binarbExecutionManager.closePosition(activeSwapPosition, priceRecord, instrument);
+                binarbStrategy.closePosition(activeSwapPosition, priceRecord, instrument);
             }
         } else {
-            CheckEntryPositionResponse checkEntryPositionResponse = binarbExecutionManager.checkEntryPosition(priceRecord, instrument);
-            healthMonitor.getCurrentDiffPercent().put(instrument.getPair(), checkEntryPositionResponse.getExpectedGrossPnlPercent());
-            if (checkEntryPositionResponse.isResponse()) {
-                int errorsForInstr = getErrorPositionsByInstr(instrument.getPair());
-                if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
-                    log.info(String.format("got signal on %s", instrument.getPair()));
-
-                    synchronized (activePositions) {
-                        if (checkMaxSimultaneousTransactionsPerCoreCurrency(instrument)
-                                && checkNoBaseCurrencyInSameBlock(instrument, priceRecord)
-                                && checkMaxPositionsInSameBlock(priceRecord)) {
-                            SwapPosition newPosition = binarbExecutionManager.openPosition(instrument, priceRecord, checkEntryPositionResponse);
-                            activePositions.put(instrument.getPair(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
-                        }
+            CheckEntryPositionResponse bestEntryPositionResponse = null;
+            StrategyType bestStrategy = null;
+            for (BinarbStrategy binarbStrategy : binarbStrategies.values()) {
+                if (binarbStrategy.isAllowPair(instrument.getPair())) {
+                    CheckEntryPositionResponse checkEntryPositionResponse = binarbStrategy.checkEntryPosition(priceRecord, instrument);
+                    if (bestEntryPositionResponse == null ||
+                            checkEntryPositionResponse.getProjectedGrossPnlUsd() > bestEntryPositionResponse.getProjectedGrossPnlUsd() ||
+                            (!bestEntryPositionResponse.isResponse() && checkEntryPositionResponse.isResponse())) {
+                        bestEntryPositionResponse = checkEntryPositionResponse;
+                        bestStrategy = binarbStrategy.getStrategyType();
                     }
-                } else {
-                    log.info("Skip trade because current error positions is {}", errorsForInstr);
+                }
+            }
+            if (bestEntryPositionResponse != null) {
+                healthMonitor.getCurrentDiffPercent().put(instrument.getPair(), bestEntryPositionResponse.getExpectedGrossPnlPercent());
+                if (bestEntryPositionResponse.isResponse()) {
+                    int errorsForInstr = getErrorPositionsByInstr(instrument.getPair());
+                    if (errorsForInstr < MAX_ERROR_POSITIONS_BY_INSTR) {
+                        log.info(String.format("got signal on %s", instrument.getPair()));
+
+                        synchronized (activePositions) {
+                            if (checkMaxSimultaneousTransactionsPerCoreCurrency(instrument)
+                                    && checkNoBaseCurrencyInSameBlock(instrument, priceRecord)
+                                    && checkMaxPositionsInSameBlock(priceRecord)) {
+                                SwapPosition newPosition = binarbStrategies.get(bestStrategy).openPosition(instrument, priceRecord, bestEntryPositionResponse);
+                                activePositions.put(instrument.getPair(), new ActivePositionInfo(newPosition.getId(), priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber()));
+                            }
+                        }
+                    } else {
+                        log.info("Skip trade because current error positions is {}", errorsForInstr);
+                    }
                 }
             }
         }

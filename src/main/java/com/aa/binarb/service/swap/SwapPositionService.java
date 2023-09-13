@@ -1,20 +1,23 @@
 package com.aa.binarb.service.swap;
 
+import com.aa.binarb.domain.Exchange;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.domain.transaction.TransactionStatus;
-import com.aa.binarb.repository.SwapPositionCustomRepository;
 import com.aa.binarb.repository.SwapPositionRepository;
 import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.StrategyType;
+import com.aa.binarb.service.priceaggregator.dto.PriceQuote;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.pricerecord.PriceRecordSupplier;
+import com.aa.binarb.service.swap.strategies.BinarbStrategy;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.dexrt.api.DexOfferLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -29,10 +32,10 @@ import java.util.stream.Collectors;
 public class SwapPositionService {
     private final SwapPositionRepository swapPositionRepository;
     private final SwapTransactionRepository swapTransactionRepository;
-    private final BinarbExecutionManager binarbExecutionManager;
     private final PriceRecordSupplier priceRecordSupplier;
     private final QuoteCurrencyHelper quoteCurrencyHelper;
     private final InstrumentService instrumentService;
+    private final ApplicationContext context;
 
     public List<SwapPosition> getActivePositions() {
         List<SwapPosition> activePositions = swapPositionRepository.getActivePositions();
@@ -52,7 +55,7 @@ public class SwapPositionService {
                     try {
                         Instrument instrument = instrumentMap.get(swapPosition.getInstrumentId());
                         PriceRecord priceRecord = priceRecordSupplier.buildPriceRecord(instrument);
-                        double pnl = getPnl(entryTransaction, priceRecord, swapPosition.getSize());
+                        double pnl = getPnl(entryTransaction, swapPosition.getStrategyType(), swapPosition.getBenchmarkExchange(), priceRecord, swapPosition.getSize());
                         swapPosition.setPnl(pnl);
                         Double quoteCurrencyPrice = quoteCurrencyHelper.getQuoteCurrencyPrice(instrument.getQuoteCurrency());
                         if (quoteCurrencyPrice != null) {
@@ -68,22 +71,22 @@ public class SwapPositionService {
         return activePositions;
     }
 
-    private double getPnl(SwapTransaction entryTransaction, PriceRecord priceRecord, double positionSize) {
-        StrategyType strategyType = StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment());
+    private double getPnl(SwapTransaction entryTransaction, StrategyType strategyType, Exchange benchmarkExchange, PriceRecord priceRecord, double positionSize) {
+        PriceQuote benchmarkQuote = priceRecord.getBenchmarkQuotes().get(benchmarkExchange);
         switch (strategyType){
             case BINANCE_EXIT:
-                return entryTransaction.getActualAmountOut() * (priceRecord.getBenchmarkQuote().getBid() - entryTransaction.getExecutionPrice());
+                return entryTransaction.getActualAmountOut() * (benchmarkQuote.getBid() - entryTransaction.getExecutionPrice());
             case SPREAD_HUNT:
                 DexOfferLevel entrySizeLevel = priceRecord.getPrimaryDexOfferRT().getBidLevels().get(positionSize);
                 return entryTransaction.getActualAmountOut() * (entrySizeLevel.getPrice() - entryTransaction.getExecutionPrice());
             case DEX_ARBITRAGE:
                 return 0.0;
             case BINANCE_SHORT:
-                return (entryTransaction.getActualAmountOut() * (priceRecord.getBenchmarkQuote().getAsk()) - entryTransaction.getRequestedAmountIn());
+                return (entryTransaction.getActualAmountOut() * (benchmarkQuote.getAsk()) - entryTransaction.getRequestedAmountIn());
             case BINANCE_LONG:
-                return (entryTransaction.getActualAmountOut() * (priceRecord.getBenchmarkQuote().getBid()) - entryTransaction.getRequestedAmountIn());
+                return (entryTransaction.getActualAmountOut() * (benchmarkQuote.getBid()) - entryTransaction.getRequestedAmountIn());
             case BINANCE_MARGIN_EXIT:
-                return entryTransaction.getActualAmountOut() * (priceRecord.getBenchmarkQuote().getBid() - entryTransaction.getExecutionPrice());
+                return entryTransaction.getActualAmountOut() * (benchmarkQuote.getBid() - entryTransaction.getExecutionPrice());
             default:
                 throw new IllegalStateException(String.format("Unsupported strategyType %s", strategyType));
         }
@@ -137,6 +140,6 @@ public class SwapPositionService {
 
         swapPosition.setManuallyClosed(true);
         // todo nice to synchronize with engine's closePosition() call
-        binarbExecutionManager.closePosition(swapPosition, priceRecord, instrument);
+        StrategiesFactory.getStrategy(context, swapPosition.getStrategyType()).closePosition(swapPosition, priceRecord, instrument);
     }
 }

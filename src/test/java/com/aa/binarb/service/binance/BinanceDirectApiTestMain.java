@@ -9,10 +9,10 @@ import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
 import com.aa.binarb.service.binance.dto.MarginOrderResponse;
 import com.aa.binarb.service.binance.dto.MarginTransferType;
+import com.aa.binarb.service.binance.dto.MaxBorrowable;
 import com.aa.binarb.service.binance.dto.OrderType;
 import com.aa.binarb.service.binance.dto.RepayRecords;
 import com.aa.binarb.service.binance.dto.SideEffectType;
-import com.aa.binarb.service.binance.dto.TimeInForceType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.ira.pure.execution.api.OrderSide;
 import org.junit.jupiter.api.Disabled;
@@ -106,7 +106,14 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
         DepositHistoryObject depositHistoryObject = binanceDirectApiService.getDepositUpdate("0x32b0b6a1f3c3e19bdfaa2ba3b412025913349aa54edfa14436d521ff8dec0d96");
 
         System.out.println(depositHistoryObject);
+    }
 
+    @Test
+    @Disabled
+    public void getLoanableData() {
+        MaxBorrowable maxBorrowable = binanceDirectApiService.getMaxBorrowable("CHR");
+
+        System.out.println(maxBorrowable);
     }
 
     @Test

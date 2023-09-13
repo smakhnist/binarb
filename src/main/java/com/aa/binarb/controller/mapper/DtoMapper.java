@@ -8,6 +8,7 @@ import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
 import com.aa.binarb.repository.SwapTransactionRepository;
+import com.aa.binarb.service.priceaggregator.dto.PriceQuote;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.util.CurrMaxAvg;
 import com.aa.binarb.util.ReflectionUtil;
@@ -120,8 +121,8 @@ public class DtoMapper {
         for (Map.Entry<String, PriceRecord> entry : lastPrices.entrySet()) {
             String instrument = entry.getKey();
             PriceRecord priceRecord = entry.getValue();
-            if (priceRecord.getBenchmarkQuote() != null) {
-                long diffSeconds = (priceRecord.getPrimaryDexOfferRT().getTime() - priceRecord.getBenchmarkQuote().getTime()) / 1000;
+            if (priceRecord.getBenchmarkQuotes() != null) {
+                long diffSeconds = (priceRecord.getPrimaryDexOfferRT().getTime() - ((PriceQuote) priceRecord.getBenchmarkQuotes().values().toArray()[0]).getTime()) / 1000;
                 if (Math.abs(diffSeconds) > 300) { // > 5 min
                     currentTimeLagSeconds.put(instrument, diffSeconds);
                 }

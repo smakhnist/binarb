@@ -1,17 +1,14 @@
 package com.aa.binarb.domain;
 
-import com.aa.binarb.service.databank.dto.DatabankQuote;
-import com.aa.binarb.service.dexrt.api.entity.Pair;
+import com.aa.binarb.service.priceaggregator.dto.PriceQuote;
 import com.aa.dexrt.api.DexOfferRT;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.Date;
-import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 
 @Data
 @Builder
@@ -19,7 +16,7 @@ import java.util.Objects;
 @AllArgsConstructor
 public class PriceRecord {
     private DexOfferRT primaryDexOfferRT;
-    private DatabankQuote benchmarkQuote;
+    private Map<Exchange, PriceQuote> benchmarkQuotes;
     private Boolean isPrimaryUpdate;
     private Date createdDate;
     private Date dexOfferDate;

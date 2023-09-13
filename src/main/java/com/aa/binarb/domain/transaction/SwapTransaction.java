@@ -1,5 +1,6 @@
 package com.aa.binarb.domain.transaction;
 
+import com.aa.binarb.domain.Exchange;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.blockchain.dto.DepositContractResponse;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;

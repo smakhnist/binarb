@@ -32,9 +32,9 @@ public class BinanceInstrumentsInfoService {
 
     @PostConstruct
     private void postConstruct() {
-        StrategyType strategyType = StrategyType.getStrategyType(environment);
+        List<StrategyType> strategyTypes = StrategyType.getStrategyTypes(environment);
 
-        if (strategyType.equals(StrategyType.BINANCE_EXIT) || strategyType.equals(StrategyType.BINANCE_MARGIN_EXIT)) {
+        if (strategyTypes.contains(StrategyType.BINANCE_EXIT) || strategyTypes.contains(StrategyType.BINANCE_MARGIN_EXIT)) {
             for (AllCoinsInformationObject allCoinsInformationObject : binanceDirectApiService.getCoins()) {
                 for (NetworkInformationObject networkInformationObject : allCoinsInformationObject.getNetworkList()) {
                     if (networkInformationObject.getNetwork().equalsIgnoreCase(NETWORK)) {
@@ -44,7 +44,7 @@ public class BinanceInstrumentsInfoService {
             }
         }
 
-        if (strategyType.equals(StrategyType.BINANCE_SHORT) || strategyType.equals(StrategyType.BINANCE_LONG) || strategyType.equals(StrategyType.BINANCE_MARGIN_EXIT)) {
+        if (strategyTypes.contains(StrategyType.BINANCE_SHORT) || strategyTypes.contains(StrategyType.BINANCE_LONG) || strategyTypes.contains(StrategyType.BINANCE_MARGIN_EXIT)) {
             List<CrossMarginDataObject> crossMarginDataObjects = binanceDirectApiService.getCrossMarginInfo();
 
             for (CrossMarginDataObject crossMarginDataObject : crossMarginDataObjects) {
@@ -53,7 +53,7 @@ public class BinanceInstrumentsInfoService {
             }
         }
 
-        if (strategyType.equals(StrategyType.BINANCE_MARGIN_EXIT)) {
+        if (strategyTypes.contains(StrategyType.BINANCE_MARGIN_EXIT)) {
             ExchangeInfoObject exchangeInfoObject = binanceDirectApiService.getExchangeInfo();
             for (ExchangeInfoSymbolObject exchangeInfoSymbolObject : exchangeInfoObject.getSymbols()) {
                 exchangeInfo.put(exchangeInfoSymbolObject.getSymbol(), exchangeInfoSymbolObject);

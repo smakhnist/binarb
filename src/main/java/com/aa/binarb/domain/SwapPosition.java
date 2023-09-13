@@ -69,6 +69,7 @@ public class SwapPosition {
     private Double pnl;
     private Double pnlUsd;
     private StrategyType strategyType;
+    private Exchange benchmarkExchange;
     private boolean isManuallyClosed;
 
     private PositionStatusChangeListener statusChangeListener;

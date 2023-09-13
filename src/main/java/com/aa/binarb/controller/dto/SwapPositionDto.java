@@ -2,6 +2,7 @@ package com.aa.binarb.controller.dto;
 
 import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.domain.DexInfo;
+import com.aa.binarb.domain.Exchange;
 import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.service.StrategyType;
@@ -56,6 +57,7 @@ public class SwapPositionDto {
     private Double quoteCurrencyUsd;
     private Double pnl;
     private Double pnlUsd;
+    private Exchange benchmarkExchange;
     private StrategyType strategyType;
 
 }

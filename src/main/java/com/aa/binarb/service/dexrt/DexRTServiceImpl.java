@@ -9,7 +9,6 @@ import java.util.UUID;
 import javax.annotation.PostConstruct;
 
 import com.aa.binarb.component.RestCaller;
-import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.InstrumentUtil;
 import com.aa.binarb.service.StrategyType;
 import com.aa.dexrt.api.DexOfferRT;
@@ -64,7 +63,7 @@ public class DexRTServiceImpl implements DexRTService{
     @Override
     public void subscribe(List<Double> actualAmountMultipliers, Map<String, Number> tradesizes,
                           IDexRTPriceUpdateListener updateListener) {
-        clientId = StrategyType.getStrategyType(ApplicationContextProvider.get().getEnvironment()) + "_" + UUID.randomUUID();
+        clientId = StrategyType.getStrategyTypes(ApplicationContextProvider.get().getEnvironment()) + "_" + UUID.randomUUID();
 
         WebSocketClientHandler dexrtWebSocketClientHandler = new WebSocketClientHandler() {
             @Override
