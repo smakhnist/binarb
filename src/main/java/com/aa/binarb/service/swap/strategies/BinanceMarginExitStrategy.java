@@ -20,7 +20,6 @@ import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
-import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.BinanceInstrumentsInfoService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.instruments.instrumentsFilter.BinanceMarginExitInstrumentsFilter;
@@ -60,10 +59,9 @@ public class BinanceMarginExitStrategy extends AbstractBinanceExitStrategy {
                                      DexRTMultidexService dexRTMultidexService,
                                      BinanceMarginExitInstrumentsFilter binanceMarginExitInstrumentsFilter,
                                      AuditService auditService,
-                                     DexRTService dexRTService,
                                      BinanceMarginOrdersManager binanceMarginOrdersManager,
                                      GasEstimator gasEstimator) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, binanceMarginExitInstrumentsFilter, auditService, dexRTService, gasEstimator, StrategyType.BINANCE_MARGIN_EXIT);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, binanceMarginExitInstrumentsFilter, auditService, gasEstimator, StrategyType.BINANCE_MARGIN_EXIT);
         this.binanceMarginOrdersManager = binanceMarginOrdersManager;
         this.binanceSwapExecutor = ThreadUtil.newSingleThreadExecutorExposed();
         this.dexSwapExecutor = ThreadUtil.newSingleThreadExecutorExposed();

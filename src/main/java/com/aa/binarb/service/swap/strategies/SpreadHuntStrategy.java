@@ -27,16 +27,13 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.priceaggregator.dto.PriceQuote;
-import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexOfferRT;
 import com.aa.dexrt.api.MultiDexResponseOffers;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
-import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
 @Service
@@ -70,9 +67,8 @@ public class SpreadHuntStrategy extends AbstractBinarbStrategy {
                               HealthMonitor healthMonitor,
                               DexRTMultidexService dexRTMultidexService,
                               DefaultInstrumentsFilter defaultInstrumentsFilter,
-                              AuditService auditService,
-                              DexRTService dexRTService) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, defaultInstrumentsFilter, auditService, dexRTService, StrategyType.SPREAD_HUNT);
+                              AuditService auditService) {
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, defaultInstrumentsFilter, auditService, StrategyType.SPREAD_HUNT);
     }
 
     @Override

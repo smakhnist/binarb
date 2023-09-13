@@ -69,10 +69,9 @@ public abstract class AbstractBinanceExitStrategy extends AbstractBinarbStrategy
                                        DexRTMultidexService dexRTMultidexService,
                                        InstrumentsFilter instrumentsFilter,
                                        AuditService auditService,
-                                       DexRTService dexRTService,
                                        GasEstimator gasEstimator,
                                        StrategyType strategyType) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, instrumentsFilter, auditService, dexRTService, strategyType);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, instrumentsFilter, auditService, strategyType);
         this.gasEstimator = gasEstimator;
     }
 

@@ -29,7 +29,6 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.priceaggregator.dto.PriceQuote;
-import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.ApplicationContextProvider;
 import com.aa.dexrt.api.DexOfferRT;
@@ -64,9 +63,8 @@ public class BinanceShortStrategy extends AbstractBinarbStrategy {
                                 DexRTMultidexService dexRTMultidexService,
                                 BinanceMarginTradingInstrumentFilter binanceMarginTradingInstrumentFilter,
                                 AuditService auditService,
-                                DexRTService dexRTService,
                                 BinanceLongShortOrdersManager binanceLongShortOrdersManager) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, binanceMarginTradingInstrumentFilter, auditService, dexRTService, StrategyType.BINANCE_SHORT);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, binanceMarginTradingInstrumentFilter, auditService, StrategyType.BINANCE_SHORT);
         this.binanceLongShortOrdersManager = binanceLongShortOrdersManager;
     }
 

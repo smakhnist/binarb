@@ -10,7 +10,6 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
-import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.instrumentsFilter.DefaultInstrumentsFilter;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.CheckEntryPositionResponse;
@@ -43,9 +42,8 @@ public class PriceRecorderStrategy extends AbstractBinarbStrategy {
                                  DexRTMultidexService dexRTMultidexService,
                                  DefaultInstrumentsFilter defaultInstrumentsFilter,
                                  AuditService auditService,
-                                 DexRTService dexRTService,
                                  MongoTemplate mongoTemplate) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, defaultInstrumentsFilter, auditService, dexRTService, StrategyType.PRICE_RECORDER);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, defaultInstrumentsFilter, auditService, StrategyType.PRICE_RECORDER);
         this.mongoTemplate = mongoTemplate;
     }
 

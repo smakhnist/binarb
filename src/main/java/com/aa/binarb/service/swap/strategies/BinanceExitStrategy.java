@@ -24,7 +24,6 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.binance.BinanceDepositService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
-import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.InstrumentService;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.spring.ApplicationContextProvider;
@@ -57,10 +56,9 @@ public class BinanceExitStrategy extends AbstractBinanceExitStrategy {
                                DexRTMultidexService dexRTMultidexService,
                                BinanceExitInstrumentsFilter binanceExitInstrumentsFilter,
                                AuditService auditService,
-                               DexRTService dexRTService,
                                BinanceExchangeManager binanceExchangeManager,
                                GasEstimator gasEstimator) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, binanceExitInstrumentsFilter, auditService, dexRTService, gasEstimator, StrategyType.BINANCE_EXIT);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, binanceExitInstrumentsFilter, auditService, gasEstimator, StrategyType.BINANCE_EXIT);
         this.binanceExchangeManager = binanceExchangeManager;
     }
 

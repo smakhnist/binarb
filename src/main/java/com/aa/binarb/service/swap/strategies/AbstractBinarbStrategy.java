@@ -66,7 +66,6 @@ public abstract class AbstractBinarbStrategy implements BinarbStrategy {
 
     protected final AuditService auditService;
     private final Executor auditHelperExecutor = Executors.newSingleThreadExecutor();
-    private final DexRTService dexRTService;
     private final StrategyType strategyType;
 
     public abstract SwapPosition openPosition(Instrument instrument, PriceRecord entryPriceRecord, CheckEntryPositionResponse checkEntryPositionResponse);

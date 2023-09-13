@@ -1,7 +1,6 @@
 package com.aa.binarb.service.swap.strategies;
 
 import com.aa.binarb.configuration.ConfigurationConstants;
-import com.aa.binarb.domain.BinanceExchangeStatus;
 import com.aa.binarb.domain.Exchange;
 import com.aa.binarb.domain.Instrument;
 import com.aa.binarb.domain.PositionStatus;
@@ -14,7 +13,6 @@ import com.aa.binarb.service.audit.AuditService;
 import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
-import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.instrumentsFilter.BinanceMarginExitInstrumentsFilter;
 import com.aa.binarb.service.priceaggregator.dto.PriceQuote;
 import com.aa.binarb.service.support.HealthMonitor;
@@ -26,7 +24,6 @@ import com.aa.dexrt.api.DexOfferRT;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
 import java.util.Map;
@@ -43,9 +40,8 @@ public class BlockingMarginExitStrategy extends AbstractBinanceExitStrategy{
                                      DexRTMultidexService dexRTMultidexService,
                                      BinanceMarginExitInstrumentsFilter binanceMarginExitInstrumentsFilter,
                                      AuditService auditService,
-                                     DexRTService dexRTService,
                                      GasEstimator gasEstimator) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, binanceMarginExitInstrumentsFilter, auditService, dexRTService, gasEstimator, StrategyType.BLOCKING_MARGIN_EXIT);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, binanceMarginExitInstrumentsFilter, auditService, gasEstimator, StrategyType.BLOCKING_MARGIN_EXIT);
     }
 
     @Override

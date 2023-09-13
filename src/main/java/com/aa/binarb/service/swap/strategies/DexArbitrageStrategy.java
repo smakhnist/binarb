@@ -14,7 +14,6 @@ import com.aa.binarb.service.blockchain.BlockchainSwapService;
 import com.aa.binarb.service.blockchain.GasEstimator;
 import com.aa.binarb.service.dexrt.DexRTDexArbService;
 import com.aa.binarb.service.dexrt.DexRTMultidexService;
-import com.aa.binarb.service.dexrt.DexRTService;
 import com.aa.binarb.service.instruments.instrumentsFilter.DefaultInstrumentsFilter;
 import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.service.swap.CheckEntryPositionResponse;
@@ -25,7 +24,6 @@ import com.aa.binarb.spring.property.ReloadableValue;
 import com.aa.dexrt.api.DexArbResponseOffers;
 import com.aa.dexrt.api.DexOfferLevel;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -59,10 +57,9 @@ public class DexArbitrageStrategy extends AbstractBinarbStrategy {
                                 DexRTMultidexService dexRTMultidexService,
                                 DefaultInstrumentsFilter defaultInstrumentsFilter,
                                 AuditService auditService,
-                                DexRTService dexRTService,
                                 DexRTDexArbService dexRTDexArbService,
                                 GasEstimator gasEstimator) {
-        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, defaultInstrumentsFilter, auditService, dexRTService, StrategyType.DEX_ARBITRAGE);
+        super(swapPositionRepository, swapTransactionRepository, blockchainSwapService, quoteCurrencyHelper, healthMonitor, dexRTMultidexService, defaultInstrumentsFilter, auditService, StrategyType.DEX_ARBITRAGE);
         this.dexRTDexArbService = dexRTDexArbService;
         this.gasEstimator = gasEstimator;
     }
