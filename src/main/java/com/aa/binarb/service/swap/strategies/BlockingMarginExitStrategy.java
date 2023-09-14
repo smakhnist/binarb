@@ -103,7 +103,7 @@ public class BlockingMarginExitStrategy extends AbstractBinanceExitStrategy{
 
             return CheckEntryPositionResponse.builder()
                     .response(true)
-                    .projectedGrossPnlUsd(bestTargetProfit.getBestLevelUsdPnL() + 10)
+                    .projectedGrossPnlUsd(bestTargetProfit.getBestLevelUsdPnL())
                     .bestDexEntryLevel(bestTargetProfit.getBestLevel())
                     .expectedGrossPnlPercent(bestTargetProfit.getTargetProfitPercent())
                     .inOutSpreadPercent(bestTargetProfit.getInOutSpreadPercent())
