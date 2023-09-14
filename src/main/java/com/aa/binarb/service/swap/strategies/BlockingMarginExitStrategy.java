@@ -122,7 +122,7 @@ public class BlockingMarginExitStrategy extends AbstractBinanceExitStrategy{
 
     @Override
     public boolean checkClosePosition(SwapPosition position, PriceRecord priceRecord) {
-        return priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber() > position.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber();
+        return priceRecord.getPrimaryDexOfferRT().getLatestChangeBlockNumber() > position.getEntryPriceRecord().getPrimaryDexOfferRT().getLatestChangeBlockNumber() + 1;
     }
 
     @Override
