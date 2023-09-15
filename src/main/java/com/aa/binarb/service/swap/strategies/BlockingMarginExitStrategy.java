@@ -81,10 +81,6 @@ public class BlockingMarginExitStrategy extends AbstractBinanceExitStrategy{
             return CheckEntryPositionResponse.noEntry(0.0);
         }
 
-        if (bestTargetProfit.getBestMultiplier() == CONTROL_AMOUNT_MULTIPLIER_FOR_SKIP_SIGNAL) {
-            return CheckEntryPositionResponse.noEntry(bestTargetProfit.getTargetProfitPercent());
-        }
-
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         if (bestTargetProfit.getTargetProfitPercent() >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
             log.info("targetProfitPercent={} for {}. Initiating an entry trade", bestTargetProfit.getTargetProfitPercent(), instrument.getPair());
