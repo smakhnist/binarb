@@ -8,6 +8,7 @@ import com.aa.binarb.domain.PositionStatus;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.domain.SwapPosition;
 import com.aa.binarb.domain.transaction.SwapTransaction;
+import com.aa.binarb.domain.transaction.TransactionStatus;
 import com.aa.binarb.domain.transaction.TransactionType;
 import com.aa.binarb.domain.transaction.handler.ChangeBinanceExchangeStatusTransactionHandler;
 import com.aa.binarb.repository.SwapPositionRepository;
@@ -77,10 +78,6 @@ public abstract class AbstractBinanceExitStrategy extends AbstractBinarbStrategy
 
     @Override
     public CheckEntryPositionResponse checkEntryPosition(PriceRecord priceRecord, Instrument instrument) {
-        // todo we need more elegant way to avoid XXXBNB pairs for contract swap
-        if (instrument.getQuoteCurrency().equals("BNB")) {
-            return CheckEntryPositionResponse.noEntry(0.0);
-        }
         PriceQuote benchmarkQuote = !CollectionUtils.isEmpty(priceRecord.getBenchmarkQuotes()) ? priceRecord.getBenchmarkQuotes().get(Exchange.BINANCE) : null;
 
         if (priceRecord.getPrimaryDexOfferRT() == null ||
@@ -102,12 +99,9 @@ public abstract class AbstractBinanceExitStrategy extends AbstractBinarbStrategy
 
         // check whether potential profit is bigger than MIN_DESIRED_PROFIT_PERCENT
         if (targetProfit.getTargetProfitPercent() >= MIN_DESIRED_PROFIT_PERCENT + MIN_ENTRY_SLIPPAGE_PERCENT) {
-            log.info("targetProfitPercent={} for {}. Initiating an entry trade", targetProfit.getTargetProfitPercent(), instrument.getPair());
-
             // check expected return in USD
             if (MIN_DESIRED_USD_PNL != null) {
                 if (targetProfit.getBestLevelUsdPnL() < MIN_DESIRED_USD_PNL) {
-                    log.info("expectedUsdPnl for {} is {}. Skip entry", instrument.getPair(), targetProfit.getBestLevelUsdPnL());
                     return CheckEntryPositionResponse.noEntry(targetProfit.getTargetProfitPercent());
                 }
             }
@@ -249,11 +243,13 @@ public abstract class AbstractBinanceExitStrategy extends AbstractBinarbStrategy
 
         DepositContractResponse depositContractResponse = blockchainDexService.depositContract(amount);
         swapTransaction.setInitiateDepositContractResponse(depositContractResponse);
+        swapTransaction.setStatus(TransactionStatus.IN_PROGRESS);
+        swapTransaction.setTransactionHash(depositContractResponse.getTransactionHash());
 
         swapTransactionRepository.save(swapTransaction);
 
         swapPosition.setDepositContractTransactionId(swapTransaction.getId());
-
+        swapPositionRepository.save(swapPosition);
     }
 
 

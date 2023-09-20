@@ -1,6 +1,6 @@
 package com.aa.binarb.service.binance.dto;
 
-public enum RepayStatus {
+public enum LoanRepayStatus {
     CONFIRMED,
     PENDING,
     FAILED

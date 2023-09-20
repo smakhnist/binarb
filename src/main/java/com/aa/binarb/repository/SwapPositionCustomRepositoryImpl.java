@@ -81,20 +81,22 @@ public class SwapPositionCustomRepositoryImpl implements SwapPositionCustomRepos
     }
 
     @Override
-    public void updatePositionStatus(String id, PositionStatus positionStatus) {
-        Query query = new Query().addCriteria(where("_id").is(id));
+    public void updatePositionStatus(SwapPosition swapPosition, PositionStatus positionStatus) {
+        Query query = new Query().addCriteria(where("_id").is(swapPosition.getId()));
 
         Update update = new Update();
         update.set("positionStatus", positionStatus);
         mongoTemplate.update(SwapPosition.class).matching(query).apply(update).first();
+        swapPosition.setPositionStatus(positionStatus);
     }
 
     @Override
-    public void updateBinanceExchangeStatus(String id, BinanceExchangeStatus binanceExchangeStatus) {
-        Query query = new Query().addCriteria(where("_id").is(id));
+    public void updateBinanceExchangeStatus(SwapPosition swapPosition, BinanceExchangeStatus binanceExchangeStatus) {
+        Query query = new Query().addCriteria(where("_id").is(swapPosition.getId()));
 
         Update update = new Update();
         update.set("binanceExchangeStatus", binanceExchangeStatus);
         mongoTemplate.update(SwapPosition.class).matching(query).apply(update).first();
+        swapPosition.setBinanceExchangeStatus(binanceExchangeStatus);
     }
 }

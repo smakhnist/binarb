@@ -27,6 +27,7 @@ public class SwapPositionDto {
     private SwapTransactionDto exitTransaction;
     private SwapTransactionDto binanceDepositTransaction;
     private SwapTransactionDto binanceWithdrawTransaction;
+    private SwapTransactionDto depositContractTransaction;
 
     private double totalEntryFeeUsd;
     private double totalExitFeeUsd;

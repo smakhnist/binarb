@@ -1,5 +1,6 @@
 package com.aa.binarb.service.support;
 
+import com.aa.binarb.domain.Exchange;
 import com.aa.binarb.domain.PriceRecord;
 import com.aa.binarb.util.CurrMaxAvg;
 import lombok.Getter;
@@ -26,6 +27,8 @@ public class HealthMonitor {
 
     private final AtomicLong lastDexRTUpdateTime = new AtomicLong();
 
+    private final Map<Exchange, AtomicLong> lastPriceAggregatorUpdateTimes = new HashMap<>();
+
     public void reset(){
         currentDiffPercent.clear();
 
@@ -34,5 +37,7 @@ public class HealthMonitor {
         dexArbRequestCallTime.reset();
 
         dexArbCallsPerBlock.reset();
+
+        lastPriceAggregatorUpdateTimes.clear();;
     }
 }

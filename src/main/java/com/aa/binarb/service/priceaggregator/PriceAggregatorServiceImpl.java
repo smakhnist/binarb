@@ -10,6 +10,7 @@ import com.aa.binarb.service.priceaggregator.dto.PriceAggregatorMessage;
 import com.aa.binarb.service.priceaggregator.dto.PriceAggregatorQuotesMessage;
 import com.aa.binarb.service.priceaggregator.dto.PriceAggregatorWelcomeMessage;
 import com.aa.binarb.service.priceaggregator.model.ClientRequestVO;
+import com.aa.binarb.service.support.HealthMonitor;
 import com.aa.binarb.websocket.BinarbWebSocketClient;
 import com.aa.binarb.websocket.WebSocketClientHandler;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -26,6 +27,7 @@ import javax.annotation.PostConstruct;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +37,8 @@ public class PriceAggregatorServiceImpl implements PriceAggregatorService {
     @Value("${price.aggregator.websocket.endpoint}")
     private String PRICE_AGGREGATOR_WEBSOCKET_ENDPOINT;
     private final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    private final HealthMonitor healthMonitor;
     private BinarbWebSocketClient wsClient;
     private final Map<String, Map<Exchange, PriceQuote>> lastQuotes = new HashMap<>();
 
@@ -70,6 +74,9 @@ public class PriceAggregatorServiceImpl implements PriceAggregatorService {
                         Exchange exchange = Exchange.fromString(rtQuotesMessage.getExchange());
                         lastQuotes.putIfAbsent(pair, new HashMap<>());
                         lastQuotes.get(pair).put(exchange, priceQuote);
+
+                        healthMonitor.getLastPriceAggregatorUpdateTimes().putIfAbsent(exchange, new AtomicLong());
+                        healthMonitor.getLastPriceAggregatorUpdateTimes().get(exchange).set(priceQuote.getLocalTime());
 
                         updateListener.onPriceUpdate(pair, exchange, priceQuote);
                     } else {

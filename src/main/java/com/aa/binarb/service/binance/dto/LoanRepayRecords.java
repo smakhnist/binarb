@@ -9,6 +9,6 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @ToString
-public class RepayRecords {
-    List<RepayRecord> rows;
+public class LoanRepayRecords {
+    List<LoanRepayRecord> rows;
 }

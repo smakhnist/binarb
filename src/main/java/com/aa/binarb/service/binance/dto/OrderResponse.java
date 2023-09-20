@@ -5,14 +5,13 @@ import com.aa.ira.pure.execution.api.OrderSide;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import org.springframework.core.annotation.Order;
 
 import java.util.List;
 
 @Data
 @NoArgsConstructor
 @ToString
-public class MarginOrderResponse {
+public class OrderResponse {
     String symbol;
     long orderId;
     String clientOrderId;

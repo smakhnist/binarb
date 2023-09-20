@@ -12,13 +12,12 @@ import com.aa.binarb.repository.SwapTransactionRepository;
 import com.aa.binarb.service.binance.OrderStatus;
 import com.aa.binarb.service.binance.api.BinanceDirectApiService;
 import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
-import com.aa.binarb.service.binance.dto.MarginOrderResponse;
+import com.aa.binarb.service.binance.dto.OrderResponse;
 import com.aa.binarb.service.binance.dto.OrderFill;
 import com.aa.binarb.service.binance.dto.OrderType;
 import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.blockchain.dto.SwapCoreInfo;
 import com.aa.binarb.service.instruments.BinanceInstrumentsInfoService;
-import com.aa.binarb.service.swap.QuoteCurrencyHelper;
 import com.aa.binarb.util.DecimalUtil;
 import com.aa.ira.common.ntp.NtpDateProvider;
 import com.aa.ira.pure.execution.api.OrderSide;
@@ -53,7 +52,7 @@ public class BinanceLongShortOrdersManager {
 
         position.setEntryTransactionId(swapTransaction.getId());
         swapPositionRepository.save(position);
-        MarginOrderResponse marginOrderResponse;;
+        OrderResponse marginOrderResponse;;
 
         try {
             binanceDirectApiService.loan(loanCoin, loanQuantity);
@@ -110,7 +109,7 @@ public class BinanceLongShortOrdersManager {
 
         position.setExitTransactionId(swapTransaction.getId());
         swapPositionRepository.save(position);
-        MarginOrderResponse marginOrderResponse;
+        OrderResponse marginOrderResponse;
 
         try {
             marginOrderResponse = binanceDirectApiService.marginOrder(pair, orderSide, OrderType.MARKET, quantity, null, SideEffectType.AUTO_REPAY);
@@ -149,7 +148,7 @@ public class BinanceLongShortOrdersManager {
         swapTransaction.getTransactionFinishedHandler().onFinish(swapPositionRepository, swapTransaction);
     }
 
-    private double calculateExchangeCommissionsUsd(MarginOrderResponse marginOrderResponse) {
+    private double calculateExchangeCommissionsUsd(OrderResponse marginOrderResponse) {
         double totalUsdCommissions = 0;
         for (OrderFill orderFill : marginOrderResponse.getFills()) {
             totalUsdCommissions += orderFill.getCommission() * quoteCurrencyHelper.getQuoteCurrencyPrice(orderFill.getCommissionAsset());
@@ -157,7 +156,7 @@ public class BinanceLongShortOrdersManager {
         return totalUsdCommissions;
     }
 
-    private double calculateInterestFeeUsd(String pair, MarginOrderResponse marginOrderResponse) {
+    private double calculateInterestFeeUsd(String pair, OrderResponse marginOrderResponse) {
         String coin = InstrumentUtil.getBaseCurrency(pair);
         String quote = InstrumentUtil.getQuoteCurrency(pair);
         CrossMarginDataObject crossMarginDataObject = binanceInstrumentsInfoService.getMarginCoinInfo(coin);

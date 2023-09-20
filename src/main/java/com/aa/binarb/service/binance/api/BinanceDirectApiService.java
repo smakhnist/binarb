@@ -8,11 +8,11 @@ import com.aa.binarb.service.binance.dto.AllCoinsInformationObject;
 import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
-import com.aa.binarb.service.binance.dto.MarginOrderResponse;
+import com.aa.binarb.service.binance.dto.OrderResponse;
 import com.aa.binarb.service.binance.dto.MarginTransferType;
 import com.aa.binarb.service.binance.dto.MaxBorrowable;
 import com.aa.binarb.service.binance.dto.OrderType;
-import com.aa.binarb.service.binance.dto.RepayRecords;
+import com.aa.binarb.service.binance.dto.LoanRepayRecords;
 import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.binarb.service.binance.dto.WithdrawInitResponse;
@@ -34,6 +34,7 @@ import javax.annotation.PostConstruct;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -151,6 +152,19 @@ public class BinanceDirectApiService {
         return response.get("tranId");
     }
 
+    public LoanRepayRecords loanRecords(String coin, long tranId) {
+        Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
+                "asset", coin,
+                "txId", tranId,
+                "timestamp", NtpDateProvider.getAsLong()));
+
+        signParams(parameters);
+
+        final String url = ENDPOINT + "/sapi/v1/margin/loan";
+
+        return restCaller.callForObject(url, HttpMethod.GET, headers, parameters, LoanRepayRecords.class);
+    }
+
     public long repay(String coin, double amount) {
         Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
                 "asset", coin,
@@ -165,7 +179,7 @@ public class BinanceDirectApiService {
         return response.get("tranId");
     }
 
-    public RepayRecords repayRecords(String coin, long tranId) {
+    public LoanRepayRecords repayRecords(String coin, long tranId) {
         Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
                 "asset", coin,
                 "txId", tranId,
@@ -175,7 +189,7 @@ public class BinanceDirectApiService {
 
         final String url = ENDPOINT + "/sapi/v1/margin/repay";
 
-        return restCaller.callForObject(url, HttpMethod.GET, headers, parameters, RepayRecords.class);
+        return restCaller.callForObject(url, HttpMethod.GET, headers, parameters, LoanRepayRecords.class);
     }
 
     public long marginTransferCoin(String coin, double amount, MarginTransferType marginTransferType) {
@@ -194,8 +208,8 @@ public class BinanceDirectApiService {
 
     }
 
-    public MarginOrderResponse marginOrder(String pair, OrderSide side, OrderType orderType, Double quantity, Double quoteOrderQty ,
-                                           SideEffectType sideEffectType) {
+    public OrderResponse marginOrder(String pair, OrderSide side, OrderType orderType, Double quantity, Double quoteOrderQty ,
+                                     SideEffectType sideEffectType) {
         Map<String, Object> parameters = new LinkedHashMap<>(Map.of(
                 "symbol", pair,
                 "side", side.name(),
@@ -220,7 +234,33 @@ public class BinanceDirectApiService {
         final String url = ENDPOINT + "/sapi/v1/margin/order";
 
         signParams(parameters);
-        return restCaller.callForObject(url, HttpMethod.POST, headers, parameters, MarginOrderResponse.class);
+        return restCaller.callForObject(url, HttpMethod.POST, headers, parameters, OrderResponse.class);
+    }
+
+    public OrderResponse spotOrder(String pair, OrderSide side, OrderType orderType, Double quantity, Double quoteOrderQty) {
+        Map<String, Object> parameters = new LinkedHashMap<>();
+        parameters.put("symbol", pair);
+        parameters.put("side", side.name());
+        parameters.put("type", orderType.name());
+        parameters.put("timestamp", NtpDateProvider.getAsLong());
+
+        if (quoteOrderQty == null && quantity == null) {
+            throw new IllegalArgumentException("Params quantity or quoteOrderQty must not be null!");
+        }
+
+        if (quantity != null && quoteOrderQty != null) {
+            throw new IllegalArgumentException("Only one param of quantity and quoteOrderQty should be not null");
+        }
+
+        if (quantity != null) {
+            parameters.put("quantity", quantity);
+        } else {
+            parameters.put("quoteOrderQty", quoteOrderQty);
+        }
+
+        signParams(parameters);
+        final String url = ENDPOINT + "/api/v3/order?" + getTotalParams(parameters);
+        return restCaller.callForObject(url, HttpMethod.POST, headers, new HashMap<>(), OrderResponse.class);
     }
 
     public DepositHistoryObject getDepositUpdate(String transactionHash) {

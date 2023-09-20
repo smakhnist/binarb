@@ -23,7 +23,6 @@ public class ChangePositionStatusTransactionHandler implements TransactionFinish
     public void onFinish(SwapPositionRepository swapPositionRepository, SwapTransaction swapTransaction) {
         SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
         PositionStatus newPositionStatus = swapTransaction.getStatus() == TransactionStatus.FINISHED ? successStatus : failStatus;
-        swapPositionRepository.updatePositionStatus(swapPosition.getId(), newPositionStatus);
-        swapPosition.setPositionStatus(newPositionStatus);
+        swapPositionRepository.updatePositionStatus(swapPosition, newPositionStatus);
     }
 }

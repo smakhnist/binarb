@@ -246,7 +246,7 @@ public class BinanceMarginExitStrategy extends AbstractBinanceExitStrategy {
                 InstrumentService instrumentService = ApplicationContextProvider.get().getBean(InstrumentService.class);
                 Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
 
-                binanceMarginOrdersManager.transferToMargin(swapPosition, instrument, swapTransaction.getRequestedAmountIn());
+                binanceMarginOrdersManager.transferToMargin(swapPosition, instrument, swapTransaction.getRequestedAmountIn(), true);
 
                 swapPositionRepository.save(swapPosition);
 
@@ -266,7 +266,7 @@ public class BinanceMarginExitStrategy extends AbstractBinanceExitStrategy {
                 InstrumentService instrumentService = ApplicationContextProvider.get().getBean(InstrumentService.class);
                 Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
 
-                binanceMarginOrdersManager.repayCoin(swapPosition, instrument, swapTransaction.getActualAmountOut(), false);
+                binanceMarginOrdersManager.repayCoin(swapPosition, instrument, swapTransaction.getActualAmountOut(), true);
 
                 swapPositionRepository.save(swapPosition);
             }
@@ -291,7 +291,7 @@ public class BinanceMarginExitStrategy extends AbstractBinanceExitStrategy {
                 InstrumentService instrumentService = ApplicationContextProvider.get().getBean(InstrumentService.class);
                 Instrument instrument = instrumentService.getById(swapPosition.getInstrumentId());
 
-                binanceMarginOrdersManager.transferFromMargin(swapPosition, instrument, swapTransaction.getActualAmountOut());
+                binanceMarginOrdersManager.transferFromMargin(swapPosition, instrument, swapTransaction.getActualAmountOut(), true, true);
 
                 swapPositionRepository.save(swapPosition);
             }

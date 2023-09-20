@@ -4,6 +4,7 @@ import com.aa.binarb.service.StrategyType;
 import com.aa.binarb.service.swap.strategies.BinanceExitStrategy;
 import com.aa.binarb.service.swap.strategies.BinanceLongStrategy;
 import com.aa.binarb.service.swap.strategies.BinanceMarginExitStrategy;
+import com.aa.binarb.service.swap.strategies.BinanceMarginSpotExitStrategy;
 import com.aa.binarb.service.swap.strategies.BinanceShortStrategy;
 import com.aa.binarb.service.swap.strategies.BinarbStrategy;
 import com.aa.binarb.service.swap.strategies.BlockingMarginExitStrategy;
@@ -32,6 +33,10 @@ public class StrategiesFactory {
                 return context.getBean(SpreadHuntStrategy.class);
             case BLOCKING_MARGIN_EXIT:
                 return context.getBean(BlockingMarginExitStrategy.class);
+            case BINANCE_MARGIN_SPOT_EXIT:
+                return context.getBean(BinanceMarginSpotExitStrategy.class);
+            case BLOCKING_MARGIN_SPOT_EXIT:
+                return context.getBean(BlockingMarginSpotExitStrategy.class);
             default:
                 throw new IllegalArgumentException(String.format("Unknown strategy type %s", strategyType));
         }

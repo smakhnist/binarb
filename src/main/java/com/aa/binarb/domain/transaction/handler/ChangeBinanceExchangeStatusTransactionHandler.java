@@ -22,7 +22,6 @@ public class ChangeBinanceExchangeStatusTransactionHandler implements Transactio
     public void onFinish(SwapPositionRepository swapPositionRepository, SwapTransaction swapTransaction) {
         SwapPosition swapPosition = swapPositionRepository.getById(swapTransaction.getPositionId());
         BinanceExchangeStatus newBinanceExchangeStatus = swapTransaction.getStatus() == TransactionStatus.FINISHED ? successStatus : failStatus;
-        swapPositionRepository.updateBinanceExchangeStatus(swapPosition.getId(), newBinanceExchangeStatus);
-        swapPosition.setBinanceExchangeStatus(newBinanceExchangeStatus);
+        swapPositionRepository.updateBinanceExchangeStatus(swapPosition, newBinanceExchangeStatus);
     }
 }

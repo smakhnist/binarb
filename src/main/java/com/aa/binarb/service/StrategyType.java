@@ -13,10 +13,12 @@ public enum StrategyType {
     SPREAD_HUNT,
     BINANCE_EXIT,
     BINANCE_MARGIN_EXIT,
+    BINANCE_MARGIN_SPOT_EXIT,
     BINANCE_SHORT,
     BINANCE_LONG,
     PRICE_RECORDER,
     BLOCKING_MARGIN_EXIT,
+    BLOCKING_MARGIN_SPOT_EXIT,
     DEX_ARBITRAGE;
 
     public static final String STRATEGY_TYPE_PROPERTY = "binarb.strategy.type";

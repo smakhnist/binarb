@@ -73,7 +73,11 @@ public class DtoMapper {
                     swapPosition.setBinanceDepositTransaction(swapTransactionDto);
                     break;
                 case BINANCE_WITHDRAW:
+                case BINANCE_BNB_WITHDRAW:
                     swapPosition.setBinanceWithdrawTransaction(swapTransactionDto);
+                    break;
+                case DEPOSIT_CONTRACT:
+                    swapPosition.setDepositContractTransaction(swapTransactionDto);
                     break;
                 default:
                     throw new IllegalStateException(String.format("Unexpected transaction type '%s'", swapTransaction.getTransactionType()));
@@ -114,6 +118,8 @@ public class DtoMapper {
         Map<String, Double> positiveDiffPercentDto = healthMonitor.getCurrentDiffPercent().entrySet().stream().filter(e -> e.getValue() > 0.0)
                 .collect(Collectors.toMap(e -> e.getKey().toString(), Map.Entry::getValue, (a, b) -> b));
         healthMonitorDto.setCurrentPositiveDiffPercent(positiveDiffPercentDto);
+
+        healthMonitorDto.setLastPriceAggregatorUpdateTimes(healthMonitor.getLastPriceAggregatorUpdateTimes().entrySet().stream().collect(Collectors.toMap(e -> e.getKey().toString(), e -> new Date(e.getValue().longValue()), (a, b) -> b)));
 
         Map<String, Long> currentTimeLagSeconds = new HashMap<>();
 

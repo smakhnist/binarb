@@ -15,7 +15,7 @@ public interface SwapPositionCustomRepository {
 
     Page<SwapPosition> getEntryErrorPositions(Pageable pageable);
 
-    void updatePositionStatus(String id, PositionStatus positionStatus);
+    void updatePositionStatus(SwapPosition swapPosition, PositionStatus positionStatus);
 
-    void updateBinanceExchangeStatus(String id, BinanceExchangeStatus binanceExchangeStatus);
+    void updateBinanceExchangeStatus(SwapPosition swapPosition, BinanceExchangeStatus binanceExchangeStatus);
 }

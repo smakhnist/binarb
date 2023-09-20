@@ -7,7 +7,7 @@ import lombok.ToString;
 @Data
 @NoArgsConstructor
 @ToString
-public class RepayRecord {
+public class LoanRepayRecord {
     String asset;
-    RepayStatus status;
+    LoanRepayStatus status;
 }

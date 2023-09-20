@@ -7,11 +7,11 @@ import com.aa.binarb.service.binance.dto.AllCoinsInformationObject;
 import com.aa.binarb.service.binance.dto.CrossMarginDataObject;
 import com.aa.binarb.service.binance.dto.DepositHistoryObject;
 import com.aa.binarb.service.binance.dto.ExchangeInfoObject;
-import com.aa.binarb.service.binance.dto.MarginOrderResponse;
+import com.aa.binarb.service.binance.dto.OrderResponse;
 import com.aa.binarb.service.binance.dto.MarginTransferType;
 import com.aa.binarb.service.binance.dto.MaxBorrowable;
 import com.aa.binarb.service.binance.dto.OrderType;
-import com.aa.binarb.service.binance.dto.RepayRecords;
+import com.aa.binarb.service.binance.dto.LoanRepayRecords;
 import com.aa.binarb.service.binance.dto.SideEffectType;
 import com.aa.binarb.service.binance.dto.WithdrawHistoryObject;
 import com.aa.ira.pure.execution.api.OrderSide;
@@ -42,12 +42,25 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Disabled
     public void testMarginOrder() {
         long startTime = System.currentTimeMillis();
-        MarginOrderResponse marginOrder = binanceDirectApiService.marginOrder("MATICBUSD", OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+        OrderResponse marginOrder = binanceDirectApiService.marginOrder("CAKEBNB", OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
         long totalTime = System.currentTimeMillis() - startTime;
 
         System.out.println(String.format("Time ms:%s, time: %s", totalTime, (totalTime / 1000)));
 
         System.out.println(marginOrder);
+
+    }
+
+    @Test
+    @Disabled
+    public void testSpotOrder() {
+        long startTime = System.currentTimeMillis();
+        OrderResponse spotOrder = binanceDirectApiService.spotOrder("CAKEBNB", OrderSide.BUY, OrderType.MARKET, 2D, null);
+        long totalTime = System.currentTimeMillis() - startTime;
+
+        System.out.println(String.format("Time ms:%s, time: %s", totalTime, (totalTime / 1000)));
+
+        System.out.println(spotOrder);
 
     }
 
@@ -60,6 +73,13 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
 
     @Test
     @Disabled
+    public void testLoanRecords() {
+        LoanRepayRecords loanRecords = binanceDirectApiService.loanRecords("CAKE", 143435939069L);
+        System.out.println(loanRecords);
+    }
+
+    @Test
+    @Disabled
     public void testRepay() {
         long resp = binanceDirectApiService.repay("EDU", 5);
         System.out.println(resp);
@@ -68,7 +88,7 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Test
     @Disabled
     public void testRepayRecords() {
-        RepayRecords repayRecords = binanceDirectApiService.repayRecords("EDU", 142563085860L);
+        LoanRepayRecords repayRecords = binanceDirectApiService.repayRecords("EDU", 142563085860L);
         System.out.println(repayRecords);
     }
 
@@ -91,9 +111,9 @@ public class BinanceDirectApiTestMain extends OnSpringBootTest {
     @Disabled
     public void testOpenAndCloseMarginOrder() {
         String pair = "MATICBUSD";
-        MarginOrderResponse marginOrderOpen = binanceDirectApiService.marginOrder(pair, OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
+        OrderResponse marginOrderOpen = binanceDirectApiService.marginOrder(pair, OrderSide.SELL, OrderType.MARKET, null, 12.0, SideEffectType.MARGIN_BUY);
 
-        MarginOrderResponse marginOrderClose = binanceDirectApiService.marginOrder(pair, OrderSide.BUY, OrderType.MARKET, marginOrderOpen.getMarginBuyBorrowAmount(), null, SideEffectType.AUTO_REPAY);
+        OrderResponse marginOrderClose = binanceDirectApiService.marginOrder(pair, OrderSide.BUY, OrderType.MARKET, marginOrderOpen.getMarginBuyBorrowAmount(), null, SideEffectType.AUTO_REPAY);
 
         System.out.println(marginOrderOpen);
         System.out.println(marginOrderClose);
