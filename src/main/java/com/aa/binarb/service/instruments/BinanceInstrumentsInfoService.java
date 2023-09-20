@@ -34,7 +34,7 @@ public class BinanceInstrumentsInfoService {
     private void postConstruct() {
         List<StrategyType> strategyTypes = StrategyType.getStrategyTypes(environment);
 
-        if (strategyTypes.contains(StrategyType.BINANCE_EXIT) || strategyTypes.contains(StrategyType.BINANCE_MARGIN_EXIT) || strategyTypes.contains(StrategyType.BINANCE_MARGIN_SPOT_EXIT)) {
+        if (strategyTypes.contains(StrategyType.BINANCE_EXIT) || strategyTypes.contains(StrategyType.BINANCE_MARGIN_EXIT) || strategyTypes.contains(StrategyType.BINANCE_MARGIN_SPOT_EXIT) || strategyTypes.contains(StrategyType.BLOCKING_MARGIN_SPOT_EXIT)) {
             for (AllCoinsInformationObject allCoinsInformationObject : binanceDirectApiService.getCoins()) {
                 for (NetworkInformationObject networkInformationObject : allCoinsInformationObject.getNetworkList()) {
                     if (networkInformationObject.getNetwork().equalsIgnoreCase(NETWORK)) {
@@ -53,7 +53,7 @@ public class BinanceInstrumentsInfoService {
             }
         }
 
-        if (strategyTypes.contains(StrategyType.BINANCE_MARGIN_EXIT) || strategyTypes.contains(StrategyType.BINANCE_MARGIN_SPOT_EXIT)) {
+        if (strategyTypes.contains(StrategyType.BINANCE_MARGIN_EXIT) || strategyTypes.contains(StrategyType.BINANCE_MARGIN_SPOT_EXIT) || strategyTypes.contains(StrategyType.BLOCKING_MARGIN_SPOT_EXIT)) {
             ExchangeInfoObject exchangeInfoObject = binanceDirectApiService.getExchangeInfo();
             for (ExchangeInfoSymbolObject exchangeInfoSymbolObject : exchangeInfoObject.getSymbols()) {
                 exchangeInfo.put(exchangeInfoSymbolObject.getSymbol(), exchangeInfoSymbolObject);
