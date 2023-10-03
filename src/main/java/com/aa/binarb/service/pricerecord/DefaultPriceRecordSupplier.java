@@ -34,6 +34,7 @@ import org.springframework.util.CollectionUtils;
 @Slf4j
 public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     private static final int DEX_PRICES_MAX_DIFF_SECONDS = 10;
+    private static final int BENCHMARK_PRICES_MAX_DIFF_SECONDS = 60;
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     private Map<String, Number> TRADESIZE;
     @ReloadableValue("#{${binarb.amount.multipliers}}")
@@ -97,9 +98,12 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void feedEvent(Instrument instrument, PriceRecord priceRecord) {
-        long diffSeconds = (NtpDateProvider.getAsLong() - priceRecord.getDexOfferDate().getTime()) / 1000;
-        healthMonitor.getDexRTPricesDiffSeconds().add(diffSeconds);
-        if (diffSeconds < DEX_PRICES_MAX_DIFF_SECONDS) {
+        long dexDiffSeconds = (NtpDateProvider.getAsLong() - priceRecord.getDexOfferDate().getTime()) / 1000;
+        long benchmarkDiffSeconds = (NtpDateProvider.getAsLong() - priceRecord.getBenchmarkDate().getTime()) / 1000;
+
+        healthMonitor.getDexRTPricesDiffSeconds().add(dexDiffSeconds);
+
+        if (dexDiffSeconds < DEX_PRICES_MAX_DIFF_SECONDS && benchmarkDiffSeconds < BENCHMARK_PRICES_MAX_DIFF_SECONDS) {
             ThreadPoolExecutor executor = instrumentToExecutor.get(instrument.getPair());
             executor.execute(() -> {
                 try {
