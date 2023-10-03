@@ -33,8 +33,8 @@ import org.springframework.util.CollectionUtils;
 @RequiredArgsConstructor
 @Slf4j
 public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
-    private static final int DEX_PRICES_MAX_DIFF_SECONDS = 10;
-    private static final int BENCHMARK_PRICES_MAX_DIFF_SECONDS = 60;
+    private static final int DEX_PRICES_MAX_DIFF_SECONDS = 30;
+    private static final int BENCHMARK_PRICES_MAX_DIFF_SECONDS = 180;
     @ReloadableValue("#{${binarb.trading.tradesize}}")
     private Map<String, Number> TRADESIZE;
     @ReloadableValue("#{${binarb.amount.multipliers}}")
