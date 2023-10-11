@@ -81,6 +81,7 @@ public class BinanceMarginSpotExitStrategy extends AbstractBinanceExitStrategy {
         if (checkEntryPositionResponse.isResponse()) {
             double tradesizeMultiplier = TRADESIZE_MULTIPLIER != null ? TRADESIZE_MULTIPLIER : 1;
             double tradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount() * tradesizeMultiplier;
+            tradeSize = Math.min(TRADESIZE.get(instrument.getQuoteCurrency()).doubleValue(), tradeSize);
             double minAmountOut = calculateMinAmountOut(tradeSize, checkEntryPositionResponse.getBestDexEntryLevel().getPrice(), true, MIN_ENTRY_SLIPPAGE_PERCENT);
             if (!binanceSpotOrdersManager.isLoanableAmount(instrument, minAmountOut)) {
                 checkEntryPositionResponse.setResponse(false);
@@ -104,7 +105,8 @@ public class BinanceMarginSpotExitStrategy extends AbstractBinanceExitStrategy {
         String coinFrom = instrument.getQuoteCurrency();
         Double sizeMultiplier = checkEntryPositionResponse.getMultiplier();
         double tradesizeMultiplier = TRADESIZE_MULTIPLIER != null ? TRADESIZE_MULTIPLIER : 1;
-        double tradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount() * tradesizeMultiplier;
+        double maxTradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount() * tradesizeMultiplier;
+        double tradeSize = Math.min(TRADESIZE.get(coinFrom).doubleValue(), maxTradeSize);
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();

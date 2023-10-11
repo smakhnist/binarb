@@ -98,8 +98,9 @@ public class DefaultPriceRecordSupplier implements PriceRecordSupplier {
     }
 
     private void feedEvent(Instrument instrument, PriceRecord priceRecord) {
-        long dexDiffSeconds = (NtpDateProvider.getAsLong() - priceRecord.getDexOfferDate().getTime()) / 1000;
-        long benchmarkDiffSeconds = (NtpDateProvider.getAsLong() - priceRecord.getBenchmarkDate().getTime()) / 1000;
+        long dexDiffSeconds = priceRecord.getDexOfferDate() != null ? (NtpDateProvider.getAsLong() - priceRecord.getDexOfferDate().getTime()) / 1000 : 0;
+
+        long benchmarkDiffSeconds = priceRecord.getBenchmarkDate() != null ? (NtpDateProvider.getAsLong() - priceRecord.getBenchmarkDate().getTime()) / 1000 : 0;
 
         healthMonitor.getDexRTPricesDiffSeconds().add(dexDiffSeconds);
 

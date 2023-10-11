@@ -127,6 +127,7 @@ public class BlockingMarginExitStrategy extends AbstractBinanceExitStrategy{
         Double sizeMultiplier = checkEntryPositionResponse.getMultiplier();
         double tradesizeMultiplier = TRADESIZE_MULTIPLIER != null ? TRADESIZE_MULTIPLIER : 1;
         double tradeSize = checkEntryPositionResponse.getBestDexEntryLevel().getAmount() * tradesizeMultiplier;
+        tradeSize = Math.min(TRADESIZE.get(coinFrom).doubleValue(), tradeSize);
         String entryTokenId = ConfigurationConstants.QUOTE_CURRENCY_TOKENS.get(coinFrom);
 
         SwapPosition swapPosition = new SwapPosition();
